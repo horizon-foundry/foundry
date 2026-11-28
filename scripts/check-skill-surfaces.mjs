@@ -15,6 +15,13 @@
 // changed is a judgment call, and it belongs to the commit workflow's recorded
 // answer, not to a script that would only pretend to check it.
 //
+// The front door is the one skill that is not counted. lib/skills.ts names it
+// (`export const FRONT_DOOR = "foundry"`): it is a command that calls the
+// skills, so it has no stage and the suite's count claims are the skill
+// directories minus it ("ten skills and one command"). It still needs an ORDER
+// entry, a SKILL_COPY entry, a README row and a PRODUCT.md mention, because
+// its page and its listing render like any other skill's.
+//
 // Usage: node scripts/check-skill-surfaces.mjs [repoRoot]
 
 import fs from "node:fs";
@@ -51,9 +58,19 @@ if (skills.length === 0) {
 // ------------------------------------------------------- lib/skills.ts wiring
 
 const libSrc = read("lib/skills.ts");
+let frontDoor = null;
 if (libSrc === null) {
   errors.push("lib/skills.ts is missing; the /skills pages render from it");
 } else {
+  frontDoor = libSrc.match(/export const FRONT_DOOR = ["']([a-z0-9-]+)["']/)?.[1] ?? null;
+  if (frontDoor === null) {
+    errors.push(
+      "lib/skills.ts has no `export const FRONT_DOOR = \"<skill>\"`; the count claims exclude the front door, and it has to be named",
+    );
+  } else if (!skills.includes(frontDoor)) {
+    errors.push(`lib/skills.ts FRONT_DOOR names "${frontDoor}", which is not a skill directory`);
+  }
+
   const block = (name) => {
     // Matches `const NAME = new Set([...])`, `const NAME = [...]`, and
     // `const NAME: Record<string, X> = {...}` by brace/bracket balance.
@@ -109,6 +126,8 @@ if (libSrc === null) {
       continue;
     }
     for (const s of skills) {
+      // The front door is a command, not a stage member.
+      if (label === "SKILL_STAGE" && s === frontDoor) continue;
       if (!set.has(s)) {
         errors.push(
           `lib/skills.ts ${label} has no entry for skills/${s}; it will ${
@@ -126,6 +145,11 @@ if (libSrc === null) {
         errors.push(`lib/skills.ts ${label} lists "${entry}", which is not a skill directory`);
       }
     }
+  }
+  if (frontDoor !== null && stageKeys?.has(frontDoor)) {
+    errors.push(
+      `lib/skills.ts SKILL_STAGE lists the front door "${frontDoor}"; it is a command, not a member of a stage, and a stage entry would count it among the skills`,
+    );
   }
   for (const [skill, stage] of stageEntries ?? []) {
     if (!["distill", "forge", "deliver"].includes(stage)) {
@@ -187,7 +211,8 @@ const WORDS = [
   "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
   "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
 ];
-const expected = skills.length;
+// The front door is a command, not one of the counted skills.
+const expected = skills.length - 1;
 const expectedWord = WORDS[expected] ?? String(expected);
 
 // Present-tense surfaces that state how many skills the suite has. A line may
@@ -226,9 +251,9 @@ for (const rel of COUNT_FILES) {
       if (!Number.isFinite(n)) continue;
       if (n !== expected) {
         errors.push(
-          `${rel}:${i + 1} claims "${m[1]}${m[2]}" but ${expected} skill ${
-            expected === 1 ? "directory exists" : "directories exist"
-          } (expected "${expectedWord}"). If the number is deliberately historical, add a skills-count-exempt marker to the line.`,
+          `${rel}:${i + 1} claims "${m[1]}${m[2]}" but there ${
+            expected === 1 ? "is 1 counted skill" : `are ${expected} counted skills`
+          } (the skill directories minus the front door; expected "${expectedWord}"). If the number is deliberately historical, add a skills-count-exempt marker to the line.`,
         );
       }
     }
@@ -242,7 +267,7 @@ if (notes.length) {
 }
 if (errors.length) {
   console.error(
-    `\nERROR: ${errors.length} public-surface problem${errors.length === 1 ? "" : "s"} across ${expected} skills.\n`,
+    `\nERROR: ${errors.length} public-surface problem${errors.length === 1 ? "" : "s"} across ${expected} counted skills.\n`,
   );
   for (const e of errors) console.error(`  - ${e}`);
   console.error(
@@ -251,4 +276,6 @@ if (errors.length) {
   );
   process.exit(1);
 }
-console.log(`Public surfaces track all ${expected} skills; count claims agree.`);
+console.log(
+  `Public surfaces track all ${expected} counted skills (directories minus the front door); count claims agree.`,
+);

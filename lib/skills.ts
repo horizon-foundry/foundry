@@ -59,9 +59,16 @@ const SKILL_STAGE: Record<string, Stage> = {
   mobile: "forge",
   "brand-voice": "forge",
   readout: "forge",
-  foundry: "deliver",
   "production-audit": "deliver",
 };
+
+// The front door is a command, not a stage: foundry reads the project's
+// declarations, runs the read-only checks and calls the skills below it. It
+// stays out of SKILL_STAGE and out of every "N skills" count, and keeps an
+// ORDER entry and a SKILL_COPY entry because its page still renders. The
+// suite's count claims are the directories minus this one
+// (scripts/check-skill-surfaces.mjs reads the line below).
+export const FRONT_DOOR = "foundry";
 
 // Display order: by stage, in the order the work happens.
 const ORDER = [
@@ -980,6 +987,12 @@ export function listSkills(): SkillMeta[] {
       (ORDER.indexOf(a.slug) + 1 || 99) - (ORDER.indexOf(b.slug) + 1 || 99),
   );
 }
+
+// The skills the count claims cover: every skill except the front door.
+export const countedSkills = (): SkillMeta[] =>
+  listSkills().filter((s) => s.slug !== FRONT_DOOR);
+
+export const frontDoor = () => getSkill(FRONT_DOOR);
 
 export function getSkill(
   slug: string,

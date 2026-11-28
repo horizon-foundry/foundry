@@ -2,9 +2,13 @@ import Link from "next/link";
 import type { CSSProperties, ElementType } from "react";
 import { Reveal } from "@/components/Reveal";
 import { UnitBar } from "@/components/brand/UnitBar";
-import { HANDOFF, STAGES, THREAD, listSkills } from "@/lib/skills";
+import { HANDOFF, STAGES, THREAD, countedSkills, frontDoor } from "@/lib/skills";
 
-// The skills by stage: three ruled rows, one per stage. Each has the stage's
+// The front door, then the skills by stage. The door is one plain row above
+// the stages: /foundry, linked to its page, with its tagline. It is a command
+// and not a stage, so the three ruled rows below hold only the counted skills
+// (countedSkills in lib/skills.ts). The stages are three ruled rows, one per
+// stage. Each has the stage's
 // word at display size behind a unit bar, its skills as command links in
 // rows, and the line the stage hands to the next. After the last stage comes
 // the thread that ties the three together. Shared by the homepage and /skills.
@@ -23,7 +27,8 @@ import { HANDOFF, STAGES, THREAD, listSkills } from "@/lib/skills";
 // under an h2, so the default is h3; a page that puts it directly under its h1
 // passes 2, so no level is skipped.
 
-// A skill's command as a reader types it.
+// A skill's command as a reader types it. The front door's command is the
+// same form, so the row above the stages needs no map of its own.
 const command = (s: { slug: string; name: string }) => `/${s.name}`;
 
 // The widest command in a list, in characters. The two-column list sizes its
@@ -40,12 +45,21 @@ export function StageRail({
   taglines?: boolean;
   headingLevel?: 2 | 3 | 4;
 }) {
-  const skills = listSkills();
+  const skills = countedSkills();
+  const door = frontDoor();
   const Title = `h${headingLevel}` as ElementType;
 
   return (
     <>
       <div className="home-stages">
+        {door && (
+          <div className="home-door">
+            <Link href={`/skills/${door.slug}`} className="home-cmd-link home-door-link">
+              <span className="home-cmd-name">{command(door)}</span>
+              {taglines && <span className="home-cmd-tag">{door.tagline}</span>}
+            </Link>
+          </div>
+        )}
         {STAGES.map((stage, i) => {
           const list = skills.filter((s) => s.stage === stage.id);
           const handoff = HANDOFF[stage.id];

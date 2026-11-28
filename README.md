@@ -2,7 +2,7 @@
 
 **An open-source project from Horizon Foundry, created and maintained by [Craig Martin](https://github.com/cjmartin2).**
 
-Foundry is eleven Claude Code skills that turn fast, AI-built code into something you can ship. The flagship, `production-audit`, audits the whole application across eleven dimensions and ends in one verdict: safe to ship; ready to ship, risks noted; or do not ship. Every finding cites the code that motivated it, and a static run never claims a runtime result.
+Foundry is ten Claude Code skills and one command, `/foundry`, that turn fast, AI-built code into something you can ship. The flagship, `production-audit`, audits the whole application across eleven dimensions and ends in one verdict: safe to ship; ready to ship, risks noted; or do not ship. Every finding cites the code that motivated it, and a static run never claims a runtime result.
 
 The proof is public: we audited Foundry with Foundry, fixed what the report found, and published it. Read the [self-audit](https://foundry.thehorizonfoundry.com/reports) against this source.
 
@@ -34,13 +34,20 @@ Update from source with `git pull && make install`; remove with `make uninstall`
 
 Each skill carries its version in its frontmatter, and at most once a day a skill run asks `foundry.thehorizonfoundry.com/api/version` for the current released version, telling you to re-run the install command when yours is older. The whole contract is enforced in the check command itself, in every skill's "Version check" section, not just promised here: the `FOUNDRY_NO_VERSION_CHECK` opt-out (set it to any non-empty value and the command exits before any network call), the daily rate limit via a stamp file at `~/.claude/.foundry-version-checked` (the one file the skills write outside the skills directory; `make uninstall` does not remove it), a 10s timeout, and silence on any failure, so the check can never block a skill run. What the event records: the skill's name and its installed version, nothing else, with no user, machine, or install identity attached. Like any HTTPS request, the connection carries your IP address to the server; it is not recorded or attached to the event.
 
+## The command
+
+| Command | What it does |
+| --- | --- |
+| `foundry` | The front door to a release decision. Reads your declarations, runs the read-only checks your project needs, ends in the audit's verdict, and names each fix by its skill. It changes files only when you name the fixes to apply. |
+
+It is the one command you need to remember. It is not counted among the ten skills: it calls them.
+
 ## The skills
 
 **User-invoked (orchestration you type):**
 
 | Skill | What it does |
 | --- | --- |
-| `foundry` | The front door to a release decision. Reads your declarations, runs the read-only checks your project needs, ends in the audit's verdict, and names each fix by its skill. It changes files only when you name the fixes to apply. |
 | `production-audit` | Audits the whole application, separates risks (which drive the verdict) from improvements (which never cap it), and ends in a verdict that names its evidence. |
 | `frame` | You declare the one-page product frame; the skill audits it like code. Blanks are findings, so a disciplined build cannot ship an unexamined idea. |
 | `feature-design` | You declare a feature's design; the skill audits it against the actual repository, file and line cited: behavior already built (or built and unreachable), call sites that do not exist, dependencies nothing produces. |
