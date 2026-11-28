@@ -170,7 +170,7 @@ Schema fields worth stating here so the report does not fail validation late:
 Validate before finishing, in numbered steps (run from the audited project; `<skill-dir>` is this skill's installed directory):
 
 1. Structure: `npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s <skill-dir>/audit-report.schema.json -d <report>`
-2. Rules: `node <skill-dir>/validate-report-invariants.mjs <report>`. It must print a line that starts with `ok`. On a failure it prints each broken rule by its ID, and `verdict-rules.md` says what each rule requires.
+2. Rules: `node <skill-dir>/validate-report-invariants.mjs <report>`. It must print a line that starts with `ok`. On a failure it prints each broken rule by its ID in brackets, like `[blocking-set]`, and `verdict-rules.md` lists every ID with what it requires.
 3. On a failure, fix the report or re-verify the finding, then rerun both checks. Never change a severity or a kind only to make a check pass. The report is not finished until both checks pass.
 4. If `node` or the network is missing, the checks did not run. Say so in the chat output, and never say the report is validated.
 

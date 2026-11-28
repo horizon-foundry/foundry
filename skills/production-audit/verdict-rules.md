@@ -8,7 +8,7 @@ Read this before Phase 4 writes the verdict. The level is computed from the evid
 - **Settled** is a verification status of `confirmed`, `upgraded` or `downgraded`. **Unsettled** is `inconclusive` (the skeptic ran and could not decide) or `not-verified` (no skeptic ran).
 - **A weighing risk** is a finding with `kind: risk` and severity Critical, High or Medium. Critical and High findings are risks and Low and Informational findings are improvements by binding, so only a Medium's kind is a judgment, made with one question: is a harm path reachable in the release this verdict authorizes? A finding filed as an improvement never weighs, whatever its severity.
 - **A gate's effective disposition.** A `waived` gate whose `waiver.revisit` is before `meta.date` counts as `required`. Under a proposed policy every gate is `required`. Otherwise the declared `disposition` applies.
-- **A gate's effective status.** A gate missing from `shipGates` reads as `not-assessed`. A `met` gate with no `record` dated on or before `meta.date` reads as `at-risk`. An `at-risk` gate that cites no finding and no strengths entry for what did run reads as `not-assessed`. Only `optional` gates, in-date `waived` gates and `not-applicable` gates do not weigh.
+- **A gate's effective status.** Every report carries exactly one `shipGates` entry per gate, and a report without one fails the `gate-coverage` rule below. The checker reads a missing entry as `not-assessed` only so the level stays defined. A `met` gate with no `record` dated on or before `meta.date` reads as `at-risk`. An `at-risk` gate that cites no finding and no strengths entry for what did run reads as `not-assessed`. Only `optional` gates, in-date `waived` gates and `not-applicable` gates do not weigh.
 - **A dimension's effective state.** A dimension in `scope.dimensions` that no finding and no strengths entry names reads as `not-assessed`.
 - **Dates.** Every date comparison (waiver revisit, acceptance, record) is against `meta.date`, never the clock, so a committed report never changes level on a later run.
 
@@ -61,9 +61,32 @@ The checks confirm that a cited record exists and is dated, and that a strengths
 | `not-assessed` | No check ran. | A `notAssessed` entry tagged `gate: G` |
 | `not-applicable` | The gate has no surface here. | A one-line reason in `note` |
 
-## The finding rules
+## The rules the checker names
 
-The bundled `validate-report-invariants.mjs` checks each rule below and names it when a report breaks it.
+The bundled `validate-report-invariants.mjs` prints each broken rule in brackets by its ID, like `[blocking-set]`. Every ID the checker can print is in the two tables below: the first covers the report as a whole, the second covers each finding.
+
+### Report rules
+
+| Rule | What it requires |
+|---|---|
+| `schema-version` | `meta.schemaVersion` is 5 and the file is a JSON object. A report on an older contract is rejected before any other rule reads it: rerun the audit under the current skill. |
+| `shape` | The fields the other rules read exist and are well formed. Run the schema check first. |
+| `verdict-level` | On a full run, `verdict.level` equals the level the evidence computes (see The level). |
+| `scoped-level` | The same check for a `dimension` or `quick` run. Only one of the two ever fires. |
+| `blocking-set` | `verdict.blockingFindingIds` is exactly the set named in The blocking set, with no id listed twice. |
+| `blocking-exists` | Every id in `verdict.blockingFindingIds` exists in `findings[]`. |
+| `assessed-scope` | `verdict.assessedScope` is `static` when `scope.runtimePass` is false and `static-plus-runtime` when it is true. |
+| `dimensions-accounted` | `scope.dimensions` plus `excludedDimensions` name all eleven dimensions, each exactly once. |
+| `invocation-scope` | The invocation binds the scope. A `dimension` run has exactly one dimension in scope. A `quick` run has exactly security and reliability. A `full` run never uses `not-in-scope`. A scoped run marks every dimension it left out `not-in-scope` and assesses no gate: each gate is `not-assessed` and has a `notAssessed` entry tagged with it. |
+| `core-applies` | A full run never excludes security, concurrency, reliability or infra as `not-applicable`. |
+| `dimension-evidence` | Every in-scope dimension is named by at least one finding or strengths entry. |
+| `gate-coverage` | `shipGates` carries exactly one entry for each of the mobile and instrumentation gates. |
+| `gate-policy` | Under a proposed release policy every gate is `required`. |
+| `gate-evidence` | Each gate status cites what the Gate status definitions table names: a `met` gate a dated record, an `at-risk` gate both a `notAssessed` entry and a finding or strengths entry, a `not-met` gate a finding, a `not-assessed` gate a `notAssessed` entry. |
+| `acceptance-valid` | An acceptance sits only on a settled High risk, never on a Critical, and is not dated after `meta.date`. |
+| `content` | No em dash in the text the run writes. A published report or the sample is also checked whole, quoted fields included, and for personal machine paths. |
+
+### Finding rules
 
 | Rule | What it requires |
 |---|---|
@@ -73,6 +96,8 @@ The bundled `validate-report-invariants.mjs` checks each rule below and names it
 | `kind-settled` | A Medium improvement is settled (`confirmed`, `upgraded` or `downgraded`). If the skeptic is `inconclusive` on a Medium kind call, record the finding as `kind: risk` with status `inconclusive`: it then weighs as a Medium risk and the blocking set lists it. |
 | `verification-notes` | A `downgraded`, `upgraded` or `inconclusive` finding carries `verification.refutationNotes`. |
 | `evidence-scope` | `runtime-reproduced` confidence and a `reproduction` appear only when `scope.runtimePass` is true. |
+| `assumption-named` | A `high-confidence` finding names its one unverified assumption in `assumption`. |
+| `id-prefix` | A finding ID starts with its dimension prefix, such as `SEC-` for security. |
 | `evidence-anchored` | A `code-traced`, `runtime-reproduced` or `high-confidence` finding carries `location.line`, and its `evidence` names the `location.file`. |
 | `stats` | `stats.bySeverity`, `stats.byDimension` and the `confirmed`, `downgraded`, `upgraded` and `inconclusive` counts equal what `findings[]` contains. `confirmed` counts every severity. `refuted` is not reconciled, because a refuted finding is not in `findings[]`. |
 
