@@ -1,5 +1,8 @@
-// Tests for scripts/validate-report-invariants.mjs against the committed
-// fixtures (see build-ports.mjs). Run by `make validate`:
+// Tests for the report invariant checker against the committed fixtures (see
+// build-ports.mjs). The subject is the BUNDLED copy, skills/production-audit/
+// validate-report-invariants.mjs, because that is the file an install runs; a
+// test also asserts it is byte-identical to scripts/validate-report-invariants.mjs.
+// Run by `make validate`:
 //   node --test 'scripts/test/*.test.mjs'
 //
 // Per port, six things: the base is clean; the committed port equals
@@ -9,19 +12,22 @@
 // failed ajv instead would prove nothing about the rules.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { check, expectedLevel } from "../validate-report-invariants.mjs";
+import { check, expectedLevel } from "../../skills/production-audit/validate-report-invariants.mjs";
 import { EXAMPLES, ROOT, applyPatch, readBase, readManifest, serialize } from "./build-ports.mjs";
 
 // ajv 8 ships nested under ajv-cli (the repo's only ajv dependency); load the
 // same copy `make validate` reaches through npx.
 const Ajv = createRequire(createRequire(import.meta.url).resolve("ajv-cli/package.json"))("ajv/dist/2020").default;
-const validateSchema = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync(join(ROOT, "schema/audit-report.schema.json"), "utf8")));
+const validateSchema = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync(join(ROOT, "skills/production-audit/audit-report.schema.json"), "utf8")));
+const BUNDLED = join(ROOT, "skills/production-audit/validate-report-invariants.mjs");
+const run = (...args) => spawnSync("node", [...args], { encoding: "utf8", cwd: ROOT });
 
 const base = readBase();
 const manifest = readManifest();
@@ -62,6 +68,9 @@ for (const c of manifest.mustPass) {
     assert.deepEqual(check(doc), []);
     assert.equal(expectedLevel(doc), c.level);
     assert.equal(doc.verdict.level, c.level);
+    // A quoted field passes by default and fails the whole-file --publish check.
+    const published = check(doc, { publish: true }).map((f) => f.rule);
+    assert.deepEqual(published, c.failsPublish ? ["content"] : [], `${c.file} under --publish`);
   });
 }
 
@@ -285,8 +294,74 @@ test("finding rules: each fails by itself, whatever the path to the finding", ()
 });
 
 test("the script never reads the clock", () => {
-  const source = readFileSync(join(ROOT, "scripts/validate-report-invariants.mjs"), "utf8");
+  const source = readFileSync(BUNDLED, "utf8");
   assert.ok(!/Date\.now|new Date\(\)/.test(source));
+});
+
+test("the bundled copy is byte-identical to the canonical script and imports only node: builtins", () => {
+  const canonical = readFileSync(join(ROOT, "scripts/validate-report-invariants.mjs"));
+  assert.ok(canonical.equals(readFileSync(BUNDLED)), "run make sync-bundled");
+  const imports = readFileSync(BUNDLED, "utf8").split("\n").filter((l) => /^import\b/.test(l));
+  assert.ok(imports.length > 0);
+  for (const line of imports) assert.match(line, /from "node:/, line);
+  assert.ok(!/\bimport\s*\(|require\(/.test(readFileSync(BUNDLED, "utf8")), "no dynamic import or require");
+});
+
+test("em dashes: authored fields fail by default, quoted fields only under --publish", () => {
+  const withIssue = (issue) => {
+    const doc = structuredClone(base);
+    doc.verdict.posture = issue;
+    return doc;
+  };
+  assert.deepEqual(ruleSet(withIssue("A clear posture.")), []);
+  assert.deepEqual(ruleSet(withIssue("A posture \u2014 with a dash.")), ["content"]);
+});
+
+test("the CLI: exit codes, the ok line, and no stack trace on a malformed report", () => {
+  const dir = mkdtempSync(join(tmpdir(), "report-cli-"));
+  try {
+    // 2: no file argument, an unknown flag, an unreadable file
+    assert.equal(run(BUNDLED).status, 2);
+    assert.equal(run(BUNDLED, "--nope", join(ROOT, "schema/examples/sample-report.json")).status, 2);
+    assert.equal(run(BUNDLED, join(dir, "missing.json")).status, 2);
+    // 0: a pass prints "ok <file>"
+    const sample = join(ROOT, "schema/examples/sample-report.json");
+    const ok = run(BUNDLED, "--publish", sample);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /^ok /m);
+    // 1: a rule failure names its rule, and an empty or malformed report never prints a stack
+    const cases = { "empty.json": "{}", "not-json.json": "{nope", "shapeless.json": JSON.stringify({ meta: { schemaVersion: 5 } }), "array.json": "[]" };
+    for (const [name, text] of Object.entries(cases)) {
+      const file = join(dir, name);
+      writeFileSync(file, text);
+      const r = run(BUNDLED, file);
+      assert.equal(r.status, 1, `${name}: ${r.stderr}`);
+      assert.match(r.stderr, /\[(schema-version|shape)\]/, name);
+      assert.ok(!/^\s+at /m.test(r.stderr), `${name} printed a stack trace`);
+    }
+    // a report that fails a rule exits 1 with the rule ID
+    const c = run(BUNDLED, join(ROOT, "schema/examples/must-fail/C-confirmed-critical-ships.json"));
+    assert.equal(c.status, 1);
+    assert.match(c.stderr, /\[verdict-level\]/);
+    // through a symlink to the skill directory (how an install is laid out), the CLI still runs
+    mkdirSync(join(dir, "skills"));
+    symlinkSync(join(ROOT, "skills/production-audit"), join(dir, "skills/pa-link"));
+    const linked = run(join(dir, "skills/pa-link/validate-report-invariants.mjs"), join(ROOT, "schema/examples/must-fail/C-confirmed-critical-ships.json"));
+    assert.equal(linked.status, 1);
+    assert.match(linked.stderr, /\[verdict-level\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the CLI: --publish fails a quoted em dash and a quoted path that the default run passes", () => {
+  for (const name of ["quoted-em-dash.json", "quoted-path.json"]) {
+    const file = join(ROOT, "schema/examples/must-pass", name);
+    assert.equal(run(BUNDLED, file).status, 0, `${name} by default`);
+    const published = run(BUNDLED, "--publish", file);
+    assert.equal(published.status, 1, `${name} under --publish`);
+    assert.match(published.stderr, /\[content\]/);
+  }
 });
 
 test("build-ports.mjs writes nothing without --write, and the committed fixtures have no drift", () => {

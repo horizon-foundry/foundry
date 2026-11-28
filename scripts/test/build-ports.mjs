@@ -29,7 +29,9 @@ export const BASE_PATH = join(EXAMPLES, "port-base.json");
 export const MANIFEST_PATH = join(EXAMPLES, "must-fail/expected.json");
 
 // One serializer for writing and for the byte comparison, so they cannot disagree.
-export const serialize = (doc) => JSON.stringify(doc, null, 2) + "\n";
+// An em dash is written as the JSON escape \u2014, so a fixture that must carry
+// one (a quoted source comment) never puts the character in a committed file.
+export const serialize = (doc) => JSON.stringify(doc, null, 2).replaceAll("\u2014", "\\u2014") + "\n";
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 export const readBase = () => readJson(BASE_PATH);

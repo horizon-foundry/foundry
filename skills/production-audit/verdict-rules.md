@@ -1,6 +1,6 @@
 # Verdict rules
 
-Read this before Phase 4 writes the verdict. The level is computed from the evidence by the rules below. It is never chosen, and a justification cannot argue it up or down. The suite repo's `make validate` recomputes it and fails a report whose `verdict.level` differs.
+Read this before Phase 4 writes the verdict. The level is computed from the evidence by the rules below. It is never chosen, and a justification cannot argue it up or down. The bundled `validate-report-invariants.mjs` recomputes it and fails a report whose `verdict.level` differs.
 
 ## Terms
 
@@ -63,7 +63,7 @@ The checks confirm that a cited record exists and is dated, and that a strengths
 
 ## The finding rules
 
-The suite repo's `make validate` checks each rule below and names it when a report breaks it.
+The bundled `validate-report-invariants.mjs` checks each rule below and names it when a report breaks it.
 
 | Rule | What it requires |
 |---|---|

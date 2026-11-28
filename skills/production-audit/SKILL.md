@@ -6,7 +6,7 @@ description: Use when a product is approaching launch, an invite wave, or a rele
 
 # Production Audit
 
-> **Using this skill:** announce "Using production-audit", then make a todo per phase in `## Phases` plus one per applicable dimension and security pass Phase 0 resolves.
+> **Using this skill:** announce "Using production-audit", then make a todo per phase in `## Phases` plus one per applicable dimension and security pass Phase 0 resolves, plus one to validate with both bundled checks.
 
 ## Overview
 
@@ -14,7 +14,7 @@ A whole-application audit that ends in a verdict: safe to ship; ready to ship, r
 
 **Every finding carries a `kind`: risk or improvement.** A **risk** is a harm path (exposure, data or payment corruption, a crash or unavailability, abuse, or a hidden active failure) that is reachable in the release this verdict authorizes. An **improvement** is safe in that release but makes the system more robust, observable, consistent, accessible, or faster. The release is the audited commit deployed to the audience the release policy names, with every flow that commit enables, including a flow no one has used yet (`verdict-rules.md` has the terms). The distinction is load-bearing: Phase 4 says how each kind weighs on the verdict.
 
-Severity binds `kind`, and only Medium is a judgment (in the suite repo this is the field `make validate` gates on, so decide it deliberately):
+Severity binds `kind`, and only Medium is a judgment (the bundled invariant check gates on this field, so decide it deliberately):
 
 | Severity | `kind` |
 |---|---|
@@ -167,11 +167,12 @@ Schema fields worth stating here so the report does not fail validation late:
 - **Finding IDs** are dimension prefix + zero-padded ordinal, matching the schema's `findingId` pattern: `SEC` (security; renumber the passes' provisional tags into one sequence), `CON` (concurrency), `REL` (reliability), `A11Y` (accessibility), `UI` (ui), `INF` (infra), `OPS` (operability), `TEST` (testing-confidence), `DATA` (data-migration-safety), `SHIP` (release-safety), `PERF` (performance-capacity), e.g. `SEC-01`.
 - **`category`** is one of the schema's enum: `security`, `race-condition`, `reliability`, `accessibility`, `performance`, `visual-consistency`, `infra`, `operability`, `testing`, `data-safety`, `release-process`.
 
-Validate before finishing (run from the audited project; `<skill-dir>` is this skill's installed directory):
+Validate before finishing, in numbered steps (run from the audited project; `<skill-dir>` is this skill's installed directory):
 
-```bash
-npx ajv-cli validate --spec=draft2020 -s <skill-dir>/audit-report.schema.json -d <report>.json
-```
+1. Structure: `npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s <skill-dir>/audit-report.schema.json -d <report>`
+2. Rules: `node <skill-dir>/validate-report-invariants.mjs <report>`. It must print a line that starts with `ok`. On a failure it prints each broken rule by its ID, and `verdict-rules.md` says what each rule requires.
+3. On a failure, fix the report or re-verify the finding, then rerun both checks. Never change a severity or a kind only to make a check pass. The report is not finished until both checks pass.
+4. If `node` or the network is missing, the checks did not run. Say so in the chat output, and never say the report is validated.
 
 Chat output is the verdict plus top findings, not the whole report. The report in `tmp/` is the deliverable; where it goes next (a team dashboard, a ticket, an artifact store) is the operator's call. **Suite maintainers only:** a report renders on the Foundry site by copying the JSON into the site repo's `reports/<project-slug>-<YYYY-MM-DD>.json` and deploying; it appears at the gated `/reports` route, visible to the report's owner.
 

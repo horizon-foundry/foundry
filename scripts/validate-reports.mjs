@@ -3,8 +3,10 @@
 // It reads each file's meta.schemaVersion and sends the file to the contract it
 // was written under:
 //
-//   5      the current schema plus scripts/validate-report-invariants.mjs. A
-//          file under reports/ or the sample also gets --publish.
+//   5      the current schema plus the invariant checker, both read from the
+//          bundled copies in skills/production-audit/ (what an install ships;
+//          `make validate` cmp-checks them against the canonical originals).
+//          A file under reports/ or the sample also gets --publish.
 //   4      the frozen pair (schema/v4/, scripts/legacy/), and only for the two
 //          published reports named in ALLOWLIST, matched by path AND sha256.
 //          Any other v4 file fails, so a new report cannot slip onto the old,
@@ -38,14 +40,17 @@ const ALLOWLIST = [
   },
 ];
 
-const CURRENT = { schema: "schema/audit-report.schema.json", script: "scripts/validate-report-invariants.mjs" };
+const CURRENT = {
+  schema: "skills/production-audit/audit-report.schema.json",
+  script: "skills/production-audit/validate-report-invariants.mjs",
+};
 const FROZEN_V4 = { schema: "schema/v4/audit-report.schema.json", script: "scripts/legacy/validate-report-invariants-v4.mjs" };
 
 const allowlistNames = () => ALLOWLIST.map((e) => e.path).join(", ");
 
 function ajv(schema, file) {
-  // npx resolves the repo's ajv-cli devDependency when installed, and fetches it otherwise.
-  execFileSync("npx", ["--yes", "ajv-cli", "validate", "--spec=draft2020", "-s", join(ROOT, schema), "-d", file], {
+  // The same pinned version the skill tells an adopter to run.
+  execFileSync("npx", ["--yes", "ajv-cli@5.0.0", "validate", "--spec=draft2020", "-s", join(ROOT, schema), "-d", file], {
     cwd: ROOT,
     stdio: "inherit",
   });

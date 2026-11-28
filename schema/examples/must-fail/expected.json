@@ -930,6 +930,86 @@
         }
       ],
       "level": "safe-to-ship"
+    },
+    {
+      "file": "quoted-em-dash.json",
+      "describes": "A finding whose evidence quotes a source comment that contains an em dash. The audit never edits a quote, so the default check passes it; --publish checks the whole file and fails it. The test asserts both.",
+      "patch": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "location": {
+                "file": "lib/notes.ts",
+                "line": 4
+              },
+              "issue": "A log line has no request id, so one request cannot be followed across services.",
+              "impact": "Debugging a failed request takes longer; nothing breaks for users.",
+              "evidence": "lib/notes.ts:4 the comment reads 'retry later \u2014 see the runbook' above the bare log call.",
+              "recommendedFix": "Add the request id to the log context.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        }
+      ],
+      "level": "safe-to-ship",
+      "failsPublish": true
+    },
+    {
+      "file": "quoted-path.json",
+      "describes": "A finding whose evidence quotes a source line that holds a machine path. The default check passes it; --publish fails the personal-path rule. The test asserts both.",
+      "patch": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "location": {
+                "file": "lib/notes.ts",
+                "line": 4
+              },
+              "issue": "A log line has no request id, so one request cannot be followed across services.",
+              "impact": "Debugging a failed request takes longer; nothing breaks for users.",
+              "evidence": "lib/notes.ts:4 the log call writes to /Users/example/app/logs/out.log, a fixed path on one machine.",
+              "recommendedFix": "Add the request id to the log context.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        }
+      ],
+      "level": "safe-to-ship",
+      "failsPublish": true
     }
   ]
 }

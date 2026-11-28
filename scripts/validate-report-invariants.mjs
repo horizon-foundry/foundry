@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Cross-field report invariants that JSON Schema cannot express. Run by
-// `make validate` (through scripts/validate-reports.mjs) after ajv structural
-// validation. These are the hard rules the production-audit SKILL.md states;
-// enforcing them here means a report that breaks one fails the build
-// deterministically instead of relying on the prompt gate having been honored.
+// Cross-field report invariants that JSON Schema cannot express. The audit runs
+// it as a numbered step after ajv structural validation, and the suite repo's
+// gate runs it too (through scripts/validate-reports.mjs). These are the hard
+// rules the production-audit SKILL.md states; enforcing them here means a
+// report that breaks one fails deterministically instead of relying on the
+// prompt gate having been honored.
 //
 // This script knows the current report contract only (schemaVersion 5). A v4
 // report fails under the rule schema-version: the two published reports that
@@ -14,14 +15,23 @@
 // evidence earns, and verdict.level must equal it (skills/production-audit/
 // verdict-rules.md states the same rules in prose for the audit run).
 //
-// Usage: node scripts/validate-report-invariants.mjs [--publish] <report.json> [...]
-//   --publish  the file is a published report or the sample. It is accepted now
-//              and reserved for the rules that bind a published report only.
-// Import: check(report, raw) returns [{ rule, message }], empty when clean.
+// This file ships inside the skill (skills/production-audit/validate-report-
+// invariants.mjs is a byte copy, made by `make sync-bundled`), so it imports
+// only node: builtins and needs no install.
+//
+// Usage: node validate-report-invariants.mjs [--publish] <report.json> [...]
+//   default    the contract rules, plus em dashes in the fields the run writes
+//              (not in evidence, reproduction or location, which quote the code).
+//   --publish  the file is a published report or the sample: adds the whole-file
+//              em dash and personal-path checks, quoted fields included.
+// Exit codes: 0 every file passed (prints "ok <file>"); 1 a rule failed (each
+//             failure is printed with its rule ID); 2 usage error (no file
+//             argument, an unknown flag, or a file that cannot be read).
+// Import: check(report, { publish }) returns [{ rule, message }], empty when clean.
 //         expectedLevel(report) returns the level the evidence earns.
 
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 export const SCHEMA_VERSION = 5;
 
@@ -150,9 +160,59 @@ export function expectedLevel(report) {
   return "safe-to-ship";
 }
 
-export function check(report, raw = JSON.stringify(report)) {
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// The fields the checks below read. A report missing one is malformed, and
+// that is reported under the rule shape, never as a stack trace.
+function shapeProblems(report) {
+  const problems = [];
+  const need = (ok, what) => {
+    if (!ok) problems.push(what);
+  };
+  const m = report.meta;
+  need(isObject(m) && isObject(m.scope), "meta.scope");
+  need(typeof m?.date === "string", "meta.date");
+  need(Array.isArray(m?.scope?.dimensions), "meta.scope.dimensions");
+  need(typeof m?.scope?.invocation === "string", "meta.scope.invocation");
+  need(isObject(m?.releasePolicy), "meta.releasePolicy");
+  need(Array.isArray(report.findings) && report.findings.every((f) => isObject(f) && isObject(f.verification) && typeof f.id === "string"), "findings[] (each with id and verification)");
+  need(Array.isArray(report.shipGates) && report.shipGates.every(isObject), "shipGates[]");
+  need(isObject(report.verdict) && Array.isArray(report.verdict.blockingFindingIds), "verdict.blockingFindingIds");
+  need(isObject(report.stats) && isObject(report.stats.bySeverity) && isObject(report.stats.byDimension) && isObject(report.stats.verification), "stats.bySeverity, stats.byDimension and stats.verification");
+  for (const key of ["strengths", "notAssessed"])
+    need(report[key] === undefined || (Array.isArray(report[key]) && report[key].every(isObject)), `${key}[]`);
+  need(m?.scope?.excludedDimensions === undefined || Array.isArray(m.scope.excludedDimensions), "meta.scope.excludedDimensions");
+  return problems;
+}
+
+// Every string a run writes, minus the fields that quote the audited code.
+// Evidence, reproduction and location carry the repo's own text, em dashes and
+// paths included, and the audit never edits a quote.
+const QUOTED_FIELDS = new Set(["evidence", "reproduction", "location"]);
+function authoredText(value, key = "") {
+  if (QUOTED_FIELDS.has(key)) return "";
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map((v) => authoredText(v)).join("\n");
+  if (isObject(value)) return Object.entries(value).map(([k, v]) => authoredText(v, k)).join("\n");
+  return "";
+}
+
+export function check(report, { publish = false } = {}) {
   const out = [];
   const fail = (rule, message) => out.push({ rule, message });
+  try {
+    return checkReport(report, publish, out, fail);
+  } catch (e) {
+    out.push({ rule: "shape", message: `the report is malformed and a rule could not read it (${e.message})` });
+    return out;
+  }
+}
+
+function checkReport(report, publish, out, fail) {
+  if (!isObject(report)) {
+    fail("schema-version", "the report is not a JSON object");
+    return out;
+  }
 
   // The contract gate. Anything not on the current contract is rejected before
   // any other rule reads it, because those rules assume the v5 shape.
@@ -162,6 +222,12 @@ export function check(report, raw = JSON.stringify(report)) {
       "schema-version",
       `meta.schemaVersion is ${JSON.stringify(version)}; this checker knows only ${SCHEMA_VERSION}. Rerun the audit under the current skill.`,
     );
+    return out;
+  }
+
+  const problems = shapeProblems(report);
+  if (problems.length) {
+    fail("shape", `the report is missing or malforms ${problems.join("; ")}; run the schema check first`);
     return out;
   }
 
@@ -387,20 +453,48 @@ export function check(report, raw = JSON.stringify(report)) {
       if (have !== want) fail("stats", `stats.${key}=${have} but findings[] contains ${want}`);
   }
 
-  // Suite-wide content rules: no em dashes, no personal machine paths.
-  if (raw.includes("\u2014")) fail("content", "report text contains an em dash");
-  if (/~\/code\/|\/Users\/[a-z]/.test(raw)) fail("content", "report text contains a personal machine path");
+  // Suite-wide content rules. By default an em dash fails only in the fields
+  // the run writes. A published report or the sample is checked whole, quoted
+  // fields included, and for personal machine paths. Both read the parsed
+  // report, so a JSON-escaped character cannot slip past a raw-text scan.
+  if (publish) {
+    const whole = JSON.stringify(report);
+    if (whole.includes("\u2014")) fail("content", "report text contains an em dash");
+    if (/~\/code\/|\/Users\/[a-z]/.test(whole)) fail("content", "report text contains a personal machine path");
+  } else if (authoredText(report).includes("\u2014")) {
+    fail("content", "report text contains an em dash outside evidence, reproduction and location");
+  }
 
   return out;
 }
 
 function main(argv) {
-  // --publish is accepted and ignored for now; see the usage note above.
+  const flags = argv.filter((a) => a.startsWith("--"));
   const files = argv.filter((a) => !a.startsWith("--"));
+  const unknown = flags.filter((f) => f !== "--publish");
+  if (unknown.length || files.length === 0) {
+    console.error(
+      (unknown.length ? `unknown option ${unknown.join(", ")}\n` : "") +
+        "usage: node validate-report-invariants.mjs [--publish] <report.json> [...]",
+    );
+    process.exit(2);
+  }
+  const publish = flags.includes("--publish");
   let failed = false;
   for (const file of files) {
-    const raw = readFileSync(file, "utf8");
-    const failures = check(JSON.parse(raw), raw);
+    let raw;
+    try {
+      raw = readFileSync(file, "utf8");
+    } catch (e) {
+      console.error(`cannot read ${file}: ${e.code ?? e.message}`);
+      process.exit(2);
+    }
+    let failures;
+    try {
+      failures = check(JSON.parse(raw), { publish });
+    } catch (e) {
+      failures = [{ rule: "shape", message: `not valid JSON (${e.message})` }];
+    }
     for (const { rule, message } of failures) console.error(`FAIL ${file} [${rule}]: ${message}`);
     if (failures.length) failed = true;
     else console.log(`ok ${file}`);
@@ -408,4 +502,14 @@ function main(argv) {
   process.exit(failed ? 1 : 0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
+// The main guard resolves symlinks on the argument, so running the script
+// through a link (an installed skill is one) still runs the CLI, and importing
+// it never does.
+function isMain() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+if (isMain()) main(process.argv.slice(2));
