@@ -196,6 +196,18 @@
   text-decoration-thickness: 3px;
 }
 
+/* The verdict frame's link to the published self-audit. The head is small mono,
+   so the tap target grows past the text with a pseudo-element, not padding. */
+.sk-audit-link {
+  position: relative;
+  font-weight: 400;
+}
+.sk-audit-link::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
 /* ---------- figures, shared ---------- */
 .sk-fig {
   min-width: 0;

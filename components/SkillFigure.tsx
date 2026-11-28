@@ -32,13 +32,17 @@ const Day = ({ children }: { children: string }) => (
   <span className="whitespace-nowrap">{children}</span>
 );
 
-function Verdicts({ facts }: { facts: AuditFacts }) {
+function Verdicts({ facts, slug }: { facts: AuditFacts; slug: string }) {
   const levels = Object.keys(VERDICT_LABEL) as VerdictLevel[];
   return (
     <Frame
       reveal
       left="Three possible verdicts"
-      right={`self-audit, ${facts.date}`}
+      right={
+        <Link href={`/example/${slug}`} className="sk-cmdlink sk-audit-link">
+          self-audit, {facts.date}
+        </Link>
+      }
       caption="Every full run ends in exactly one, and names the evidence it stands on."
       className="sk-trio"
     >
@@ -123,7 +127,9 @@ export function HeroFigure({ slug, copy }: { slug: string; copy: SkillCopy }) {
   if (slug === "frame") return <FrameGrid />;
   if (slug === "production-audit") {
     const audit = selfAudit();
-    return audit ? <Verdicts facts={auditFacts(audit.report)} /> : null;
+    return audit ? (
+      <Verdicts facts={auditFacts(audit.report)} slug={audit.slug} />
+    ) : null;
   }
   return <Specimen specimen={copy.specimen} />;
 }
