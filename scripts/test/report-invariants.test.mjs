@@ -1,0 +1,220 @@
+// Tests for scripts/validate-report-invariants.mjs against the committed
+// fixtures (see build-ports.mjs). Run by `make validate`:
+//   node --test 'scripts/test/*.test.mjs'
+//
+// Per port, six things: the base is clean; the committed port equals
+// base + break (drift fails); the port passes ajv; the script fails it with
+// exactly its manifest rules; expectedLevel gives the manifest level; and
+// base + break + fix passes. The script is the subject, so a port that
+// failed ajv instead would prove nothing about the rules.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { check, expectedLevel } from "../validate-report-invariants.mjs";
+import { EXAMPLES, ROOT, applyPatch, readBase, readManifest, serialize } from "./build-ports.mjs";
+
+// ajv 8 ships nested under ajv-cli (the repo's only ajv dependency); load the
+// same copy `make validate` reaches through npx.
+const Ajv = createRequire(createRequire(import.meta.url).resolve("ajv-cli/package.json"))("ajv/dist/2020").default;
+const validateSchema = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync(join(ROOT, "schema/audit-report.schema.json"), "utf8")));
+
+const base = readBase();
+const manifest = readManifest();
+const ruleSet = (report) => [...new Set(check(report).map((f) => f.rule))].sort();
+const onDisk = (rel) => readFileSync(join(ROOT, rel), "utf8");
+const schemaErrors = (doc) => (validateSchema(doc) ? [] : validateSchema.errors.map((e) => `${e.instancePath} ${e.message}`));
+
+test("the base passes ajv and every rule, and computes its declared level", () => {
+  assert.deepEqual(schemaErrors(base), []);
+  assert.deepEqual(check(base), []);
+  assert.equal(expectedLevel(base), manifest.base.level);
+  assert.equal(base.verdict.level, manifest.base.level);
+});
+
+for (const port of manifest.ports) {
+  test(`port ${port.letter} (${port.name}) fails with exactly ${port.rules.join(", ")} and computes ${port.level}`, () => {
+    const broken = applyPatch(base, port.break);
+    // 2. the committed file is base + break, byte for byte
+    assert.equal(onDisk(`schema/examples/must-fail/${port.file}`), serialize(broken), `${port.file} differs from base + break; run build-ports.mjs --write`);
+    // 3. it passes ajv, so the failure below is the script's
+    assert.deepEqual(schemaErrors(broken), []);
+    // 4. the script fails it with exactly its rule set
+    assert.deepEqual(ruleSet(broken), [...port.rules].sort());
+    // 5. the computed level
+    assert.equal(expectedLevel(broken), port.level);
+    // 6. the fix repairs it
+    const fixed = applyPatch(broken, port.fix);
+    assert.deepEqual(schemaErrors(fixed), []);
+    assert.deepEqual(check(fixed), []);
+  });
+}
+
+for (const c of manifest.mustPass) {
+  test(`must-pass ${c.file} passes and computes ${c.level}`, () => {
+    const doc = applyPatch(base, c.patch);
+    assert.equal(onDisk(`schema/examples/must-pass/${c.file}`), serialize(doc), `${c.file} differs from base + patch; run build-ports.mjs --write`);
+    assert.deepEqual(schemaErrors(doc), []);
+    assert.deepEqual(check(doc), []);
+    assert.equal(expectedLevel(doc), c.level);
+    assert.equal(doc.verdict.level, c.level);
+  });
+}
+
+test("no committed fixture sits outside the manifest", () => {
+  const listed = new Set(manifest.ports.map((p) => p.file));
+  for (const f of readdirSync(join(EXAMPLES, "must-fail")).filter((f) => f.endsWith(".json") && f !== "expected.json"))
+    assert.ok(listed.has(f), `must-fail/${f} is not in expected.json`);
+  const listedPass = new Set(manifest.mustPass.map((c) => c.file));
+  for (const f of readdirSync(join(EXAMPLES, "must-pass")).filter((f) => f.endsWith(".json")))
+    assert.ok(listedPass.has(f), `must-pass/${f} is not in expected.json`);
+});
+
+test("port G: each core dimension excluded as not-applicable fails core-applies, and only that", () => {
+  for (const dim of ["security", "concurrency", "reliability", "infra"]) {
+    const doc = structuredClone(base);
+    doc.meta.scope.dimensions = doc.meta.scope.dimensions.filter((d) => d !== dim);
+    doc.meta.scope.excludedDimensions = [{ dimension: dim, status: "not-applicable", reason: "Claimed to have no such surface." }];
+    assert.deepEqual(schemaErrors(doc), []);
+    assert.deepEqual(ruleSet(doc), ["core-applies"], dim);
+  }
+});
+
+test("a conditional dimension excluded as not-applicable is allowed", () => {
+  const doc = structuredClone(base);
+  doc.meta.scope.dimensions = doc.meta.scope.dimensions.filter((d) => d !== "data-migration-safety");
+  doc.meta.scope.excludedDimensions = [{ dimension: "data-migration-safety", status: "not-applicable", reason: "No datastore." }];
+  assert.deepEqual(check(doc), []);
+  assert.equal(expectedLevel(doc), "safe-to-ship");
+});
+
+test("the level reads dates against meta.date only", () => {
+  const waived = (revisit, metaDate) => {
+    const doc = structuredClone(base);
+    doc.meta.date = metaDate;
+    doc.shipGates[1] = { gate: "instrumentation", disposition: "waived", waiver: { reason: "Deferred.", owner: "owner", revisit }, status: "not-assessed", note: "Not exercised." };
+    doc.notAssessed = [{ check: "Funnel", howToVerify: "Walk it.", gate: "instrumentation" }];
+    return doc;
+  };
+  assert.equal(expectedLevel(waived("2026-11-02", "2026-11-02")), "safe-to-ship", "a waiver holds through its revisit date");
+  assert.equal(expectedLevel(waived("2026-11-01", "2026-11-02")), "cannot-certify", "the day after, the gate counts as required and not-assessed");
+});
+
+test("a proposed policy makes every gate required, and fails a gate that is not", () => {
+  const doc = structuredClone(base);
+  doc.meta.releasePolicy = { source: "proposed" };
+  assert.deepEqual(check(doc), []);
+  doc.shipGates[1] = { gate: "instrumentation", disposition: "optional", status: "not-assessed", note: "Not exercised." };
+  doc.notAssessed = [{ check: "Funnel", howToVerify: "Walk it.", gate: "instrumentation" }];
+  assert.deepEqual(ruleSet(doc), ["gate-policy", "verdict-level"]);
+  assert.equal(expectedLevel(doc), "cannot-certify");
+});
+
+test("a met gate with no record reads as at-risk, and at-risk with nothing cited reads as not-assessed", () => {
+  const doc = structuredClone(base);
+  delete doc.shipGates[0].record;
+  assert.equal(expectedLevel(doc), "cannot-certify", "no gate-tagged evidence: not-assessed");
+  doc.strengths.push({ area: "Mobile layout", note: "Static layout checks passed.", gate: "mobile" });
+  assert.equal(expectedLevel(doc), "ship-with-known-risks", "evidence for what ran: at-risk");
+});
+
+test("acceptance: a High risk accepts, a lapsed or Critical one does not", () => {
+  const high = (revisit, severity = "high") => {
+    const doc = structuredClone(base);
+    doc.findings = [
+      {
+        id: "SEC-01", kind: "risk", severity, category: "security", dimension: "security",
+        location: { file: "lib/a.ts", line: 3 }, issue: "Issue.", impact: "Impact.", evidence: "lib/a.ts:3 the line.",
+        recommendedFix: "Fix it.", confidence: "code-traced", verification: { status: "confirmed", method: "fresh-subagent" },
+        acceptance: { acceptedBy: "owner", date: "2026-10-01", revisit, record: "PRODUCT.md:10" },
+      },
+    ];
+    doc.stats.bySeverity[severity] = 1;
+    doc.stats.byDimension.security = 1;
+    doc.stats.verification.confirmed = 1;
+    doc.verdict.blockingFindingIds = ["SEC-01"];
+    return doc;
+  };
+  const accepted = high("2026-12-01");
+  accepted.verdict.level = "ship-with-known-risks";
+  assert.deepEqual(check(accepted), []);
+  assert.equal(expectedLevel(accepted), "ship-with-known-risks");
+
+  const lapsed = high("2026-10-15");
+  lapsed.verdict.level = "do-not-ship";
+  assert.deepEqual(check(lapsed), [], "a lapsed acceptance counts as none");
+  assert.equal(expectedLevel(lapsed), "do-not-ship");
+
+  const critical = high("2026-12-01", "critical");
+  critical.verdict.level = "do-not-ship";
+  assert.deepEqual(ruleSet(critical), ["acceptance-valid"]);
+  assert.equal(expectedLevel(critical), "do-not-ship");
+});
+
+test("scoped runs: a dimension run can say no and never yes, and a quick run settles nothing", () => {
+  const dimensionRun = (settled) => {
+    const doc = structuredClone(base);
+    doc.meta.scope.invocation = "dimension";
+    doc.meta.scope.dimensions = ["security"];
+    doc.meta.scope.excludedDimensions = doc.meta.scope.excludedDimensions ?? [];
+    for (const d of base.meta.scope.dimensions.filter((d) => d !== "security"))
+      doc.meta.scope.excludedDimensions.push({ dimension: d, status: "not-in-scope", reason: "A dimension run covers one dimension." });
+    doc.strengths = [doc.strengths[0]];
+    doc.shipGates = [
+      { gate: "mobile", disposition: "required", status: "not-assessed", note: "A scoped run assesses no gate." },
+      { gate: "instrumentation", disposition: "required", status: "not-assessed", note: "A scoped run assesses no gate." },
+    ];
+    doc.notAssessed = [
+      { check: "Device checks", howToVerify: "Run the full audit.", gate: "mobile" },
+      { check: "Funnel", howToVerify: "Run the full audit.", gate: "instrumentation" },
+    ];
+    doc.findings = [
+      {
+        id: "SEC-01", kind: "risk", severity: "critical", category: "security", dimension: "security",
+        location: { file: "lib/a.ts", line: 3 }, issue: "Issue.", impact: "Impact.", evidence: "lib/a.ts:3 the line.",
+        recommendedFix: "Fix it.", confidence: "code-traced",
+        verification: settled ? { status: "confirmed", method: "fresh-subagent" } : { status: "not-verified" },
+      },
+    ];
+    doc.stats.bySeverity.critical = 1;
+    doc.stats.byDimension.security = 1;
+    if (settled) doc.stats.verification.confirmed = 1;
+    doc.verdict.blockingFindingIds = ["SEC-01"];
+    return doc;
+  };
+  const no = dimensionRun(true);
+  no.verdict.level = "do-not-ship";
+  assert.deepEqual(check(no), []);
+  const unsettled = dimensionRun(false);
+  unsettled.verdict.level = "cannot-certify";
+  assert.deepEqual(check(unsettled), []);
+  const yes = dimensionRun(false);
+  yes.verdict.level = "safe-to-ship";
+  assert.deepEqual(ruleSet(yes), ["scoped-level"]);
+
+  // A quick run runs no skeptic: its findings are not-verified, so it computes cannot-certify.
+  const quick = dimensionRun(false);
+  quick.meta.scope.invocation = "quick";
+  quick.meta.scope.dimensions = ["security", "reliability"];
+  quick.meta.scope.excludedDimensions = quick.meta.scope.excludedDimensions.filter((e) => e.dimension !== "reliability");
+  quick.strengths.push(base.strengths[2]);
+  assert.equal(expectedLevel(quick), "cannot-certify");
+  quick.verdict.level = "cannot-certify";
+  assert.deepEqual(check(quick), []);
+});
+
+test("the script never reads the clock", () => {
+  const source = readFileSync(join(ROOT, "scripts/validate-report-invariants.mjs"), "utf8");
+  assert.ok(!/Date\.now|new Date\(\)/.test(source));
+});
+
+test("build-ports.mjs writes nothing without --write, and the committed fixtures have no drift", () => {
+  const script = join(ROOT, "scripts/test/build-ports.mjs");
+  assert.ok(existsSync(script));
+  execFileSync("node", [script], { stdio: "pipe" });
+  execFileSync("node", [script, "--check"], { stdio: "pipe" });
+});

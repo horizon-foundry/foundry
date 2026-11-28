@@ -13,37 +13,15 @@
         "reliability",
         "accessibility",
         "ui",
-        "infra"
+        "infra",
+        "operability",
+        "testing-confidence",
+        "data-migration-safety",
+        "release-safety",
+        "performance-capacity"
       ],
       "invocation": "full",
-      "runtimePass": false,
-      "excludedDimensions": [
-        {
-          "dimension": "operability",
-          "status": "not-assessed",
-          "reason": "Conditional dimension introduced after this run; resolve applicability and assess on the next full audit."
-        },
-        {
-          "dimension": "testing-confidence",
-          "status": "not-assessed",
-          "reason": "Conditional dimension introduced after this run; resolve applicability and assess on the next full audit."
-        },
-        {
-          "dimension": "data-migration-safety",
-          "status": "not-assessed",
-          "reason": "Conditional dimension introduced after this run; resolve applicability and assess on the next full audit."
-        },
-        {
-          "dimension": "release-safety",
-          "status": "not-assessed",
-          "reason": "Conditional dimension introduced after this run; resolve applicability and assess on the next full audit."
-        },
-        {
-          "dimension": "performance-capacity",
-          "status": "not-assessed",
-          "reason": "Conditional dimension introduced after this run; resolve applicability and assess on the next full audit."
-        }
-      ]
+      "runtimePass": false
     },
     "releasePolicy": {
       "source": "declared",
@@ -57,15 +35,16 @@
     "assessedScope": "static",
     "justification": "Assessed statically, without a runtime pass. One high-severity authorization gap (SEC-01) must be fixed before opening signups beyond the invite list. No critical findings. Reliability and accessibility issues are real but not launch-blocking for an invite-gated audience.",
     "blockingFindingIds": [
-      "SEC-01"
+      "SEC-01",
+      "CON-01"
     ]
   },
   "shipGates": [
     {
       "gate": "mobile",
       "disposition": "required",
-      "status": "met",
-      "note": "Responsive layout with no fixed-width core paths; touch targets meet 44px. Device-level checks are runtime (see Not assessed)."
+      "status": "at-risk",
+      "note": "Responsive layout with no fixed-width core paths; touch targets meet 44px in the static checks. The device-level checks did not run (see Not assessed)."
     },
     {
       "gate": "instrumentation",
@@ -93,7 +72,12 @@
       "reliability": 0,
       "accessibility": 1,
       "ui": 0,
-      "infra": 0
+      "infra": 0,
+      "operability": 0,
+      "testing-confidence": 0,
+      "data-migration-safety": 0,
+      "release-safety": 0,
+      "performance-capacity": 0
     },
     "verification": {
       "confirmed": 1,
@@ -131,7 +115,13 @@
           "line": 78,
           "symbol": "updateHouseholdTimezone"
         }
-      ]
+      ],
+      "acceptance": {
+        "acceptedBy": "product owner",
+        "date": "2026-07-10",
+        "revisit": "2026-08-10",
+        "record": "PRODUCT.md:14 (launch audience: the invite list only)"
+      }
     },
     {
       "id": "CON-01",
@@ -211,6 +201,18 @@
       "check": "Focus visibility and contrast on rendered UI",
       "reason": "Static run; no browser pass",
       "howToVerify": "Run /production-audit --runtime, or tab through the app with axe DevTools open at 200% zoom."
+    },
+    {
+      "check": "Real-device mobile checks (touch, safe areas, virtual keyboard)",
+      "reason": "Static run; no device available",
+      "howToVerify": "Run the mobile verification matrix on one iOS and one Android device.",
+      "gate": "mobile"
+    },
+    {
+      "check": "Activation funnel fires end to end",
+      "reason": "Static run; no live session",
+      "howToVerify": "Walk signup to first value with a test identity and read the captured events on one identity across client and server.",
+      "gate": "instrumentation"
     }
   ],
   "mechanicalSweeps": [
@@ -231,6 +233,53 @@
       "tool": "eslint",
       "outcome": "findings",
       "summary": "12 warnings, 0 errors; none security-relevant"
+    }
+  ],
+  "strengths": [
+    {
+      "area": "Failure handling",
+      "note": "Every external call in the failure-path table has a timeout and a user-visible failure state; the one retry is idempotent.",
+      "dimension": "reliability"
+    },
+    {
+      "area": "Design tokens",
+      "note": "Shared components read their colors and spacing from the design tokens; no hard-coded values were found in the shared primitives.",
+      "dimension": "ui"
+    },
+    {
+      "area": "Deploy configuration",
+      "note": "Security headers and a CSP are set in the deploy config, and no debug endpoint is exposed.",
+      "dimension": "infra"
+    },
+    {
+      "area": "Operability",
+      "note": "Errors reach one logging path with a request id, and the health endpoint reports dependency state.",
+      "dimension": "operability"
+    },
+    {
+      "area": "Testing confidence",
+      "note": "The auth and tenant-isolation paths have integration tests that run in CI on every change.",
+      "dimension": "testing-confidence"
+    },
+    {
+      "area": "Data migration safety",
+      "note": "Migrations are additive and run before the new code is released; the last three were read and none drops a column in use.",
+      "dimension": "data-migration-safety"
+    },
+    {
+      "area": "Release safety",
+      "note": "A bad version is pulled back by redeploying the previous image; the procedure is documented and was read.",
+      "dimension": "release-safety"
+    },
+    {
+      "area": "Performance and capacity",
+      "note": "List queries are paginated and indexed on the columns they filter, so cost does not grow with a household's history.",
+      "dimension": "performance-capacity"
+    },
+    {
+      "area": "Mobile layout (static)",
+      "note": "The layout holds at 390px in the stylesheet: no fixed-width core paths, and touch targets are 44px or larger.",
+      "gate": "mobile"
     }
   ]
 }

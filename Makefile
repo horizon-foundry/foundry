@@ -84,12 +84,15 @@ sync-version:
 # (a fork in the schema would split the report contract between the installed
 # skill and the site renderer; a fork in a template would hand adopters a
 # different artifact shape than the repo documents), enforces the cross-field
-# report invariants JSON Schema cannot express (the verification rule, scope
-# honesty, stats accuracy, no em dashes, no personal paths), and enforces the
+# report invariants JSON Schema cannot express (the computed verdict level, the
+# blocking set, scope honesty, gate evidence, stats accuracy, no em dashes, no
+# personal paths) and runs the fixture tests that prove each rule rejects its
+# port (scripts/test/), and enforces the
 # version marker: VERSION agrees with every SKILL.md frontmatter and check
 # URL, lib/site.ts, and SECURITY.md, and SKILL_SLUGS matches skills/ exactly.
 validate:
 	node --test 'scripts/todos/test/*.test.mjs'
+	node --test 'scripts/test/*.test.mjs'
 	node scripts/check-skill-surfaces.mjs
 	node scripts/check-readiness-map.mjs
 	node scripts/check-brand-assets.mjs

@@ -109,7 +109,15 @@ Some things cannot be known from source. Rendered color contrast, whether a focu
 
 ## The verdict
 
-Every audit ends with one: safe to ship; ready to ship, risks noted; do not ship; or cannot certify, a verdict on the evidence rather than on the product. Findings split two ways: **risks**, which have a path to harm and are what the verdict weighs, and **improvements**, which are safe today and make the system more robust, observable, consistent, or accessible over time. Only risks move the verdict; a report with none is safe to ship even with a long improvement list, because a punch list of betterments is not a reason to hold a release. A quality tool has to be able to say "good, and here is how to make it better" without that reading as "broken." The justification cites the specific findings driving it and opens by naming the assessed scope. The verdict carries its evidence base: a static-only run states "static review, runtime not exercised" in the line beneath the recommendation and lists the skipped runtime checks, so it never overclaims a runtime-verified result. And only the full invocation issues a whole-product release verdict at all. The middle verdict, ready to ship with its risks noted, is not a hedge. It names its risks so they can be accepted on purpose rather than discovered later, and it leads with the go rather than a scolding. The verdict is the product. Everything above it exists to make it honest.
+Every audit ends with one of four levels: safe to ship; ready to ship, risks noted; do not ship; or cannot certify. The fourth is a verdict on the evidence rather than on the product: the run could not settle enough to say yes, and found nothing settled to say no. The level is computed from the evidence, never chosen, and the report check recomputes it.
+
+Findings split two ways: **risks**, which have a path to harm in the release the verdict authorizes and are what the verdict weighs, and **improvements**, which are safe today and make the system more robust, observable, consistent, or accessible over time. Only risks move the verdict, and a report with none is safe to ship even with a long improvement list, because a punch list of betterments is not a reason to hold a release. A quality tool has to be able to say "good, and here is how to make it better" without that reading as "broken."
+
+The burden of proof sits on yes. A no needs a settled finding or a failed required gate. A yes needs every dimension accounted for, the four core dimensions applicable, every in-scope dimension evidenced by a finding or a strengths entry, every met gate citing a dated record, and no unsettled Critical or High. Those parts are checked mechanically. Two things stay asserted: that a cited record is genuine, and that a strengths entry reflects work that was done. At worst, a release with reachable Medium risks reads "ready to ship, risks noted", which is not a hedge: it names the risks so they can be accepted on purpose rather than discovered later. A required gate that is not met holds the release, because the policy said the gate was worth holding it for.
+
+Scoped runs can say no and never yes. A single-dimension run can say do not ship from verified evidence, and otherwise cannot certify. A quick run runs no skeptic, so it is triage and reads cannot certify. Only the full invocation can say yes.
+
+The verdict carries its evidence base: a static-only run states "static review, runtime not exercised" in the line beneath the recommendation and lists the skipped runtime checks, so it never overclaims a runtime-verified result. The justification opens by naming the assessed scope. The verdict is the product. Everything above it exists to make it honest.
 
 ## Release policy
 
@@ -125,6 +133,8 @@ gates:
   instrumentation: required
   production-audit: required
 ```
+
+A project that declares no policy is audited against a proposed one that marks every gate whose surface exists as required, and the report says "policy: proposed, unconfirmed", so a result against it is provisional.
 
 ## What you tune, and what you do not
 

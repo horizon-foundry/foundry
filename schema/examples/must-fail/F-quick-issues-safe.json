@@ -1,0 +1,150 @@
+{
+  "meta": {
+    "schemaVersion": 5,
+    "project": "Port Base",
+    "projectSlug": "port-base",
+    "date": "2026-11-02",
+    "treeState": "clean",
+    "auditedCommit": "abc1234",
+    "scope": {
+      "dimensions": [
+        "security",
+        "reliability"
+      ],
+      "invocation": "quick",
+      "runtimePass": false,
+      "excludedDimensions": [
+        {
+          "dimension": "concurrency",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "accessibility",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "ui",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "infra",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "operability",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "testing-confidence",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "data-migration-safety",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "release-safety",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        },
+        {
+          "dimension": "performance-capacity",
+          "status": "not-in-scope",
+          "reason": "A quick run covers security and reliability only."
+        }
+      ]
+    },
+    "releasePolicy": {
+      "source": "declared",
+      "record": "PRODUCT.md release policy"
+    }
+  },
+  "verdict": {
+    "level": "safe-to-ship",
+    "assessedScope": "static",
+    "posture": "A clean fixture: nothing weighs and everything is evidenced.",
+    "justification": "Assessed statically, without a runtime pass. Nothing weighs against the release within that scope.",
+    "blockingFindingIds": []
+  },
+  "strengths": [
+    {
+      "area": "Security",
+      "note": "Fixture entry: a verified-safe control for security, so the dimension counts as evidenced.",
+      "dimension": "security"
+    },
+    {
+      "area": "Reliability",
+      "note": "Fixture entry: a verified-safe control for reliability, so the dimension counts as evidenced.",
+      "dimension": "reliability"
+    }
+  ],
+  "shipGates": [
+    {
+      "gate": "mobile",
+      "disposition": "required",
+      "status": "not-assessed",
+      "note": "A quick run assesses no gate."
+    },
+    {
+      "gate": "instrumentation",
+      "disposition": "required",
+      "status": "not-assessed",
+      "note": "A quick run assesses no gate."
+    }
+  ],
+  "stats": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0
+    },
+    "byDimension": {
+      "security": 0,
+      "concurrency": 0,
+      "reliability": 0,
+      "accessibility": 0,
+      "ui": 0,
+      "infra": 0,
+      "operability": 0,
+      "testing-confidence": 0,
+      "data-migration-safety": 0,
+      "release-safety": 0,
+      "performance-capacity": 0
+    },
+    "verification": {
+      "confirmed": 0,
+      "downgraded": 0,
+      "upgraded": 0,
+      "inconclusive": 0,
+      "refuted": 0
+    }
+  },
+  "findings": [],
+  "remediationPlan": [],
+  "quickWins": [],
+  "deeperInvestigation": [],
+  "notAssessed": [
+    {
+      "check": "Device-level mobile checks",
+      "reason": "Out of scope for this invocation",
+      "howToVerify": "Run the full /production-audit.",
+      "gate": "mobile"
+    },
+    {
+      "check": "Live activation funnel",
+      "reason": "Out of scope for this invocation",
+      "howToVerify": "Run the full /production-audit.",
+      "gate": "instrumentation"
+    }
+  ],
+  "mechanicalSweeps": []
+}
