@@ -80,9 +80,8 @@ const DETAIL: { k: string; d: React.ReactNode }[] = [
         <Cmd>scaffold</Cmd> checks a template repository&apos;s CI with{" "}
         <Cmd>gh run list</Cmd> and clones the template when you name one.
         Outside your project, the skills write the version-check stamp at{" "}
-        <Cmd>~/.claude/.foundry-version-checked</Cmd>,{" "}
-        <Cmd>~/.claude/foundry.json</Cmd> when you run{" "}
-        <Cmd>production-audit init</Cmd>, and that npm cache. Run records go
+        <Cmd>~/.claude/.foundry-version-checked</Cmd> and that npm cache.
+        Run records go
         to your project&apos;s <Cmd>tmp/</Cmd> folder.
       </>
     ),

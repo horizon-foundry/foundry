@@ -10,7 +10,7 @@ description: Use when building or fixing a mobile, touch, or small-screen experi
 
 ## Overview
 
-This is a ship gate where a mobile surface exists, and its weight follows the project's declared release policy (the `foundry` skill owns the required/optional/waived semantics). Absent a declared policy, required is the default for any real audience: a core flow that breaks on a phone holds the release.
+This is a ship gate where a mobile surface exists, and its weight follows the project's declared release policy (`release-policy.md` in production-audit owns the required/optional/waived semantics). Absent a declared policy, required is the default for any real audience: a core flow that breaks on a phone holds the release.
 
 Desktop-designed UI does not degrade gracefully to a phone. It breaks in specific, repeatable ways. The core discipline is not a list of CSS fixes. It is a loop (steps 1 to 4): **reproduce the exact reported state and instrument it before you change anything.** The most common mobile failure is not the bug itself. It is misdiagnosing the bug and fixing the wrong mechanism. Everything after the steps is a catalog of **diagnostic candidates**: the usual suspects the probe confirms or clears, never fixes to apply blind.
 

@@ -60,6 +60,8 @@ All notable changes to Foundry are recorded here. The format follows [Keep a Cha
 - Site: the example reports are prerendered, and `posthog-js` loads through one door, `lib/analytics.ts`, on idle or on the first event instead of in every page's first load. First-load script on `/` falls from 254.0 KB to 184.3 KB gzip. Why: the example reports rendered on every request, and the analytics library was the largest part of every page.
 - Site: the Docker image no longer copies `NOTES.md`, `PROMPTS.md` or `FRICTION.md`, which no route reads, and `.dockerignore` excludes every `.env*` file except `.env.example` from the build. Why: the image should hold what the site reads, and before this only `.env.local` files were kept out.
 
+- Skills: `foundry` reuses a saved report only when it came from a full run with no `not-assessed` dimension, so a single-dimension audit is never read as a release verdict, and a project whose policy declares a `high` risk tier or a `public` audience gets the runtime pass the policy requires, fresh or reused. `production-audit`'s sequential fallback no longer stops to ask for parallel work, so a readiness pass never ends in a question. `mobile` and `instrumentation` point at `production-audit`'s `release-policy.md`, where the gate semantics now live. Why: the review of the front door found each path.
+
 ### Removed
 
 - Skills: `foundry`'s seven scorecard states (met, not-met, not-applicable, waived, not-assessed, `blocked`, accepted-risk), its provisional scorecard and red flag, its three-run hand-off and its release policy section (moved to `production-audit` earlier in this block). The vocabulary is the report's five statuses plus the policy's three dispositions. `production-audit`'s `blocked` sentence goes with them.

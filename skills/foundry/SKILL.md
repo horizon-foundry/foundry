@@ -34,6 +34,8 @@ The suite has **one inspector, `production-audit`**. foundry never inspects code
    | "docs only" | `document reconcile --report-only` alone |
    | "runtime" or `--runtime` | full, with `--runtime` |
 
+   A declared `high` risk tier or `public` audience makes the runtime pass a hard requirement (`release-policy.md` in production-audit), so a full plan for that project runs with `--runtime` whatever the words said, and the plan says why.
+
    Policy overrides come next. `production-audit: waived (...)` means the audit is not run. `production-audit: optional` means the plan states it, and the audit runs only when the user's words ask for a verdict ("ready to ship", "safe to ship", "verdict").
 
    Then one row per check, each reading `check | applies (yes, no with its reason, or blank) | what runs | read-only`:
@@ -56,8 +58,8 @@ The suite has **one inspector, `production-audit`**. foundry never inspects code
    - `git rev-parse --verify <meta.auditedCommit>^{commit}` equals `git rev-parse HEAD`.
    - The porcelain listing outside `tmp/` is empty now.
    - `meta.skillVersion` equals this file's `version:`.
-   - `meta.scope.quick` is not true, and `meta.scope.dimensions` plus every `meta.scope.excludedDimensions` entry (not-applicable or not-assessed) cover all eleven dimensions. The reuse line lists the not-assessed ones.
-   - A runtime request requires `meta.scope.runtimePass: true`.
+   - `meta.scope.quick` is not true, `meta.scope.dimensions` plus `meta.scope.excludedDimensions` cover all eleven dimensions, and no excluded entry is `not-assessed`. A single-dimension run marks the other ten `not-assessed`, so it never qualifies: its result is scoped posture, not a release verdict.
+   - A runtime request, or a policy that requires the runtime pass, requires `meta.scope.runtimePass: true`.
    - No waiver in the current policy passed its revisit date after `meta.date`.
 
    A report with no `auditedCommit` never qualifies: the audit stamps that field only for a clean tree. Artifact: the run plan table, one todo per row.

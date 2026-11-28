@@ -10,7 +10,7 @@ description: Use when adding analytics or event tracking, instrumenting a funnel
 
 ## Overview
 
-This is a ship gate, and its weight follows the project's declared release policy. The `foundry` skill owns what required, optional, and waived each do to a release; this skill produces the record they are scored against.
+This is a ship gate, and its weight follows the project's declared release policy. `release-policy.md` in production-audit owns what required, optional, and waived each do to a release; this skill produces the record they are scored against.
 
 Most instrumentation is added after the fact, as scattered `capture()` calls that never answer a real question. The discipline: decide what you need to learn first, instrument the whole path to it on one identity, make the capture reliable. Analytics that silently drops events or splits a user across two identities is worse than none: it produces confident, wrong funnels.
 
