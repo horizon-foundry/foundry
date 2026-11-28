@@ -22,7 +22,7 @@ export const STAGES: { id: Stage; label: string; caption: string; line: string }
 
 // DRAFT copy for Craig: what each stage passes on, and the line under the
 // stages. Every mechanism is one a SKILL.md states: frame declares the product
-// and security frame, foundry check cites the event plan, the brand approval
+// and security frame, foundry reads the event plan, the brand approval
 // and the docs reconcile, and production-audit reads those declarations, where
 // a blank one is a finding. Approved copy replaces this block in place.
 export const HANDOFF: Record<Stage, { to: string; what: string }> = {
@@ -759,31 +759,29 @@ const SKILL_COPY: Record<string, SkillCopy> = {
   foundry: {
     "tagline": "One pass over the release checks your project needs, then a hand-off to production-audit for the verdict.",
     "headline": "Every release check, in one pass, before you ship.",
-    "sub": "foundry works out which checks this release needs: a CLI is not a public web product. foundry check previews where each stands. foundry prepare runs the skills that close gaps.",
+    "sub": "foundry works out which checks this release needs: a CLI is not a public web product. It runs the read-only ones, says what a full audit costs before it runs one, and ends in the audit's verdict. A fix runs only when you name it.",
     "highlights": [
       {
         "title": "Your release, your checks",
         "line": "Its gates, the checks a release must pass, come from your project's type, risk, and launch audience."
       },
       {
-        "title": "Preview first, change on request",
-        "line": "foundry check is read-only and cites records that already exist. Only foundry prepare changes anything, and only when you run it.",
+        "title": "Read first, change on your word",
+        "line": "foundry reads your declarations and runs only read-only checks. It changes files when your next message names the fixes to apply.",
         "figure": {
           "kind": "states",
           "items": [
             "met",
+            "at-risk",
             "not-met",
-            "not-applicable",
-            "waived",
             "not-assessed",
-            "blocked",
-            "accepted-risk"
+            "not-applicable"
           ]
         }
       },
       {
         "title": "It never judges its own work",
-        "line": "After prepare, it hands off to a fresh production-audit run for the verdict, because the work that fixed things cannot judge itself."
+        "line": "After a fix, it says what the earlier verdict no longer covers and points to a fresh production-audit run, because the work that fixed things cannot judge itself."
       }
     ],
     "moments": [
@@ -796,12 +794,12 @@ const SKILL_COPY: Record<string, SkillCopy> = {
       "skill": "production-audit"
     },
     "specimen": {
-      "title": "foundry check scorecard",
+      "title": "foundry gate table",
       "provenance": "illustrative",
       "columns": [
         "gate",
         "policy",
-        "state",
+        "status",
         "record cited"
       ],
       "rows": [
@@ -810,7 +808,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
             "document",
             "required",
             "met",
-            "last reconcile outcome, current"
+            "reconcile --report-only, nothing to repair"
           ]
         },
         {
@@ -868,7 +866,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
       "You want to accept risks on purpose, not meet them in production."
     ],
     "notFor": {
-      "text": "Not for previewing your release checks. foundry check does that.",
+      "text": "Not for one pass over every release check. foundry does that.",
       "skill": "foundry"
     },
     "specimen": {

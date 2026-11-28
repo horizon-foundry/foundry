@@ -22,7 +22,7 @@ Author every skill so it cannot be satisfied by jumping to the output. Three mec
 
 2. **A required early artifact.** The skill's value is bound to an artifact the shortcut cannot fake: the audit's scored report and authz matrix, `document`'s truth-checklist run reported against the actual files, `phase-plan`'s written-and-indexed plan file. No artifact, skill not run.
 
-3. **A confirmation gate before expensive or irreversible work.** For skills whose misfire is costly, require a user decision before acting: `brand-voice` drafts `BRAND.md` but it binds only after the human signs off; `foundry check` proposes a release policy and gets confirmation before scoring against it; `foundry prepare` closes gaps but hands the verdict to an independent audit rather than judging its own work. The gate is a hard stop the outcome-shortcut cannot cross.
+3. **A confirmation gate before expensive or irreversible work.** For skills whose misfire is costly, require a user decision before acting: `brand-voice` drafts `BRAND.md` but it binds only after the human signs off; `foundry` states a full audit's cost before it runs one, stops before an audit the user's words did not ask for, and changes files only on a go-ahead that names the fixes. The gate is a hard stop the outcome-shortcut cannot cross.
 
 A skill with none of these is a suggestion. A skill with all three is hard to fake and cheap to verify.
 
@@ -97,8 +97,8 @@ The section also serves the run, not just the router: mid-execution, it is the c
 The suite uses one word for four distinct mechanisms; when authoring, say which you mean:
 
 1. **Opening gate**: the announce-and-todo line at the top of every SKILL.md, the anti-bypass tell.
-2. **Release gate**: a pre-ship requirement a project's release policy names (mobile, instrumentation, the audit), scored by `foundry check` and enforced by the audit's verdict.
-3. **Confirmation gate**: a required human decision before expensive or binding work (a policy confirmed before scoring, `BRAND.md` signed off before it binds).
+2. **Release gate**: a pre-ship requirement a project's release policy names (mobile, instrumentation, the audit), read by `foundry` and weighed by the audit's verdict.
+3. **Confirmation gate**: a required human decision before expensive or binding work (a fix applied only on a go-ahead that names it, `BRAND.md` signed off before it binds).
 4. **Access gate**: an authenticated surface (the Foundry site's `/reports` sign-in), which is about who may see something, not about process.
 
 ## Deeper method

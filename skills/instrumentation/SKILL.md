@@ -19,7 +19,7 @@ Most instrumentation is added after the fact, as scattered `capture()` calls tha
 - System observability (errors, latency, saturation, alerting): a different question with its own discipline, assessed by `production-audit`'s operability dimension; never folded into the event plan (see "Product analytics is not observability").
 - Choosing the product's success measure: the frame declares it; this skill derives activation from it and instruments the path.
 - Building or reviewing the surface that DISPLAYS the numbers (a dashboard, a report, an experiment read-out): `readout`. This skill ends when reliable events exist; whether a reader can act on them without being misled is a separate discipline with its own failure mode.
-- Scoring the instrumentation gate or issuing a ship verdict: `foundry check` cites the records; `production-audit` judges.
+- Scoring the instrumentation gate or issuing a ship verdict: `foundry` cites the records; `production-audit` judges.
 
 ## Steps
 

@@ -1,7 +1,7 @@
 ---
 name: production-audit
 version: 0.2.1
-description: Use when a product is approaching launch, an invite wave, or a release decision and needs a whole-application readiness audit with a scope-qualified ship/no-ship verdict. Also for "is this safe to ship", "pre-launch review", "audit the whole app", or to audit one dimension alone (security, concurrency, reliability, accessibility, ui, infra, operability, testing-confidence, data-migration-safety, release-safety, performance-capacity). Not for reviewing a single diff or applying fixes.
+description: Use when a product is approaching launch, an invite wave, or a release decision and needs a whole-application readiness audit with a scope-qualified ship/no-ship verdict. Also for "is this safe to ship", "pre-launch review", "audit the whole app", or to audit one dimension alone (security, concurrency, reliability, accessibility, ui, infra, operability, testing-confidence, data-migration-safety, release-safety, performance-capacity). When foundry is installed and the user named no audit, foundry runs first and calls this skill. Not for reviewing a single diff or applying fixes.
 ---
 
 # Production Audit
@@ -109,7 +109,7 @@ The conditional dimensions (only the ones Phase 0 marked applicable) take their 
 - **Mobile** (apply the `mobile` skill's discipline). The gate's evidence is that skill's filled verification matrix; cite it when one exists, and report what static review shows when one does not. Keep the gate failure and the finding's severity separate: rate the finding on the severity rubric (a broken core flow is often High, but earn it on impact, reach, and recoverability), do not auto-assign High just because a gate failed.
 - **Instrumentation** (apply the `instrumentation` skill's discipline). The product must be measurable. Verify the activation funnel is instrumented on one identity across client and server, against the project's event plan table where one exists. A documented waiver in the release policy is a legitimate answer; cite it.
 
-**Report each gate's status.** Every report emits a `shipGates` entry per gate, with a note and any informing finding IDs. The `status` enum is factual, what the evidence shows: `met`, `at-risk`, `not-met`, `not-assessed`, or `not-applicable`. The policy disposition is not a status: a waived gate is reported with its factual status and a note that opens "waived by release policy:" plus the reason, and it does not cap the verdict until its revisit date passes, after which it is weighed as required; `blocked` (tooling failed during a `foundry check` run) is a scorecard state in that skill, never a report status. A `not-met` required gate caps the verdict below safe-to-ship. On a static-only run, the device-level mobile checks and the live activation funnel are runtime work: report what the code shows, mark the runtime portion `not-assessed` with the check to run, and never assert a gate you could not verify. A gate with no surface (mobile on a headless service) is `not-applicable` with a one-line reason.
+**Report each gate's status.** Every report emits a `shipGates` entry per gate, with a note and any informing finding IDs. The `status` enum is factual, what the evidence shows: `met`, `at-risk`, `not-met`, `not-assessed`, or `not-applicable`. The policy disposition is not a status: a waived gate is reported with its factual status and a note that opens "waived by release policy:" plus the reason, and it does not cap the verdict until its revisit date passes, after which it is weighed as required; tooling that fails during a run is reported `not-assessed` with the reason. A `not-met` required gate caps the verdict below safe-to-ship. On a static-only run, the device-level mobile checks and the live activation funnel are runtime work: report what the code shows, mark the runtime portion `not-assessed` with the check to run, and never assert a gate you could not verify. A gate with no surface (mobile on a headless service) is `not-applicable` with a one-line reason.
 
 ### Phase 3: Adversarial verification
 
@@ -132,6 +132,8 @@ Judge severity and evidence class by `subagent-brief.md`.
 Two anti-doom rules:
 - **Do not pad findings with non-issues.** An observation of "we checked X and it is fine / intentional / by design" is a strength, not a finding. It goes in `strengths` (or is simply not reported), never as an informational finding. Findings are things to change.
 - **Keep the finding count honest via root-cause dedupe.** One root cause is one finding with an instance list, not N rows.
+
+Stamp `meta.auditedCommit` with the full `git rev-parse HEAD`, and only when `git status --porcelain -- . ':!tmp'` is empty at audit start: a dirty tree gets no stamp. Stamp `meta.skillVersion` with this file's `version:`.
 
 Emit JSON to `<project>/tmp/audit-YYYY-MM-DD.json` conforming to the report contract, `audit-report.schema.json`, which is bundled **next to this SKILL.md** in the installed skill directory. If the bundled copy is somehow missing, fetch the canonical schema from the suite repo: `https://raw.githubusercontent.com/horizon-foundry/foundry/main/schema/audit-report.schema.json`.
 

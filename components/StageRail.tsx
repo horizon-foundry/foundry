@@ -23,11 +23,8 @@ import { HANDOFF, STAGES, THREAD, listSkills } from "@/lib/skills";
 // under an h2, so the default is h3; a page that puts it directly under its h1
 // passes 2, so no level is skipped.
 
-// A skill's command as a reader types it. foundry's skill page is about its
-// `check` mode, so its command carries it.
-const COMMAND: Record<string, string> = { foundry: "foundry check" };
-const command = (s: { slug: string; name: string }) =>
-  `/${COMMAND[s.slug] ?? s.name}`;
+// A skill's command as a reader types it.
+const command = (s: { slug: string; name: string }) => `/${s.name}`;
 
 // The widest command in a list, in characters. The two-column list sizes its
 // columns from it (home.css, .home-cmds-2), so a command is never split.

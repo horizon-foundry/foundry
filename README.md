@@ -16,7 +16,7 @@ Pick the skills you want; they install as top-level commands. Then run one:
 
 ```bash
 claude
-/foundry check          # preview your release gates, read-only
+/foundry                # runs the checks your project needs and ends in the verdict
 /production-audit       # the whole-application audit and verdict
 ```
 
@@ -40,7 +40,7 @@ Each skill carries its version in its frontmatter, and at most once a day a skil
 
 | Skill | What it does |
 | --- | --- |
-| `foundry` | One pre-ship pass over the release gates your launch actually requires. `check` previews read-only, citing the records that exist; `prepare` closes the gaps; one independent audit delivers the verdict. |
+| `foundry` | The front door to a release decision. Reads your declarations, runs the read-only checks your project needs, ends in the audit's verdict, and names each fix by its skill. It changes files only when you name the fixes to apply. |
 | `production-audit` | Audits the whole application, separates risks (which drive the verdict) from improvements (which never cap it), and ends in a verdict that names its evidence. |
 | `frame` | You declare the one-page product frame; the skill audits it like code. Blanks are findings, so a disciplined build cannot ship an unexamined idea. |
 | `feature-design` | You declare a feature's design; the skill audits it against the actual repository, file and line cited: behavior already built (or built and unreachable), call sites that do not exist, dependencies nothing produces. |

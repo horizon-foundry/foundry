@@ -300,7 +300,7 @@ export default function DesignSystem() {
           </div>
           <p className="ds-note">
             In a line of text a command is mono in the text&rsquo;s own color, a
-            step heavier, with no field: <span className="cmd">/foundry check</span>.
+            step heavier, with no field: <span className="cmd">/foundry</span>.
           </p>
         </Part>
 
