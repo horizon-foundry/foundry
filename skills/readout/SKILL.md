@@ -1,7 +1,7 @@
 ---
 name: readout
 version: 0.2.1
-description: Use when building or reviewing a surface that DISPLAYS measurements (a dashboard, a report, an experiment read-out, a metrics email), when someone doubts the numbers a surface is showing, or when a surface is accurate but nobody reads or acts on it. Not for adding events or wiring capture, that is instrumentation; not for choosing what to measure, that is frame.
+description: Use when building or reviewing a surface that DISPLAYS measurements (a dashboard, a report, an experiment read-out, a metrics email), when someone doubts the numbers a surface is showing, or when a surface is accurate but nobody reads or acts on it. Not for adding events or wiring capture, that is instrumentation; not for choosing what to measure, which the builder declares (`frame` records the success measure, `instrumentation` derives the activation moment).
 ---
 
 # readout
@@ -15,14 +15,14 @@ description: Use when building or reviewing a surface that DISPLAYS measurements
 ## When NOT to use
 
 - Adding events, wiring capture, identity and stitching: `instrumentation` owns the emit side; this skill starts once numbers reach a surface.
-- Choosing the product's success measure or its activation moment: the frame declares it (`frame`), this skill displays it honestly.
+- Choosing the product's success measure or its activation moment: the builder declares the success measure and `frame` checks that it is stated; `instrumentation` derives the activation moment from it. This skill displays both honestly.
 - Deciding what to alert on, what the SLO is, or who receives the page: that is observability as a discipline, assessed by `production-audit`'s operability dimension. The *rendering* of operational metrics stays here: an on-call board is a surface with a reader and a decision, and a stale panel shown without its age is this skill's failure, not operability's.
 - The visual design language of a page, or its small-screen behaviour as such: that is design work and `mobile`'s loop, not this one. This skill governs what a number claims, not what it looks like, though "Read the render, not the payload" will surface layout defects that make a number lie.
 - Marketing or landing copy about a metric: `brand-voice`.
 
 ## Steps
 
-0. **Triage the premise.** This skill reviews what a surface does with numbers that are already correct. If the complaint is that a number is wrong, establish which side it is on before going further: a surface defect (a mixed window, a rate read as a count, a stale cache rendered as fresh) stays here; an emit-side defect (an event that never fires, two identities that never stitched, a wrong query) goes to `instrumentation`. Check: the run states which side each doubted number is on, and hands off the emit-side ones by name rather than certifying the surface over them.
+0. **Triage the premise.** This skill reviews what a surface does with numbers that are already correct. If the complaint is that a number is wrong, establish which side it is on before going further: a surface defect (a mixed window, a rate read as a count, a stale cache rendered as fresh, a query that does not compute what its label says) stays here; an emit-side defect (an event that never fires, two identities that never stitched) goes to `instrumentation`, which ends once reliable events exist. Check: the run states which side each doubted number is on, and hands off the emit-side ones by name rather than certifying the surface over them.
 1. **Name each surface's reader, the decision they make, and the elevation that implies** (see "Name the reader, then pitch the elevation"). The builder declares the reader and the decision, and the elevation is derived from them; never invent a reader, because a surface reviewed against an invented reader passes its own check for free. When the builder is present and has not yet declared them, send one request: every surface with blank Reader and Decision slots, as a template, never as questions, with anything they already stated quoted under its slot, marked "assumed, unconfirmed", and naming its source; stop until they reply. Where nobody can be asked this session, carry each one drawn only from existing material, marked "assumed, unconfirmed" and naming its source, or leave it blank as a finding, and say so in the artifact. Check: where the request applied, it went out before any review; every surface declares reader, decision, and elevation with its source, and every block on it maps to that decision or is listed for cutting.
 2. **Trace the drill path.** Every headline number reaches its breakdown in one obvious step, and the breakdown reaches the grain it is computed from. Check: each headline traced to its detail, or the missing link named.
 3. **Run the three gates over every block on primary real estate** (see "The three gates"). Check: each block reported as keep, fold, or cut, with the failing gate named.
