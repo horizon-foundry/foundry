@@ -33,10 +33,12 @@ uninstall:
 
 # Installs ship ONLY the skill's own directory (make install symlinks
 # skills/<name>/), so anything a skill tells the agent to read must live inside
-# it. Three files are therefore bundled copies of canonical originals, and this
-# target re-copies all three after any change to one.
+# it. Four files are therefore bundled copies of canonical originals (the report
+# schema, the report invariant checker, and two templates), and this target
+# re-copies all of them after any change to one.
 sync-bundled:
 	cp schema/audit-report.schema.json skills/production-audit/audit-report.schema.json
+	cp scripts/validate-report-invariants.mjs skills/production-audit/validate-report-invariants.mjs
 	cp reference/templates/BRAND.md skills/brand-voice/BRAND.template.md
 	cp reference/templates/plan.md skills/phase-plan/plan.template.md
 	@echo "Synced bundled copies into skills/production-audit/, skills/brand-voice/, skills/phase-plan/."
@@ -72,40 +74,41 @@ sync-version:
 # Then the brand assets: the copies of the design kit against the pin, and the
 # BUILT output against the retired mark (scripts/check-brand-assets.mjs,
 # scripts/check-built-mark.mjs). Then the schema example and any published
-# reports against the contract. Last, the version markers, so a stamped copy
-# cannot drift from VERSION.
+# reports against the contract, routed by each file's schemaVersion
+# (scripts/validate-reports.mjs: v5 to the current schema and invariants, the
+# two published v4 reports to the frozen pair by path and sha256). Last, the
+# version markers, so a stamped copy cannot drift from VERSION.
 #
 # The built-output sweep means `npm run build` has to precede this target, and
 # it FAILS rather than skipping when .next/ is missing or stale: a gate that
 # quietly skips is a gate that is green for the wrong reason.
 # Also fails if any bundled skill copy has diverged from its canonical original
 # (a fork in the schema would split the report contract between the installed
-# skill and the site renderer; a fork in a template would hand adopters a
+# skill and the site renderer; a fork in the invariant checker would let the
+# checker an adopter runs disagree with the one that gates the repo; a fork in a template would hand adopters a
 # different artifact shape than the repo documents), enforces the cross-field
-# report invariants JSON Schema cannot express (the verification rule, scope
-# honesty, stats accuracy, no em dashes, no personal paths), and enforces the
+# report invariants JSON Schema cannot express (the computed verdict level, the
+# blocking set, scope honesty, gate evidence, stats accuracy, no em dashes, no
+# personal paths) and runs the fixture tests that prove each rule rejects its
+# port (scripts/test/), and enforces the
 # version marker: VERSION agrees with every SKILL.md frontmatter and check
 # URL, lib/site.ts, and SECURITY.md, and SKILL_SLUGS matches skills/ exactly.
 validate:
 	node --test 'scripts/todos/test/*.test.mjs'
+	node --test 'scripts/test/*.test.mjs'
 	node scripts/check-skill-surfaces.mjs
 	node scripts/check-readiness-map.mjs
 	node scripts/check-brand-assets.mjs
 	node scripts/check-built-mark.mjs
 	@cmp -s schema/audit-report.schema.json skills/production-audit/audit-report.schema.json || { \
 		echo "ERROR: skills/production-audit/audit-report.schema.json is out of sync with schema/audit-report.schema.json. Run 'make sync-bundled'."; exit 1; }
+	@cmp -s scripts/validate-report-invariants.mjs skills/production-audit/validate-report-invariants.mjs || { \
+		echo "ERROR: skills/production-audit/validate-report-invariants.mjs is out of sync with scripts/validate-report-invariants.mjs. Run 'make sync-bundled'."; exit 1; }
 	@cmp -s reference/templates/BRAND.md skills/brand-voice/BRAND.template.md || { \
 		echo "ERROR: skills/brand-voice/BRAND.template.md is out of sync with reference/templates/BRAND.md. Run 'make sync-bundled'."; exit 1; }
 	@cmp -s reference/templates/plan.md skills/phase-plan/plan.template.md || { \
 		echo "ERROR: skills/phase-plan/plan.template.md is out of sync with reference/templates/plan.md. Run 'make sync-bundled'."; exit 1; }
-	npx --yes ajv-cli validate --spec=draft2020 -s schema/audit-report.schema.json -d "schema/examples/sample-report.json"
-	node scripts/validate-report-invariants.mjs schema/examples/sample-report.json
-	@if ls reports/*.json >/dev/null 2>&1; then \
-		npx --yes ajv-cli validate --spec=draft2020 -s schema/audit-report.schema.json -d "reports/*.json"; \
-		node scripts/validate-report-invariants.mjs reports/*.json; \
-	else \
-		echo "No reports/*.json yet; skipped."; \
-	fi
+	node scripts/validate-reports.mjs
 	@v=$$(tr -d '[:space:]' < VERSION); ok=1; \
 	[ -n "$$v" ] || { echo "ERROR: VERSION is empty."; exit 1; }; \
 	for f in skills/*/SKILL.md; do \

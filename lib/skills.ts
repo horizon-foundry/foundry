@@ -59,7 +59,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
   },
   "production-audit": {
     tagline:
-      "Audits the whole application across the dimensions your product implies, from a standing set of eleven. It ends in one scope-qualified decision: safe to ship; ready to ship, risks noted; or do not ship.",
+      "Audits the whole application across the dimensions your product implies, from a standing set of eleven. It ends in one scope-qualified decision: safe to ship; ready to ship, risks noted; do not ship; or cannot certify.",
     why: "The night before real users arrive, the question is not whether the code is nice. It is whether this is safe to put in front of people. A security review answers security. A diff review answers a diff. This audits the whole application. It traces the flows that cross file boundaries, tries to disprove its own findings, and hands you one decision you can act on. The verdict is honest about its own evidence: a static-only run says runtime was not exercised, never overclaiming a runtime-verified result. You can tune scope and accepted risk, both on the record. You cannot tune the severity rubric or the meaning of the verdict. That is on purpose. A bar you could grade to green is the false comfort this replaces.",
     when: [
       "Launch, an invite wave, or flipping a repo public",

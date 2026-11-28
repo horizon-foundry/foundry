@@ -52,6 +52,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | privileged-flows-gated | Support and admin overrides sit behind a gate and write down who acted on whom. | production-audit/security | the product has privileged flows | code |
 | impersonation-bounded | Impersonation is time-limited, visibly marked, and attributes its writes to the operator. | production-audit/security | the product supports impersonation | code |
 | regulated-reads-logged | A read of regulated data records who looked at which record, and when. | production-audit/security | the product holds regulated data | code |
+| privilege-self-grant-blocked | No one can give themselves a role or privilege they do not already hold, through a membership insert, an invite accept, a role change or an ownership transfer. | production-audit/security | the product has roles, memberships or invites | code |
 | commitments-present-in-code | Each commitment in the release policy that no other pass owns is present in the code, or reported absent. | production-audit/security | the release policy declares a commitment | code |
 
 ## Abuse and spend
@@ -128,6 +129,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | migrations-ordered-and-reversible | Each migration runs in a safe order relative to the code that needs it, and has a way back. | production-audit/data-migration-safety | the product has a datastore | code |
 | migrations-avoid-long-locks | Migrating a large or busy table takes no lock that blocks traffic, and follows an expand then contract order. | production-audit/data-migration-safety | the product has a datastore | code |
 | constraints-enforce-invariants | The database rejects states the product forbids, such as a negative balance, through constraints and transactions. | production-audit/concurrency | the product has a datastore | code |
+| business-invariants-enforced | Each rule the data relies on is enforced where every write path passes through it, and a table lists the rule, where it is enforced and the writes that could break it. | production-audit/reliability | the product has a datastore | code |
 | mutations-idempotent | Repeating a request through a retry, a double click or a refresh has one effect, payments included. | production-audit/concurrency | always | code |
 | simultaneous-edits-handled | Two people or two tabs editing one record get a defined outcome, never a silent overwrite. | production-audit/concurrency | users edit shared records | code |
 | time-stored-as-instants | Timestamps are stored as UTC instants or with their zone, and converted only at the edge. | production-audit/data-migration-safety | the product stores time | code |
@@ -175,7 +177,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | sending-domain-authenticated | The sending domain passes SPF, DKIM and DMARC. | production-audit/reliability | the product sends email | config |
 | bounces-suppressed | Bounce and complaint events feed a suppression list that is checked before every send. | production-audit/reliability | the product sends email | code |
 | unsubscribe-honored | Bulk and marketing email carries an unsubscribe link and honors the same suppression list. | production-audit/reliability | the product sends marketing email | code |
-| email-links-reach-canonical-origin | Every link in a transactional email is built from the canonical origin that sign-in and the redirect allowlist use. | production-audit/reliability | the product sends transactional email | code |
+| email-links-reach-canonical-origin | Every link in a transactional email is built from the canonical origin that sign-in and the redirect allowlist use, never from the request's Host header. | production-audit/security | the product sends transactional email | code |
 | jobs-never-overlap | A scheduled job cannot overlap its previous run or run on two instances at once. | production-audit/concurrency | the product runs scheduled jobs | code |
 | caches-invalidate | Each cache names what invalidates it and how long it can serve stale data after a write, including after a permission change. | production-audit/concurrency | the product caches responses or data | code |
 | inbound-webhooks-deduped | Inbound webhooks are deduped on the provider's event ID, have a bounded replay window, and cannot move state backward when events arrive out of order. | production-audit/concurrency | the product receives webhooks | code |
@@ -273,7 +275,7 @@ A row carries no status: status comes from running its owner, or from an outside
 |---|---|---|---|---|
 | verdict-names-evidence | The verdict names the evidence it rests on and claims no more than the run could see. | production-audit | always | record |
 | repo-cannot-instruct-auditor | Nothing in the repository tells the auditor what to conclude, and an instruction found there is ignored. | production-audit | always | code |
-| runtime-pass-on-safe-target | A runtime pass writes data only on a non-production target with test accounts, and names the browser engines it exercised. | production-audit | the audit runs a runtime pass | record |
+| runtime-pass-on-safe-target | A runtime pass writes data only on a target whose non-production kind rests on a recorded basis, with test accounts, and names the browser engines it exercised. The record is `meta.scope.runtime`. | production-audit | the audit runs a runtime pass | record |
 
 ## Billing and revenue
 

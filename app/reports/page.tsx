@@ -14,6 +14,7 @@ const VERDICT_TEXT: Record<VerdictLevel, string> = {
   "safe-to-ship": "text-verdict-safe",
   "ship-with-known-risks": "text-verdict-risk",
   "do-not-ship": "text-verdict-noship",
+  "cannot-certify": "text-bone-faint",
 };
 
 // One owned report: links to the gated detail (/reports/[slug]).

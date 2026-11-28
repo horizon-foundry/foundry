@@ -248,9 +248,11 @@ export default function Home() {
                 </Link>
               )}
             </div>
-            {/* The three verdicts it can return, drawn inside a visible
+            {/* The four verdicts it can return, drawn inside a visible
                 excerpt frame: the frame is what licenses the verdict hues on a
-                marketing page (DESIGN.md Colors, settled 2026-10-06). */}
+                marketing page (DESIGN.md Colors, settled 2026-10-06). The
+                fourth is neutral on purpose: it is a verdict on the evidence,
+                not a go or no-go (VERDICT_COLOR in lib/report-types.ts). */}
             <figure className="flex flex-col gap-2 border border-line bg-ink p-3">
               <figcaption className="font-mono text-[0.6875rem] text-bone-faint">
                 The verdicts a report returns
@@ -260,6 +262,7 @@ export default function Home() {
                   ["safe-to-ship", "text-verdict-safe", "border-verdict-safe"],
                   ["ship-with-known-risks", "text-verdict-risk", "border-verdict-risk"],
                   ["do-not-ship", "text-verdict-noship", "border-verdict-noship"],
+                  ["cannot-certify", "text-bone-faint", "border-bone-faint"],
                 ] as const
               ).map(([level, color, border]) => (
                 <div

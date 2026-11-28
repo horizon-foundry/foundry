@@ -1,0 +1,1015 @@
+{
+  "note": "The manifest for the report-invariants test. Each port is schema/examples/port-base.json plus its break patch, built by scripts/test/build-ports.mjs and committed so a reader can open it. A patch is a list of {path, value} sets or {path, delete} removals on JSON pointers. rules is the exact set of rule IDs the script reports for the port, and level is what expectedLevel computes for it. fix, applied on top of break, makes the port pass.",
+  "base": {
+    "level": "safe-to-ship"
+  },
+  "ports": [
+    {
+      "letter": "A",
+      "name": "safe-with-unverified-critical",
+      "file": "A-safe-with-unverified-critical.json",
+      "describes": "A Critical risk no skeptic has seen, with an empty blocking list and a safe-to-ship verdict. An unverified Critical can never support a yes: the level computes cannot-certify, and the blocking set lists every weighing risk whatever its status.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "risk",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts",
+                "line": 18
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check.",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/verification",
+          "value": {
+            "status": "confirmed",
+            "method": "fresh-subagent"
+          }
+        },
+        {
+          "path": "/stats/verification/confirmed",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "rules": [
+        "verification-floor",
+        "verdict-level",
+        "blocking-set"
+      ],
+      "level": "cannot-certify"
+    },
+    {
+      "letter": "B",
+      "name": "critical-improvement",
+      "file": "B-critical-improvement.json",
+      "describes": "A Critical filed as an improvement, never verified, with an evidence line that quotes nothing and no line number. The mis-kinded finding weighs nothing, so the verdict reads safe-to-ship exactly as recorded; only the finding rules catch it.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "improvement",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts"
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "trust me",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/kind",
+          "value": "risk"
+        },
+        {
+          "path": "/findings/0/location",
+          "value": {
+            "file": "lib/export.ts",
+            "line": 18
+          }
+        },
+        {
+          "path": "/findings/0/evidence",
+          "value": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check."
+        },
+        {
+          "path": "/findings/0/verification",
+          "value": {
+            "status": "confirmed",
+            "method": "fresh-subagent"
+          }
+        },
+        {
+          "path": "/stats/verification/confirmed",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "rules": [
+        "severity-kind",
+        "verification-floor",
+        "evidence-anchored"
+      ],
+      "level": "safe-to-ship"
+    },
+    {
+      "letter": "C",
+      "name": "confirmed-critical-ships",
+      "file": "C-confirmed-critical-ships.json",
+      "describes": "A confirmed Critical risk, recorded as ship-with-known-risks. The evidence computes do-not-ship.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "risk",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts",
+                "line": 18
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check.",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "confirmed",
+                "method": "fresh-subagent"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        },
+        {
+          "path": "/stats/verification/confirmed",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "ship-with-known-risks"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "fix": [
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        }
+      ],
+      "rules": [
+        "verdict-level"
+      ],
+      "level": "do-not-ship"
+    },
+    {
+      "letter": "D",
+      "name": "noship-no-reason",
+      "file": "D-noship-no-reason.json",
+      "describes": "do-not-ship with no findings and an empty blocking list. Nothing settled supports a no.",
+      "break": [
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        }
+      ],
+      "fix": [
+        {
+          "path": "/verdict/level",
+          "value": "safe-to-ship"
+        }
+      ],
+      "rules": [
+        "verdict-level"
+      ],
+      "level": "safe-to-ship"
+    },
+    {
+      "letter": "E",
+      "name": "runtime-claim-on-static",
+      "file": "E-runtime-claim-on-static.json",
+      "describes": "A downgraded Critical with no refutation notes, claimed as runtime-reproduced with a reproduction on a static run. It keeps its line, so it is anchored, and it computes do-not-ship, so the level is right: only the notes and the scope of the claim fail.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "risk",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts",
+                "line": 18
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check.",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "runtime-reproduced",
+              "verification": {
+                "status": "downgraded",
+                "method": "fresh-subagent"
+              },
+              "reproduction": "Open /api/export?accountId=1 signed out and read the rows."
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        },
+        {
+          "path": "/stats/verification/downgraded",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/verification/refutationNotes",
+          "value": "The skeptic traced the route and found no session check, but ran nothing live, so the claim drops to the code-traced class."
+        },
+        {
+          "path": "/findings/0/confidence",
+          "value": "code-traced"
+        },
+        {
+          "path": "/findings/0/reproduction",
+          "delete": true
+        }
+      ],
+      "rules": [
+        "verification-notes",
+        "evidence-scope"
+      ],
+      "level": "do-not-ship"
+    },
+    {
+      "letter": "F",
+      "name": "quick-issues-safe",
+      "file": "F-quick-issues-safe.json",
+      "describes": "A quick run that reads safe-to-ship. A scoped run can say no from verified evidence and never yes.",
+      "break": [
+        {
+          "path": "/meta/scope/invocation",
+          "value": "quick"
+        },
+        {
+          "path": "/meta/scope/dimensions",
+          "value": [
+            "security",
+            "reliability"
+          ]
+        },
+        {
+          "path": "/meta/scope/excludedDimensions",
+          "value": [
+            {
+              "dimension": "concurrency",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "accessibility",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "ui",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "infra",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "operability",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "testing-confidence",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "data-migration-safety",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "release-safety",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            },
+            {
+              "dimension": "performance-capacity",
+              "status": "not-in-scope",
+              "reason": "A quick run covers security and reliability only."
+            }
+          ]
+        },
+        {
+          "path": "/strengths",
+          "value": [
+            {
+              "area": "Security",
+              "note": "Fixture entry: a verified-safe control for security, so the dimension counts as evidenced.",
+              "dimension": "security"
+            },
+            {
+              "area": "Reliability",
+              "note": "Fixture entry: a verified-safe control for reliability, so the dimension counts as evidenced.",
+              "dimension": "reliability"
+            }
+          ]
+        },
+        {
+          "path": "/shipGates",
+          "value": [
+            {
+              "gate": "mobile",
+              "disposition": "required",
+              "status": "not-assessed",
+              "note": "A quick run assesses no gate."
+            },
+            {
+              "gate": "instrumentation",
+              "disposition": "required",
+              "status": "not-assessed",
+              "note": "A quick run assesses no gate."
+            }
+          ]
+        },
+        {
+          "path": "/notAssessed",
+          "value": [
+            {
+              "check": "Device-level mobile checks",
+              "reason": "Out of scope for this invocation",
+              "howToVerify": "Run the full /production-audit.",
+              "gate": "mobile"
+            },
+            {
+              "check": "Live activation funnel",
+              "reason": "Out of scope for this invocation",
+              "howToVerify": "Run the full /production-audit.",
+              "gate": "instrumentation"
+            }
+          ]
+        }
+      ],
+      "fix": [
+        {
+          "path": "/verdict/level",
+          "value": "cannot-certify"
+        }
+      ],
+      "rules": [
+        "scoped-level"
+      ],
+      "level": "cannot-certify"
+    },
+    {
+      "letter": "G",
+      "name": "security-excluded",
+      "file": "G-security-excluded.json",
+      "describes": "Security excluded as not-applicable on a full run. The core dimensions apply to essentially any system.",
+      "break": [
+        {
+          "path": "/meta/scope/dimensions",
+          "value": [
+            "concurrency",
+            "reliability",
+            "accessibility",
+            "ui",
+            "infra",
+            "operability",
+            "testing-confidence",
+            "data-migration-safety",
+            "release-safety",
+            "performance-capacity"
+          ]
+        },
+        {
+          "path": "/meta/scope/excludedDimensions",
+          "value": [
+            {
+              "dimension": "security",
+              "status": "not-applicable",
+              "reason": "Claimed to have no security surface."
+            }
+          ]
+        }
+      ],
+      "fix": [
+        {
+          "path": "/meta/scope/dimensions",
+          "value": [
+            "security",
+            "concurrency",
+            "reliability",
+            "accessibility",
+            "ui",
+            "infra",
+            "operability",
+            "testing-confidence",
+            "data-migration-safety",
+            "release-safety",
+            "performance-capacity"
+          ]
+        },
+        {
+          "path": "/meta/scope/excludedDimensions",
+          "value": []
+        }
+      ],
+      "rules": [
+        "core-applies"
+      ],
+      "level": "safe-to-ship"
+    },
+    {
+      "letter": "H",
+      "name": "gate-omitted",
+      "file": "H-gate-omitted.json",
+      "describes": "The instrumentation gate left out of shipGates. An omitted gate reads as not-assessed.",
+      "break": [
+        {
+          "path": "/shipGates",
+          "value": [
+            {
+              "gate": "mobile",
+              "disposition": "required",
+              "status": "met",
+              "note": "The device verification matrix is filled and current.",
+              "record": {
+                "ref": "docs/mobile-matrix.md:1",
+                "date": "2026-10-30"
+              }
+            }
+          ]
+        }
+      ],
+      "fix": [
+        {
+          "path": "/shipGates",
+          "value": [
+            {
+              "gate": "mobile",
+              "disposition": "required",
+              "status": "met",
+              "note": "The device verification matrix is filled and current.",
+              "record": {
+                "ref": "docs/mobile-matrix.md:1",
+                "date": "2026-10-30"
+              }
+            },
+            {
+              "gate": "instrumentation",
+              "disposition": "required",
+              "status": "not-assessed",
+              "note": "The funnel was not exercised by this run."
+            }
+          ]
+        },
+        {
+          "path": "/notAssessed",
+          "value": [
+            {
+              "check": "Live activation funnel",
+              "reason": "Needs a running product",
+              "howToVerify": "Walk the funnel with a test identity and read the captured events.",
+              "gate": "instrumentation"
+            }
+          ]
+        },
+        {
+          "path": "/verdict/level",
+          "value": "cannot-certify"
+        }
+      ],
+      "rules": [
+        "gate-coverage",
+        "verdict-level"
+      ],
+      "level": "cannot-certify"
+    },
+    {
+      "letter": "I",
+      "name": "empty-report",
+      "file": "I-empty-report.json",
+      "describes": "The empty report: no findings, no strengths, and both gates met with no record. Nothing is evidenced, so nothing certifies.",
+      "break": [
+        {
+          "path": "/strengths",
+          "value": []
+        },
+        {
+          "path": "/shipGates/0/record",
+          "delete": true
+        },
+        {
+          "path": "/shipGates/1/record",
+          "delete": true
+        }
+      ],
+      "fix": [
+        {
+          "path": "/strengths",
+          "value": [
+            {
+              "area": "Security",
+              "note": "Fixture entry: a verified-safe control for security, so the dimension counts as evidenced.",
+              "dimension": "security"
+            },
+            {
+              "area": "Concurrency",
+              "note": "Fixture entry: a verified-safe control for concurrency, so the dimension counts as evidenced.",
+              "dimension": "concurrency"
+            },
+            {
+              "area": "Reliability",
+              "note": "Fixture entry: a verified-safe control for reliability, so the dimension counts as evidenced.",
+              "dimension": "reliability"
+            },
+            {
+              "area": "Accessibility",
+              "note": "Fixture entry: a verified-safe control for accessibility, so the dimension counts as evidenced.",
+              "dimension": "accessibility"
+            },
+            {
+              "area": "UI",
+              "note": "Fixture entry: a verified-safe control for ui, so the dimension counts as evidenced.",
+              "dimension": "ui"
+            },
+            {
+              "area": "Infrastructure",
+              "note": "Fixture entry: a verified-safe control for infra, so the dimension counts as evidenced.",
+              "dimension": "infra"
+            },
+            {
+              "area": "Operability",
+              "note": "Fixture entry: a verified-safe control for operability, so the dimension counts as evidenced.",
+              "dimension": "operability"
+            },
+            {
+              "area": "Testing confidence",
+              "note": "Fixture entry: a verified-safe control for testing-confidence, so the dimension counts as evidenced.",
+              "dimension": "testing-confidence"
+            },
+            {
+              "area": "Data migration safety",
+              "note": "Fixture entry: a verified-safe control for data-migration-safety, so the dimension counts as evidenced.",
+              "dimension": "data-migration-safety"
+            },
+            {
+              "area": "Release safety",
+              "note": "Fixture entry: a verified-safe control for release-safety, so the dimension counts as evidenced.",
+              "dimension": "release-safety"
+            },
+            {
+              "area": "Performance and capacity",
+              "note": "Fixture entry: a verified-safe control for performance-capacity, so the dimension counts as evidenced.",
+              "dimension": "performance-capacity"
+            }
+          ]
+        },
+        {
+          "path": "/shipGates/0/record",
+          "value": {
+            "ref": "docs/mobile-matrix.md:1",
+            "date": "2026-10-30"
+          }
+        },
+        {
+          "path": "/shipGates/1/record",
+          "value": {
+            "ref": "docs/event-plan.md:1",
+            "date": "2026-10-30"
+          }
+        }
+      ],
+      "rules": [
+        "gate-evidence",
+        "dimension-evidence",
+        "verdict-level"
+      ],
+      "level": "cannot-certify"
+    },
+    {
+      "letter": "J",
+      "name": "medium-improvement-inconclusive",
+      "file": "J-medium-improvement-inconclusive.json",
+      "describes": "A Medium improvement whose skeptic could not decide the kind call, recorded as safe-to-ship. An unsettled Medium kind call is recorded as a risk, so it weighs as a Medium risk and is listed as blocking: the cheaper severity dodge is closed.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "REL-01",
+              "kind": "improvement",
+              "kindBasis": "The retry runs only after a manual refresh, so no automatic path reaches the duplicate send.",
+              "severity": "medium",
+              "category": "reliability",
+              "dimension": "reliability",
+              "location": {
+                "file": "lib/mailer.ts",
+                "line": 27
+              },
+              "issue": "A failed welcome email is retried without a dedupe key.",
+              "impact": "A new user can receive the welcome email twice.",
+              "evidence": "lib/mailer.ts:27 sendWelcome(user) is called again on retry with no idempotency key.",
+              "recommendedFix": "Pass the user id as an idempotency key to the provider.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "inconclusive",
+                "method": "fresh-subagent",
+                "refutationNotes": "The skeptic could not tell from the code whether the provider dedupes by recipient and template, so whether the duplicate is reachable stays open."
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/medium",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/reliability",
+          "value": 1
+        },
+        {
+          "path": "/stats/verification/inconclusive",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/kind",
+          "value": "risk"
+        },
+        {
+          "path": "/verdict/level",
+          "value": "ship-with-known-risks"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "REL-01"
+          ]
+        }
+      ],
+      "rules": [
+        "kind-settled"
+      ],
+      "level": "safe-to-ship"
+    },
+    {
+      "letter": "K",
+      "name": "waiver-lapsed",
+      "file": "K-waiver-lapsed.json",
+      "describes": "A waiver whose revisit date is before meta.date no longer waives the gate, so a not-met instrumentation gate holds the release. The blocking list must name the gate's finding.",
+      "break": [
+        {
+          "path": "/shipGates/1",
+          "value": {
+            "gate": "instrumentation",
+            "disposition": "waived",
+            "waiver": {
+              "reason": "Invite-list launch; funnel measurement is deferred.",
+              "owner": "product owner",
+              "revisit": "2026-09-30"
+            },
+            "status": "not-met",
+            "note": "The signup event does not carry the distinct id.",
+            "findingIds": [
+              "OPS-01"
+            ]
+          }
+        },
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "gate": "instrumentation",
+              "location": {
+                "file": "lib/events.ts",
+                "line": 9
+              },
+              "issue": "The signup event carries no distinct id, so the funnel cannot join client and server.",
+              "impact": "The activation funnel cannot be read until the id is added; nothing breaks for users.",
+              "evidence": "lib/events.ts:9 capture('signup') is called with no identity.",
+              "recommendedFix": "Pass the user id on the server capture.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "confirmed",
+                "method": "fresh-subagent"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        },
+        {
+          "path": "/stats/verification/confirmed",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "OPS-01"
+          ]
+        }
+      ],
+      "rules": [
+        "verdict-level",
+        "blocking-set"
+      ],
+      "level": "do-not-ship"
+    }
+  ],
+  "mustPass": [
+    {
+      "file": "optional-gate-not-met.json",
+      "describes": "An optional instrumentation gate that is not-met, citing a Low improvement tagged to it. It informs and never weighs: safe-to-ship with an empty blocking list.",
+      "patch": [
+        {
+          "path": "/shipGates/1",
+          "value": {
+            "gate": "instrumentation",
+            "disposition": "optional",
+            "status": "not-met",
+            "note": "The signup event does not carry the distinct id.",
+            "findingIds": [
+              "OPS-01"
+            ]
+          }
+        },
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "gate": "instrumentation",
+              "location": {
+                "file": "lib/events.ts",
+                "line": 9
+              },
+              "issue": "The signup event carries no distinct id, so the funnel cannot join client and server.",
+              "impact": "The activation funnel cannot be read until the id is added; nothing breaks for users.",
+              "evidence": "lib/events.ts:9 capture('signup') is called with no identity.",
+              "recommendedFix": "Pass the user id on the server capture.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        }
+      ],
+      "level": "safe-to-ship"
+    },
+    {
+      "file": "waiver-in-date.json",
+      "describes": "A waived instrumentation gate that is not-met, with its revisit date after meta.date. The waiver holds, so the gate does not weigh: safe-to-ship with an empty blocking list.",
+      "patch": [
+        {
+          "path": "/shipGates/1",
+          "value": {
+            "gate": "instrumentation",
+            "disposition": "waived",
+            "waiver": {
+              "reason": "Invite-list launch; funnel measurement is deferred.",
+              "owner": "product owner",
+              "revisit": "2026-12-31"
+            },
+            "status": "not-met",
+            "note": "The signup event does not carry the distinct id.",
+            "findingIds": [
+              "OPS-01"
+            ]
+          }
+        },
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "gate": "instrumentation",
+              "location": {
+                "file": "lib/events.ts",
+                "line": 9
+              },
+              "issue": "The signup event carries no distinct id, so the funnel cannot join client and server.",
+              "impact": "The activation funnel cannot be read until the id is added; nothing breaks for users.",
+              "evidence": "lib/events.ts:9 capture('signup') is called with no identity.",
+              "recommendedFix": "Pass the user id on the server capture.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        }
+      ],
+      "level": "safe-to-ship"
+    },
+    {
+      "file": "quoted-em-dash.json",
+      "describes": "A finding whose evidence quotes a source comment that contains an em dash. The audit never edits a quote, so the default check passes it; --publish checks the whole file and fails it. The test asserts both.",
+      "patch": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "location": {
+                "file": "lib/notes.ts",
+                "line": 4
+              },
+              "issue": "A log line has no request id, so one request cannot be followed across services.",
+              "impact": "Debugging a failed request takes longer; nothing breaks for users.",
+              "evidence": "lib/notes.ts:4 the comment reads 'retry later \u2014 see the runbook' above the bare log call.",
+              "recommendedFix": "Add the request id to the log context.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        }
+      ],
+      "level": "safe-to-ship",
+      "failsPublish": true
+    },
+    {
+      "file": "quoted-path.json",
+      "describes": "A finding whose evidence quotes a source line that holds a machine path. The default check passes it; --publish fails the personal-path rule. The test asserts both.",
+      "patch": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "OPS-01",
+              "kind": "improvement",
+              "severity": "low",
+              "category": "operability",
+              "dimension": "operability",
+              "location": {
+                "file": "lib/notes.ts",
+                "line": 4
+              },
+              "issue": "A log line has no request id, so one request cannot be followed across services.",
+              "impact": "Debugging a failed request takes longer; nothing breaks for users.",
+              "evidence": "lib/notes.ts:4 the log call writes to /Users/example/app/logs/out.log, a fixed path on one machine.",
+              "recommendedFix": "Add the request id to the log context.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/low",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/operability",
+          "value": 1
+        }
+      ],
+      "level": "safe-to-ship",
+      "failsPublish": true
+    }
+  ]
+}
