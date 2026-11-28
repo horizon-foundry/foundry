@@ -70,18 +70,43 @@
   color: var(--fg-2);
 }
 
-/* The palette: one swatch per value. A swatch keeps a 2px edge in the text
-   color, so Ink shows on Ink and Slate on Slate. Amber has no square: it only
-   ever fills a bar, so its swatch is one. */
+/* The palette: one swatch per value. A swatch is a value laid across both
+   grounds: the mat is half Ink and half Slate, so a dark value always shows
+   against one of them (Slate on a Slate ground would show only its edge). The
+   2px edge is the text color. Amber has no square: it only ever fills a bar,
+   so its swatch is one. */
 .ds-swatches {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 28px 24px;
 }
 .ds-chip {
+  position: relative;
   display: block;
   height: 72px;
   border: 2px solid var(--fg);
+}
+.ds-chip::before,
+.ds-chip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.ds-chip::before {
+  left: 0;
+  right: 50%;
+  background: var(--color-ink);
+}
+.ds-chip::after {
+  left: 50%;
+  right: 0;
+  background: var(--color-slate);
+}
+.ds-chip-fill {
+  position: absolute;
+  inset: 12px 24%;
+  z-index: 1;
 }
 .ds-chip-bar {
   display: block;

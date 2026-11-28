@@ -195,7 +195,9 @@ export default function DesignSystem() {
           <ul className="ds-swatches ds-caption">
             {INHERITED.map(([name, hex, value, role]) => (
               <Swatch key={name} name={name} hex={hex} role={role}>
-                <span className="ds-chip" style={{ background: value }} />
+                <span className="ds-chip">
+                  <span className="ds-chip-fill" style={{ background: value }} />
+                </span>
               </Swatch>
             ))}
             <Swatch
@@ -212,7 +214,9 @@ export default function DesignSystem() {
           <ul className="ds-swatches ds-caption">
             {SUPPORT.map(([name, hex, value, role]) => (
               <Swatch key={name} name={name} hex={hex} role={role}>
-                <span className="ds-chip" style={{ background: value }} />
+                <span className="ds-chip">
+                  <span className="ds-chip-fill" style={{ background: value }} />
+                </span>
               </Swatch>
             ))}
           </ul>

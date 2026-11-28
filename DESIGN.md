@@ -287,7 +287,7 @@ Shared primitives live at the end of `app/globals.css` ("The dark instrument: sh
 - **Report view** (`components/ReportView.tsx`, `components/report-ui.tsx`, `app/styles/report.css`): a report opens on Slate with its name, its mono meta and the verdict sheet (`VerdictStamp` draws the sheet). Everything under it is on Ink, because three severity hues fail as type on Slate: each section's name in a 420px column and its rows beside it. `/reports` and `/unlock` share the sheet's file. The sign-in field is the command well's own: Ink, a 2px Bone edge, mono.
 - **Cells** (`components/Cells.tsx`, `.c`): the figures' one atom, a square that is filled, hollow or hatched. Hue appears on a cell only for a severity; an owner or a map state is told by luminance and outline.
 - **Frame** (`components/Frame.tsx`, `.frame`): a bordered excerpt with a caption at each end of its head. The edge is the ground's 2px rule and the field is Ink.
-- **Design-system page** (`app/design-system/page.tsx`, `app/styles/design-system.css`): a Slate head with the h1, then the system in its own parts, each a section on its own ground, Ink and Slate in turn. Every specimen is the shipped component or the shipped token. Amber's swatch is a bar, because amber has no other form.
+- **Design-system page** (`app/design-system/page.tsx`, `app/styles/design-system.css`): a Slate head with the h1, then the system in its own parts, each a section on its own ground, Ink and Slate in turn. Every specimen is the shipped component or the shipped token. A swatch is laid across half Ink and half Slate, so a dark value shows against one of them. Amber's swatch is a bar, because amber has no other form.
 
 ## The report reads like a triage tool, not a document (codified 2026-07-16)
 

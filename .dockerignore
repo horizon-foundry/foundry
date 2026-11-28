@@ -6,7 +6,8 @@ tmp
 .cache
 .claude
 .playwright-mcp
-.env.local
-.env.*.local
+.env
+.env.*
+!.env.example
 *.log
 .DS_Store
