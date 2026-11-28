@@ -1,108 +1,95 @@
 ---
 name: foundry
 version: 0.2.1
-description: Use when a project is approaching a release decision and you want one pass over its pre-ship gates instead of remembering each one. Resolves the project's release policy, then runs `check` (read-only preview) or `prepare` (invokes the gate skills to close the gaps). Not an inspector; production-audit issues the authoritative verdict afterward.
+description: Use when someone asks whether a project is ready to ship, says 'use foundry', or is near a launch, an invite wave or a release and does not want to pick the skills. Reads the project's declarations, runs the read-only checks that apply, ends in production-audit's verdict, and names each fix by its skill. Changes nothing without a clear go-ahead. Not for one discipline the user named (invoke that skill) or a diff review.
 ---
 
 # foundry
 
-> **Using this skill:** announce "Using foundry" and the mode (`check` or `prepare`), and make a todo per gate the resolved policy names.
+> **Using this skill:** announce "Using foundry", then make one todo per row of the run plan that step 2 resolves.
 
 ## Overview
 
-`foundry` is the pre-ship pass over a project's release gates. It has **two modes, preview and apply, and they are deliberately separate** so a readiness pass never silently rewrites the repo:
+`foundry` is the front door to the suite's pre-ship work. It reads the request and the project, decides which checks apply, says what it will run and what a full audit costs, runs the read-only work, and ends in the verdict of `production-audit`. It names each fix by its skill and changes no file outside `tmp/` without a clear go-ahead (step 6), so a readiness pass never rewrites a repository silently; the audit it runs writes its report to `tmp/audit-YYYY-MM-DD.json`, and step 3 says so. Like every suite skill it reads declarations and reports blanks.
 
-- **`foundry check`** (default) is **read-only, and it assesses nothing itself**. It is the dry-run of `prepare`: it resolves which gates this project's release actually requires, fills each gate row by citing the records that already exist (the latest audit report, the event plan, the brand approval header, the last reconcile outcome), reports the one fact no record states about itself (staleness), and names exactly what `prepare` would do. Safe to run any time, as often as you like.
-- **`foundry prepare`** is **modifying**. It invokes the gate skills that fix things (`document`, `mobile`, `instrumentation`) to close the gaps `check` previewed. It does not issue a verdict.
-
-The suite has **one inspector: `production-audit`**, and `check` never re-inspects what the audit inspects. The authoritative verdict is a separate step: **one independent `/production-audit` run after `prepare`'s changes pass tests.** Preview (`check`), apply (`prepare`), and judgment (the audit) are three distinct runs.
-
-`foundry` is a **conductor, not a doer**. Each gate is a real skill; `foundry` invokes it as that skill (announce it, follow it, honor its own gate) and never reproduces its work inline. If a gate skill cannot run, that is a finding, not a thing to fake.
+The suite has **one inspector, `production-audit`**. foundry never inspects code itself. It is a **conductor**: each check runs as its own skill (announce it, follow it, honor its own gate) and is never reproduced inline. One inspector reads each property, and the audit is the last skill invoked, so its rules are the freshest in context. A skill that cannot run is a blank with its reason, never faked.
 
 ## When NOT to use
 
-- Inspecting code or assessing quality yourself: `production-audit` is the suite's only inspector; `check` cites records, it never re-derives them.
-- The user named a specific discipline ("run document", "run mobile"): invoke that skill directly; foundry earns its place only as the one pass over all gates.
-- A project before its shape exists: a bare repo is `scaffold`'s moment and unframed intent is `frame`'s; `check`'s first step stops there anyway.
-- Connecting a report owner or listing local report history: `production-audit init` / `production-audit list`.
+- The user named one discipline ("run document", "run mobile"): invoke that skill directly. foundry earns its place only as the one pass over the checks.
+- Inspecting code, or one audit dimension alone: `/production-audit` is the only inspector.
+- Reviewing a diff or a pull request: use a diff-review tool.
+- A project before its shape exists: step 2's stop rule names `scaffold` or `frame`.
 
-## The release policy: gates are project-specific
+## Steps
 
-There is no universal gate list. A CLI has no mobile surface; a privacy-sensitive tool must not carry in-product telemetry; an internal dashboard for five colleagues does not need what a public launch needs. So the gates come from a **release policy** the project declares, not from this file.
+1. **Read, and change nothing.** Read the request's scope words, then: `PRODUCT.md` (the frame section and its stamp, Confirmed, Audited unconfirmed or absent, and the `## Release policy` block, of which foundry parses only the `gates:` keys and each key's disposition); the `Profile:` line in `CLAUDE.md`; the approval header in `BRAND.md`; the event plan, wherever the project names it; any `{placeholder}` markers; the Master Plan index in `TODOS.md`; every `tmp/audit-*.json`, `tmp/mobile-matrix-*.md` and `tmp/readout-*.md`. Record `git rev-parse HEAD` and `git status --porcelain -- . ':!tmp'`, and keep that listing, because step 4 compares against it. Artifact: a declarations table, one line per declaration, each `present`, `blank` or `stale`, with its path. When the frame, the release policy, the profile, the brand header and the event plan are all absent, the table collapses to one line: "no Foundry declarations found: frame, release policy, profile, brand, event plan". One fix line follows: "/frame declares intent, a `## Release policy` block in PRODUCT.md declares the gates (the audit prints the block it scored against, ready to paste), /scaffold the profile, /brand-voice the brand, /instrumentation the event plan. None is needed for this verdict." The audit still runs.
 
-The policy lives in the project's `PRODUCT.md` as a short block:
+2. **Resolve the run plan.** Scope words map as follows.
 
-```
-## Release policy
-project_type: web-product        # scaffold profile: experiment | internal-tool | web-product | service | library
-risk_tier: standard              # low | standard | high (regulated data, payments, safety)
-launch_audience: public          # personal | internal | invite | public
-commitments: []                  # human-declared, only those in force; each: requirement (SSO, EU residency...), evidence
-recovery:                        # human-declared; production-audit checks the built system against it
-  rto:                           # hours, blank until stated
-  rpo:
-gates:
-  document: required
-  mobile: required               # or: waived (<reason>, <owner>, <revisit date>) | optional
-  instrumentation: required
-  production-audit: required     # the authoritative verdict; required for any real audience
-```
+   | Words | Plan |
+   |---|---|
+   | none, "ship", "launch", "ready" | full: `document reconcile --report-only`, then `/production-audit` |
+   | "quick" | `document reconcile --report-only`, then `/production-audit --quick` |
+   | "docs only" | `document reconcile --report-only` alone |
+   | "runtime" or `--runtime` | full, with `--runtime` |
 
-**Resolving the policy is `check`'s first step.** If the block exists, run against it. If it does not, derive a proposal from what the project is (its scaffold profile, its surfaces, its audience), with `commitments:` and `recovery:` blank (contracts are not in the repo), present it, and get the human's confirmation before scoring against it. Where no human can answer this session (no question mechanism is exposed), proceed against the derived proposal and stamp the scorecard's first line "policy: proposed, unconfirmed"; a scorecard against an unconfirmed policy is provisional, never silently authoritative. The scorecard always reproduces the policy block it ran against, verbatim, so persisting a confirmed policy into `PRODUCT.md` is a paste, not a reconstruction; `prepare` (or the human) writes it, copying `commitments:` and `recovery:` unchanged; neither mode asks for, suggests, or fills in their values, and a blank `recovery:` is `production-audit`'s finding. Never score a project against gates it never agreed to, and never skip a gate the policy requires.
+   A declared `high` risk tier or `public` audience makes the runtime pass a hard requirement (`release-policy.md` in production-audit), so a full plan for that project runs with `--runtime` whatever the words said, and the plan says why.
 
-Higher risk tiers and wider audiences tighten the policy. They never loosen it. A `high` risk tier or `public` audience makes `production-audit` and its runtime pass hard requirements. A `personal` experiment may legitimately run with everything optional.
+   Policy overrides come next. `production-audit: waived (...)` means the audit is not run. `production-audit: optional` means the plan states it, and the audit runs only when the user's words ask for a verdict ("ready to ship", "safe to ship", "verdict").
 
-## `foundry check` (read-only preview)
+   Then one row per check, each reading `check | applies (yes, no with its reason, or blank) | what runs | read-only`:
 
-The default. The dry-run of `prepare`: it cites records, it does not assess. Steps:
+   - **document reconcile --report-only:** applies when the repo has any doc (README or CLAUDE.md). It runs as document's own skill, read-only.
+   - **production-audit:** per the scope mapping and the policy disposition. Read-only.
+   - **mobile and instrumentation gates:** assessed inside the audit's `shipGates`. foundry cites a `tmp/mobile-matrix-*.md` record when one exists. The two skills run only as fixes.
+   - **frame:** read, never run. Absent or not Confirmed, the row is a blank and the fix is `/frame`.
+   - **release policy:** read. With no block, the row is a blank, the policy cell reads "proposed, unconfirmed", and the fix is to declare the block.
+   - **brand-voice:** applies when the project has user-facing copy and `BRAND.md` is absent or draft. The row is a blank, and brand-voice is named.
+   - **readout:** applies when a surface displays measurements. Named as a fix, never run, because its first step sends a request and it writes `tmp/`.
+   - **phase-plan:** applies when `TODOS.md` has an index but no open next plan. Named, never run.
+   - **scaffold:** applies when placeholders are present. The row is a blank.
+   - **feature-design:** never run and never named in a readiness pass.
+   - A gate waived before its revisit date, or not-applicable, is not run.
 
-1. **Confirm the moment.** The project is at a release decision (a deploy path, a real surface, features to ship). If not, name the right earlier skill and stop (a bare repo needs `scaffold`; an unframed idea needs `frame`).
-2. **Resolve the release policy** (above): existing block, or proposed and confirmed (or provisionally proposed, stamped as such).
-3. **Fill each gate row by citing an existing record, never by inspecting the code yourself.** Where each record lives: mobile and instrumentation from the latest audit report's `shipGates` entries; the instrumentation plan from the project's event-plan table (this suite keeps it in a CLAUDE.md section); brand from `BRAND.md`'s approval header; document from the last reconcile outcome where one is recorded. A gate with no record to cite is `not-assessed: run <the skill or audit that would produce the record>`, honestly, because nothing has assessed it. A cited `at-risk` summarizes as not-met on the scorecard (a gap exists), with the record's nuance kept in the row.
-4. **Report staleness, the one fact no record states about itself.** Compare the latest audit report's `auditedCommit` to the repo's current state: if the suite's trust surface changed since (skills, routes, gates, dependencies), say the records describe a previous version of the project and the audit is due, whatever the rows say.
-5. **Synthesize the scorecard and name what `prepare` would do.** Use this shape, then end by naming the next move (gaps -> `foundry prepare`; clean and current -> the final `/production-audit`):
+   **Stop rule.** A project that is not at a release moment (no deploy path, no surface) gets `/scaffold` or `/frame` named, and the run stops.
 
-```text
-Policy: <the policy block, verbatim> (confirmed | proposed, unconfirmed)
-Staleness: <auditedCommit vs now, and what changed>
-| gate | policy | state | record cited | what prepare would do |
-Gaps, prioritized: ...
-```
+   **Report reuse.** The newest `tmp/audit-*.json` that meets every condition becomes the verdict, and no audit runs:
+   - `git rev-parse --verify <meta.auditedCommit>^{commit}` equals `git rev-parse HEAD`.
+   - The porcelain listing outside `tmp/` is empty now.
+   - `meta.skillVersion` equals this file's `version:`.
+   - `meta.scope.quick` is not true, `meta.scope.dimensions` plus `meta.scope.excludedDimensions` cover all eleven dimensions, and no excluded entry is `not-assessed`. A single-dimension run marks the other ten `not-assessed`, so it never qualifies: its result is scoped posture, not a release verdict.
+   - A runtime request, or a policy that requires the runtime pass, requires `meta.scope.runtimePass: true`.
+   - No waiver in the current policy passed its revisit date after `meta.date`.
 
-**Gate states.** met / not-met are not enough to be honest:
+   A report with no `auditedCommit` never qualifies: the audit stamps that field only for a clean tree. Artifact: the run plan table, one todo per row.
 
-| State | Meaning |
-|---|---|
-| met | A cited record shows the gate satisfied, and the record is current |
-| not-met | A cited record shows it failing; the specifics are listed |
-| not-applicable | The project has no such surface; the reason is stated |
-| waived | The policy pre-accepted skipping this gate, with its reason, owner, and revisit date |
-| not-assessed | The gate needs evidence this run could not gather (a real-device check, a runtime observation); stated with the exact check to run, never counted as a pass |
-| blocked | The record could not be read or the producing skill could not run at all; an un-run gate is an open risk, never a pass |
-| accepted-risk | Failing on the record, and the human explicitly accepts shipping anyway; recorded on the scorecard so the acceptance is a decision, not a drift |
+3. **State the plan and the cost.** This is a statement. The readiness request authorizes the read-only work, and the user can interrupt. Before a full audit, the cost line reads: "A full audit is the longest and most expensive run in the suite: up to eleven dimension subagents, up to four security passes, one fresh skeptic per risk and per verdict-driving finding, plus document's cold-start drill subagent. The audit's Phase 0 states the resolved count. This version records no measured time or token figure. It writes its report to tmp/audit-<date>.json, replacing one from the same day." On a reuse, the line reads: "reusing tmp/audit-<date>.json (audited <meta.date>, commit <short sha>, tree clean, suite <version>): no audit run. Dependency advisories, expiries and waiver dates are as of <meta.date>." **Model-invoked rule:** when the run was model-invoked and the user's own words did not ask for a readiness verdict, foundry runs only the reconcile and the reuse check, then stops before a new audit with a line that names `/production-audit` (or `/foundry`) and its cost.
 
-These seven are scorecard states. The audit report's `shipGates` field carries its own factual status enum (defined in `production-audit`); `waived` lives in the policy block; `blocked` and `accepted-risk` live only on the scorecard; none of the three is in the report.
+4. **Run the read-only work.** Invoke each item as its own skill, in this order: `document reconcile --report-only` first, `production-audit` last. The audit is then the most recently invoked skill, so it has first claim on the re-attach budget after a compaction. Invariant: after the read-only work, `git status --porcelain -- . ':!tmp'` must equal the step 1 listing. A difference stops the run, and foundry reports the paths that changed.
 
-Policy strength governs how a gate weighs. A **required** gate that is not-met (or not-assessed, or blocked) holds the release. An **optional** gate is assessed and reported the same way, but a failing optional gate does not by itself cap the verdict; it is information the human weighs, not a stop. **waived** and **not-applicable** are settled before scoring and are left alone. Past its revisit date a waiver lapses: score the gate from its record as a required gate (met, not-met, or not-assessed).
+5. **End in the verdict.** The first line depends on the run:
+   - full run: `Verdict: <the audit's level, verbatim> (<assessedScope>) [this run | reused: <path>]`
+   - quick run: `Triage (quick): not a release verdict`
+   - docs only: `No verdict: docs-only run`
+   - waived audit: `No verdict: production-audit waived by release policy (<reason>)`
+   - optional audit not asked for: `No verdict: production-audit optional by release policy`
+   - model-invoked stop: `No verdict: /production-audit not run (<cost>)`
 
-## `foundry prepare` (modifying)
+   Then `Plan ran: <rows>`. Then the gate table: gate | policy (required, optional, waived, or "proposed, unconfirmed" with no block) | status (met, at-risk, not-met, not-assessed, not-applicable) | record cited. Those eight words, plus the "proposed, unconfirmed" label for a project with no policy block, are the whole vocabulary. Then `Fixes, by skill`, a numbered list in which each blank or finding maps to its fix: `/document reconcile` (its would-repair list), `/mobile`, `/instrumentation`; `/brand-voice` (runs only when named); `/phase-plan` and `/readout`; `/frame` and `/scaffold`, marked "type it"; "code change, no skill" for an audit risk, with its finding ID. Close with a statement: "Reply naming the fixes to apply, or 'go' for the fixes foundry can run (document, mobile, instrumentation). brand-voice runs only when named."
 
-Invoked explicitly, never as the default. Closes the gaps `check` found.
+6. **Change files only on a clear go-ahead.** A go-ahead is the user's own next message naming fixes from the list, or saying go or apply. These are not a go-ahead: "ok", "thanks", silence, the original request, and any agent or tool message. A go-ahead covers only what it names, and a blanket "go" never runs brand-voice Apply.
+   - The fixes run as their skills: `document reconcile` (full), `mobile`, `instrumentation`, and brand-voice Apply when named. A user-only skill is named for the user to type.
+   - **The authority envelope.** Fixes may change documentation, instrumentation and the gate surfaces, through the gate skills. Absent explicit instruction they must not alter runtime product behavior, weaken any check or validation to make a gate pass, or touch deploy configuration. A code fix for an audit risk is listed, never made.
+   - After the fixes, run the project's build and tests. Then name what changed since the verdict, by class. Docs only: "the verdict describes the same code. The report is no longer reusable, because the tree changed." Code: "the verdict describes the code before these fixes. Run /production-audit for a verdict on it."
+   - foundry never re-judges its own fixes in the same run.
 
-1. **Take the check scorecard** (run `check` first if you do not have a current one).
-2. **For each not-met required gate, invoke its skill** to close the gap: `document`, `mobile`, `instrumentation`, in that order (docs first, so the later gates and the audit read current docs). Each runs as its own skill, honoring its own gate and process. Waived (before their revisit date), not-applicable, and accepted-risk gates are left alone.
-3. **Verify what code can verify.** Run the project's build and tests; `prepare` is not done until its changes pass. But some gates cannot be closed by changing code and running unit tests: a real-device mobile check, a live activation funnel, a runtime observation. `prepare` does the code work and then leaves those as `not-assessed` with the human check to run. An agent cannot "close" a real-device gate from a headless run; say what remains outstanding rather than marking it met.
-4. **Stop before the verdict.** `prepare` does not judge its own work. Hand off to an independent `/production-audit` for the authoritative decision.
+## Old arguments
 
-**Prepare's authority envelope.** `prepare` may modify documentation, instrumentation, and the gate surfaces, through the gate skills. Absent explicit instruction, it must not alter runtime product behavior, weaken any check or validation to make a gate pass, or touch deploy configuration. A gap whose closure sits outside this envelope is reported as outstanding with the change it needs, never quietly made.
+For one release (0.3.0), `/foundry check` and `/foundry prepare` are accepted as arguments, with the old cost and meaning: neither starts a new audit. Both are removed in the release after 0.3.0.
 
-## The final verdict is independent, and singular
-
-After `prepare` and a passing build, run `/production-audit` as a fresh, read-only pass. It is the authoritative verdict, and because it did not do the fixing, it can honestly assess it. Comparing the check scorecard (and its baseline, if any) to this final audit measures what `prepare` bought. Run it once: if nothing changed since a full audit that already exists, that audit **is** the verdict, and re-running it identically adds cost, not confidence.
-
-## Red flags
-
-- Turning the scorecard into an artifact -> it is a preview table in the run output, built from cited records; the audit's JSON is the suite's only report contract, and the scorecard never replaces or duplicates it.
+- `check` runs steps 1 to 3, then only `document reconcile --report-only` from step 4, and applies the report reuse rule: a qualifying report is cited as the verdict, with its reuse line. Otherwise it stops before a new audit with this line: "`/foundry check` is now `/foundry`: run `/foundry` for the verdict (a full audit: up to eleven dimension subagents, up to four security passes, one skeptic per risk). The argument is accepted until the release after 0.3.0."
+- `prepare` does the same, and is never a go-ahead. Its first line reads "prepare no longer applies fixes before you see them: after the output, reply with the fixes to apply".
 
 ## Version check
 
