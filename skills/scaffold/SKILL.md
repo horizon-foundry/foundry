@@ -1,6 +1,7 @@
 ---
 name: scaffold
 version: 0.2.1
+disable-model-invocation: true
 description: Use when starting a new project, or when an existing project still has placeholder markers in its docs. Declares the project's profile (experiment, internal-tool, web-product, service, or library) and stands up what it needs. Not for maintaining docs on an already-scaffolded project (that is document) or deciding whether the idea is worth building (that is frame).
 ---
 

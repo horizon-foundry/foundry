@@ -44,14 +44,19 @@ It is the one command you need to remember. It is not counted among the ten skil
 
 ## The skills
 
+**By name only (you type it; Claude does not start it):**
+
+| Skill | What it does |
+| --- | --- |
+| `frame` | You declare the one-page product frame; the skill audits it like code. Blanks are findings, so a disciplined build cannot ship an unexamined idea. |
+| `feature-design` | You declare a feature's design; the skill audits it against the actual repository, file and line cited: behavior already built (or built and unreachable), call sites that do not exist, dependencies nothing produces. |
+| `scaffold` | Starts a project in the shape its profile needs, experiment through web product, and verifies no placeholder survives. |
+
 **By name, or started by Claude when the work fits:**
 
 | Skill | What it does |
 | --- | --- |
 | `production-audit` | Audits the whole application, separates risks (which drive the verdict) from improvements (which never cap it), and ends in a verdict that names its evidence. |
-| `frame` | You declare the one-page product frame; the skill audits it like code. Blanks are findings, so a disciplined build cannot ship an unexamined idea. |
-| `feature-design` | You declare a feature's design; the skill audits it against the actual repository, file and line cited: behavior already built (or built and unreachable), call sites that do not exist, dependencies nothing produces. |
-| `scaffold` | Starts a project in the shape its profile needs, experiment through web product, and verifies no placeholder survives. |
 | `document` | Keeps the docs true to the code: repairs drift, flags suspected regressions, and tests that a fresh session can resume from the docs alone. |
 | `mobile` | Reproduces the broken state before fixing anything, then walks a real device matrix and leaves the filled matrix as the record. |
 | `instrumentation` | Defines the funnel before the feature, keys every event on one identity model, and measures activation with a guardrail beside it. |
