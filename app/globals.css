@@ -231,6 +231,7 @@
 }
 :root,
 [data-ground="ink"] {
+  color-scheme: dark;
   --ground: var(--color-ink);
   --fg: var(--color-bone);
   --fg-2: var(--color-mist);
@@ -801,6 +802,7 @@ body {
   letter-spacing: var(--tracking-display);
   color: var(--fg);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .d-title {
   font-size: var(--text-title);
