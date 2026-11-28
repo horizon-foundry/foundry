@@ -2,8 +2,7 @@
 # Stamp the suite version from the repo-root VERSION file into every surface
 # that carries it: each skill's SKILL.md frontmatter (`version:`), each
 # skill's version-check URL (`&v=`), lib/site.ts VERSION, and SECURITY.md's
-# supported-release line, and each raw.githubusercontent.com link in a skill's
-# markdown (pinned to the release tag v<VERSION>). VERSION is the single source of truth; run this
+# supported-release line. VERSION is the single source of truth; run this
 # after bumping it (the release roll-up commit). `make validate` fails on any
 # drift, so a hand-edited copy cannot survive CI.
 set -eu
@@ -30,14 +29,6 @@ for f in skills/*/SKILL.md; do
   perl -pi -e "s{(api/version\?skill=[a-z-]+&v=)[0-9A-Za-z.\-]*}{\${1}$v}g" "$f"
   grep -q '^version: '"$v"'$' "$f" || {
     echo "ERROR: failed to stamp $f (no name: line in frontmatter?)." >&2; exit 1; }
-done
-
-# Pin every raw.githubusercontent.com link in a skill's markdown to this
-# release's tag, so a skill at 0.2.1 reads the rules as released at 0.2.1, not
-# whatever main says that day. The tag does not exist until the release is
-# tagged (release step 4), so these links 404 between the stamp and the tag.
-for f in $(find skills -name '*.md'); do
-  perl -pi -e "s{(raw\.githubusercontent\.com/horizon-foundry/foundry/)(?:main|v[0-9][0-9A-Za-z.\-]*)/}{\${1}v$v/}g" "$f"
 done
 
 # The site itself reads VERSION at runtime (lib/version.ts), so it carries no

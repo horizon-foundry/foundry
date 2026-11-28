@@ -23,7 +23,8 @@ it. We aim to acknowledge within a few days.
   and its installed version, nothing else, opt out with `FOUNDRY_NO_VERSION_CHECK`
   (the README's "Version check" section is the full contract). Some skills also
   read a named rules file from this repository on raw.githubusercontent.com,
-  pinned to the release tag. Some steps run ordinary tools that reach other
+  on the `main` branch, so it always matches the skill text you installed from
+  `main`. Some steps run ordinary tools that reach other
   hosts, only when that step runs: `production-audit` runs your dependency audit
   (`npm audit` sends dependency names and versions to your registry), checks
   registry resolution, may read repository settings through the GitHub API with
