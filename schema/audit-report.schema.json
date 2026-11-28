@@ -61,7 +61,7 @@
               "items": { "$ref": "#/$defs/dimension" },
               "description": "Dimensions this run put in scope. Dimensions the run resolved as inapplicable, unassessable or outside the invocation belong in excludedDimensions, not here."
             },
-            "invocation": { "enum": ["full", "dimension", "quick"], "description": "How the run was invoked. full: every applicable dimension plus the gates, the only form that can reach safe-to-ship. dimension: one dimension alone. quick: the single-pass triage (security and reliability). A scoped run (dimension or quick) can say do-not-ship from verified evidence and never says safe-to-ship." },
+            "invocation": { "enum": ["full", "dimension", "quick"], "description": "How the run was invoked. full: every applicable dimension plus the gates, the only form that can reach safe-to-ship. dimension: one dimension alone. quick: the single-pass triage (security and reliability). A dimension run can say do-not-ship from verified evidence; a quick run settles nothing and computes cannot-certify. Neither scoped form says safe-to-ship." },
             "excludedDimensions": {
               "type": "array",
               "description": "The dimensions this run left out, each with why. Together with dimensions it names all eleven, with no overlap. not-applicable: the product has no such surface. not-assessed: the surface exists but this run could not assess it (e.g. runtime-only checks on a static run). not-in-scope: the invocation did not include it (a dimension or quick run); a full run never uses it.",

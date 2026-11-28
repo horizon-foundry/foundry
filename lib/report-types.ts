@@ -84,7 +84,7 @@ export interface Location {
 }
 
 // risk: a path to harm in production (exposure, data/payment corruption, crash,
-// abuse, a hidden active failure). improvement: safe today, a way to make it more
+// abuse, a hidden active failure). improvement: no harm path reachable in the release the verdict authorizes, a way to make it more
 // robust/observable/consistent/accessible/faster. Only risks drive the verdict.
 export type FindingKind = "risk" | "improvement";
 

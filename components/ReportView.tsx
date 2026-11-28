@@ -270,7 +270,7 @@ export function ReportView({ report }: { report: AuditReport }) {
     (d) => d.status !== "not-in-scope",
   );
   // Findings split by kind: risks (a path to harm, these drive the verdict) and
-  // improvements (safe today, robustness over time). Each sorted by severity. A
+  // improvements (no reachable harm path in this release, robustness over time). Each sorted by severity. A
   // missing kind defaults to risk so an older report never hides a finding under
   // the softer heading.
   const riskFindings = SEVERITY_ORDER.flatMap((sev) =>
@@ -537,7 +537,7 @@ export function ReportView({ report }: { report: AuditReport }) {
         )}
       </Block>
 
-      {/* Improvements: safe today, robustness over time. Never cap the verdict.
+      {/* Improvements: no reachable harm path in this release, robustness over time. Never cap the verdict.
           The low + informational bulk folds so the list reads as a punch list,
           not a body count. */}
       {improvementFindings.length > 0 && (

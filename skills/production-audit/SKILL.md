@@ -135,7 +135,7 @@ If the skeptic is inconclusive on a Medium kind call, record the finding as `kin
 
 ### Phase 4: Report
 
-Lead with posture, not problems. The report opens with the verdict, a one-line `posture` statement (how healthy is this, honestly), and a `strengths` list of the verified-safe controls the audit confirmed. Then the findings, in two groups: the **risks to weigh** (what the verdict rests on) first, then the **improvements** (safe today, robustness over time) second. A well-built app should read as well-built, with a short risk list and a longer betterment list, not as one undifferentiated pile of failures.
+Lead with posture, not problems. The report opens with the verdict, a one-line `posture` statement (how healthy is this, honestly), and a `strengths` list of the verified-safe controls the audit confirmed. Then the findings, in two groups: the **risks to weigh** (what the verdict rests on) first, then the **improvements** (no harm path reachable in that release, robustness over time) second. A well-built app should read as well-built, with a short risk list and a longer betterment list, not as one undifferentiated pile of failures.
 
 **Only risks drive the verdict.** An improvement never caps it, except one tagged to a required gate that is `not-met`, which `blockingFindingIds` lists with that gate's other findings. A report with no risks is clear within its assessed scope even if it lists a dozen improvements, because a punch list of betterments is not a reason to hold a release.
 
