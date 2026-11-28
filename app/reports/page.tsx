@@ -188,7 +188,8 @@ export default async function ReportsIndex() {
                 <p className="rp-h">Your own reports</p>
                 <p>
                   The Foundry maintainer publishes these reports, and only the
-                  owner of a report sees it, after signing in. A run of{" "}
+                  owner of a report and the maintainer see it, after signing in. A run
+                  of{" "}
                   <span className="cmd">/production-audit</span> on your own
                   project leaves its report in your project&apos;s{" "}
                   <span className="cmd">tmp/</span> folder and uploads nothing.
