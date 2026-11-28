@@ -23,10 +23,14 @@ it. We aim to acknowledge within a few days.
   and its installed version, nothing else, opt out with `FOUNDRY_NO_VERSION_CHECK`
   (the README's "Version check" section is the full contract). Some skills also
   read a named rules file from this repository on raw.githubusercontent.com,
-  pinned to the release tag. Outside your project, the skills write two files:
-  the version-check stamp at `~/.claude/.foundry-version-checked`, and
-  `~/.claude/foundry.json` when you run `production-audit init`. Run records go
-  to your project's `tmp/` folder. Like any HTTPS
+  pinned to the release tag. Two commands reach other hosts, only when their
+  step runs: `production-audit` validates its report with `npx ajv-cli` (the npm
+  registry, with the package kept in npm's cache, `~/.npm` by default), and
+  `scaffold` runs `gh run list` against the template repository (the GitHub API,
+  with your `gh` login). Outside your project, the skills write the
+  version-check stamp at `~/.claude/.foundry-version-checked`,
+  `~/.claude/foundry.json` when you run `production-audit init`, and that npm
+  cache. Run records go to your project's `tmp/` folder. Like any HTTPS
   request, the connection itself carries your IP address to our server; we do
   not record it or attach it to the event.
 - **The site** hosts published audit reports. A report is private to its owner

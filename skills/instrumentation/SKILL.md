@@ -41,7 +41,7 @@ A funnel is the common shape, not the only one: some activation is a loop (reten
 
 For each stage, one event with a small, stable property set. The most important one is **activation**: the moment the product's value first lands (the "aha"), not signup. Activation does not always live on a user. Depending on the product, it lands on an account, a workspace, a project, a transaction, a provider/consumer pair, or a device. Name the entity whose activation you are measuring. Then instrument it so any path that reaches the value fires the same event. That way you measure the outcome, not one route to it.
 
-**The event plan has a fixed home and a fixed shape** (Steps 2 and 3 write it, this suite uses a CLAUDE.md "Instrumentation" section). Capture code conforms to the table, never the other way around. Retrofitting the plan loses the early funnel forever.
+**The event plan has a fixed home and a fixed shape** (Steps 2 and 3 write it, in the project's working-conventions doc). Capture code conforms to the table, never the other way around. Retrofitting the plan loses the early funnel forever.
 
 **Name a guardrail alongside the activation target.** An activation number optimized in isolation is a trap: you can raise "reached value" by cheapening what counts as value, at the cost of retention, quality, support load, error rate, or unwanted behavior you were not watching. The guardrail is what must not get worse while activation goes up, instrumented in the same pass. A funnel with no guardrail measures motion, not health.
 
@@ -56,17 +56,20 @@ The single most common instrumentation bug is a broken identity. It splits one a
 
 ## Capture reliably on the server
 
-Client events are auto-batched by the SDK; server events are not, and they are where reliability breaks.
+Server SDKs batch too (`posthog-node` sends at 20 events or every 10 seconds by default), so an event waiting in the buffer is lost if the process halts first. Reliability breaks at the process boundary, and the host decides the mechanism:
 
-- On serverless or auto-stopping hosts, the process may halt right after the response, so **flush server-side events** (or set immediate send) or they are lost.
-- Success-path growth events can be fire-and-forget (an occasional drop is fine); **error and billing events must be flushed**.
+- **A host that idles before it stops** (an auto-stopping machine): send each event at once and never await it (PostHog: `flushAt: 1, flushInterval: 0`).
+- **A runtime that freezes right after the response, with an after-response hook** (Vercel functions, Cloudflare Workers): register the flush with the hook, so the platform keeps the process alive until the send ends (PostHog: pass the platform's `waitUntil` as the client's `waitUntil` option).
+- **A runtime that freezes right after the response, with no such hook** (AWS Lambda): the send must finish before the handler returns. Await the flush as the handler's last step, raced against the time the invocation has left, and keep about 100 ms to return (PostHog: `flush`, which does not reject on a delivery failure).
+- **A short-lived script or worker:** call the SDK's shutdown before the process exits.
+- Success-path growth events can lose an occasional event. **Error and billing events must go through the flush mechanism above on every path, the failure path included**, never wait in a default batch.
 - For events you genuinely cannot lose (billing, payments, entitlement changes), a flush is still best-effort: the process can die or the network can fail before it completes. Route those through a **durable outbox or queue** (write the event in the same transaction as the state change, deliver it reliably), not a fire-and-forget capture. Analytics accuracy and financial correctness are different bars.
-- Never `await` an analytics round-trip in the hot path of a user action. Capture, then flush without blocking the response where you can.
+- Never `await` an analytics round-trip in the hot path of a user action. The immediate send and the after-response hook send without holding the response. The one awaited flush, on a host with no hook, runs once at the end of the handler, bounded by the time left, never in the middle of the work. Blocking on a send (such as `captureImmediate`) is for a script that has no response to hold.
 
 ## Env-gate and stay out of the way
 
 - Analytics **no-ops when its key is unset** (local, preview, tests). The product never depends on the analytics backend being up; a failed capture never breaks a user flow.
-- Send only the properties the event plan names, and scrub error payloads and full URLs. Respect Do-Not-Track.
+- Send only the properties the event plan names, and scrub error payloads and full URLs. Honor the browser's Global Privacy Control signal (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) as an opt-out, and where the plan's `Consent:` line applies, fire nothing until the consent gate passes. Browsers have dropped Do-Not-Track, so it is not a signal to rely on.
 
 ## Operate it like production code
 
