@@ -56,7 +56,7 @@ The single most common instrumentation bug is a broken identity. It splits one a
 
 ## Capture reliably on the server
 
-Server SDKs batch too (`posthog-node` sends at 20 events or every 10 seconds by default), so an event waiting in the buffer is lost if the process halts first. Reliability breaks at the process boundary, and the host decides the mechanism:
+Server SDKs batch too (`posthog-node` queues events and sends them when `flushAt` or `flushInterval` is reached), so an event waiting in the buffer is lost if the process halts first. Reliability breaks at the process boundary, and the host decides the mechanism:
 
 - **A host that idles before it stops** (an auto-stopping machine): send each event at once and never await it (PostHog: `flushAt: 1, flushInterval: 0`).
 - **A runtime that freezes right after the response, with an after-response hook** (Vercel functions, Cloudflare Workers): register the flush with the hook, so the platform keeps the process alive until the send ends (PostHog: pass the platform's `waitUntil` as the client's `waitUntil` option).
@@ -69,7 +69,7 @@ Server SDKs batch too (`posthog-node` sends at 20 events or every 10 seconds by 
 ## Env-gate and stay out of the way
 
 - Analytics **no-ops when its key is unset** (local, preview, tests). The product never depends on the analytics backend being up; a failed capture never breaks a user flow.
-- Send only the properties the event plan names, and scrub error payloads and full URLs. Honor the browser's Global Privacy Control signal (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) as an opt-out, and where the plan's `Consent:` line applies, fire nothing until the consent gate passes. Browsers have dropped Do-Not-Track, so it is not a signal to rely on.
+- Send only the properties the event plan names, and scrub error payloads and full URLs. Honor the browser's Global Privacy Control signal (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) as an opt-out, and where the plan's `Consent:` line applies, fire nothing until the consent gate passes. Do-Not-Track is deprecated in favor of Global Privacy Control, so it is not a signal to rely on.
 
 ## Operate it like production code
 

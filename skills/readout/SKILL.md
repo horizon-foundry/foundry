@@ -1,7 +1,7 @@
 ---
 name: readout
 version: 0.2.1
-description: Use when building or reviewing a surface that DISPLAYS measurements (a dashboard, a report, an experiment read-out, a metrics email), when someone doubts the numbers a surface is showing, or when a surface is accurate but nobody reads or acts on it. Not for adding events or wiring capture, that is instrumentation; not for choosing what to measure, which the builder declares (`frame` records the success measure, `instrumentation` derives the activation moment).
+description: Use when building or reviewing a surface that DISPLAYS measurements (a dashboard, a report, an experiment read-out, a metrics email), when someone doubts the numbers a surface is showing, or when a surface is accurate but nobody reads or acts on it. Not for adding events or wiring capture, that is instrumentation; not for choosing what to measure, which the builder declares (`frame` checks that the success measure is declared, `instrumentation` derives the activation moment).
 ---
 
 # readout
