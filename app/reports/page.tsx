@@ -143,9 +143,10 @@ export default async function ReportsIndex() {
           <div className="wrap">
             {owned.length === 0 ? (
               <p className="rps-empty">
-                No reports are associated with {email} yet. Run{" "}
-                <span className="cmd">/production-audit</span> on your project;
-                published reports stamped with your email appear here.
+                No reports are published for {email} yet. A run of{" "}
+                <span className="cmd">/production-audit</span> leaves its report
+                in your project&apos;s <span className="cmd">tmp/</span> folder;
+                a report published for your email appears here.
               </p>
             ) : (
               <ul className="rps-list">
@@ -180,9 +181,11 @@ export default async function ReportsIndex() {
               <div>
                 <p className="rp-h">Your own reports</p>
                 <p>
-                  Published audits are private to their owner. Run{" "}
-                  <span className="cmd">/production-audit</span> on your
-                  project, then sign in to see any reports that belong to you.
+                  The Foundry maintainer publishes these reports, and only the
+                  owner of a report sees it, after signing in. A run of{" "}
+                  <span className="cmd">/production-audit</span> on your own
+                  project leaves its report in your project&apos;s{" "}
+                  <span className="cmd">tmp/</span> folder and uploads nothing.
                 </p>
               </div>
               <Link href="/unlock" className="btn">

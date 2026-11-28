@@ -89,11 +89,14 @@ export function InstallBlock({ heading }: { heading?: React.ReactNode } = {}) {
           <CommandField command={NPX_CMD} surface="install-block" />
           <p className="install-next">
             Then open Claude Code in your project and run{" "}
-            <span className="cmd">/production-audit</span>.
+            <span className="cmd">/production-audit</span>. A run leaves the
+            verdict and top findings in chat and a JSON report in your
+            project&apos;s <span className="cmd">tmp/</span> folder.
           </p>
           <p className="install-note">
-            No account, no build step. At most once a day a skill asks this site
-            for the current version, sending only its name and version.{" "}
+            No account, no build step. The skills send no report anywhere. At
+            most once a day a skill asks this site for the current version,
+            sending only its name and version.{" "}
             <span className="cmd">FOUNDRY_NO_VERSION_CHECK</span> turns it off.
           </p>
 
