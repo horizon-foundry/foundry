@@ -6,7 +6,7 @@ import { requestMagicLink } from "./actions";
 
 export const metadata = pageMetadata({
   title: "Reports access",
-  description: "Sign in with an email link to read the audit reports you own.",
+  description: "Sign in to the Foundry Claude Code skills site with an email link to read the audit reports you own.",
   path: "/unlock",
 });
 

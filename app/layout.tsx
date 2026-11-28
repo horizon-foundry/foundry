@@ -6,6 +6,7 @@ import {
   DEFAULT_TITLE,
   SITE_NAME,
   SITE_URL,
+  TITLE_SUFFIX,
   defaultSocial,
 } from "@/lib/page-metadata";
 import "./globals.css";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: DEFAULT_TITLE,
-    template: `%s · ${SITE_NAME}`,
+    template: `%s · ${TITLE_SUFFIX}`,
   },
   description: DEFAULT_DESCRIPTION,
   // Open Graph and Twitter come from lib/page-metadata.ts, where every route

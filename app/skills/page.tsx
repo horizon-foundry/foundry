@@ -10,7 +10,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 // suite without a second edit.
 export const metadata = pageMetadata({
   title: "Skills",
-  description: `${spellCount(listSkills().length)} Claude Code skills, grouped by when they help: before you build, while you build, and before you ship.`,
+  description: `${spellCount(listSkills().length)} Foundry Claude Code skills, grouped by when they help: before you build, while you build, and before you ship.`,
   path: "/skills",
 });
 

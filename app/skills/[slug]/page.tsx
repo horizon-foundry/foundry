@@ -38,9 +38,13 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const skill = getSkill(slug);
+  const about = skill?.copy?.sub ?? skill?.tagline;
   return pageMetadata({
     title: skill ? skill.name : "Skill",
-    description: skill?.copy?.sub ?? skill?.tagline,
+    // The phrase leads, so a search result that cuts the description keeps it.
+    description: about
+      ? `A Foundry Claude Code skill. ${about}`
+      : "A Foundry Claude Code skill.",
     path: `/skills/${slug}`,
   });
 }

@@ -17,7 +17,7 @@ import { listSkills } from "@/lib/skills";
 export const metadata = pageMetadata({
   title: "Readiness map",
   description:
-    "Every concern that decides whether a product is ready for real users, with the skill that owns it, when it applies, and the kind of evidence that settles it.",
+    "The readiness map behind the Foundry Claude Code skills: every concern that decides whether a product is ready for real users, with the skill that owns it, when it applies, and the kind of evidence that settles it.",
   path: "/readiness",
 });
 

@@ -25,7 +25,7 @@ import "../styles/design-system.css";
 export const metadata = pageMetadata({
   title: "Design system",
   description:
-    "The design system of this site: the lockup, the palette, the type, the command well, the verdict sheet and the motion, each shown as the component the site ships.",
+    "The design system of the Foundry Claude Code skills site: the lockup, the palette, the type, the command well, the verdict sheet and the motion, each shown as the component the site ships.",
   path: "/design-system",
 });
 

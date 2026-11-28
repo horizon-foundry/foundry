@@ -23,8 +23,8 @@ export async function generateMetadata({
   return pageMetadata({
     title: `${report.meta.project} audit: example report`,
     description: isSelfAudit
-      ? "The audit Foundry ran on its own repository: the verdict, the ship gates and every finding, each citing the code it is about."
-      : `An illustrative audit report for ${report.meta.project}, a fictional application: the verdict, the ship gates and the findings, as /production-audit writes them.`,
+      ? "The audit that the Foundry Claude Code skills ran on their own repository: the verdict, the ship gates and every finding, each citing the code it is about."
+      : `An illustrative audit report for ${report.meta.project}, a fictional application: the verdict, the ship gates and the findings, as /production-audit, a Foundry Claude Code skill, writes them.`,
     path: `/example/${slug}`,
   });
 }

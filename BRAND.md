@@ -23,7 +23,7 @@ Foundry is a dark site in the Horizon Foundry design language. Its own signature
 Inherited from Horizon Foundry, and never redefined here:
 
 - **The mark.** The HF monogram, used whole, with its one amber bar. It is never cropped, recolored or redrawn. The mark this site carried before it is retired, and no surface here may still show it.
-- **The lockup's form.** The mark, then the product's name in Zalando Sans Black capitals at the company's own ratios. The lockup reads FOUNDRY, the product's name (settled 2026-11-28; the home and /skills descriptions keep "Claude Code skills" beside it, because other products are called Foundry; no page title carries the phrase). In a sentence the suite is Foundry (Glossary).
+- **The lockup's form.** The mark, then the product's name in Zalando Sans Black capitals at the company's own ratios. The lockup reads FOUNDRY, the product's name (settled 2026-11-28; every description, and every page title except the home page's, keeps "Claude Code skills" beside it, because other products are called Foundry). In a sentence the suite is Foundry (Glossary).
 - **The four colors.** Ink `#14191F`, Bone `#E8ECF0`, Slate `#334455`, Amber `#D99A2E`. Amber only ever fills a bar. It is never text, a border or a wash.
 - **The display face.** Zalando Sans, at its natural width, for every heading and for running text.
 - **The bar.** The company's one graphic device, a rectangle cut on the mark's diagonal. This site uses its small form, the unit bar.
