@@ -10,7 +10,7 @@ description: Use when starting a new project, or when an existing project still 
 
 ## Overview
 
-A project starts in the shape it will need at the end of its life. That shape depends on what the project is. This skill first declares the project's **profile**. Then it stands up the doc set, posture, and deploy or publish path that profile needs, filled from a few setup answers the builder supplies. User-invoked. The doc set is defined by the suite's doc-set spec, `reference/doc-set-spec.md` in the repo; an install ships only this skill's directory, so from anywhere else read it at https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/doc-set-spec.md. The skill is self-contained: no external template repo is required (the skeletons below are the normative fallback).
+A project starts in the shape it will need at the end of its life. That shape depends on what the project is. This skill first declares the project's **profile**. Then it stands up the doc set, posture, and deploy or publish path that profile needs, filled from a few setup answers the builder supplies. User-invoked. The doc set is defined by the suite's doc-set spec, `reference/doc-set-spec.md` in the repo; an install ships only this skill's directory, so from anywhere else read it at https://raw.githubusercontent.com/horizon-foundry/foundry/v0.2.1/reference/doc-set-spec.md. The skill is self-contained: no external template repo is required (the skeletons below are the normative fallback).
 
 An existing project is also in a "scaffold needed" state if its docs still contain `{placeholder}` markers. The same flow applies.
 
@@ -81,7 +81,7 @@ When no template repo exists, create each file with these sections. The one-line
 - **`NOTES.md`**: dated decision entries: the decision, the reasoning, the rejected alternative(s).
 - **`PROMPTS.md`** (this suite's session-narrative convention, not a universal requirement; a team with its own history log can drop it): Summary paragraph; Phases (chronological narrative); Origin and direction.
 - **`FRICTION.md`** (same status: the suite's process-friction convention, optional where a team logs friction elsewhere): dated entries with three fields: What happened, Likely cause, Candidate improvement.
-- **`TODOS.md`**: the five sections of the Foundry TODOS standard (https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/todos-spec.md), in order: `## Master Plan` (a pointer to the master plan file and a `### Phase Plans` checklist index), `## Now`, `## Up Next`, `## Backlog`, `## Done`. Empty sections stay, so a later tool finds every list where the standard says it is.
+- **`TODOS.md`**: the five sections of the Foundry TODOS standard (https://raw.githubusercontent.com/horizon-foundry/foundry/v0.2.1/reference/todos-spec.md), in order: `## Master Plan` (a pointer to the master plan file and a `### Phase Plans` checklist index), `## Now`, `## Up Next`, `## Backlog`, `## Done`. Empty sections stay, so a later tool finds every list where the standard says it is.
 - **`LICENSE`**: per the interview answer (see step 3; never silently defaulted).
 
 ## Version check

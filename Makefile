@@ -85,7 +85,8 @@ sync-version:
 # report invariants JSON Schema cannot express (the verification rule, scope
 # honesty, stats accuracy, no em dashes, no personal paths), and enforces the
 # version marker: VERSION agrees with every SKILL.md frontmatter and check
-# URL, lib/site.ts, and SECURITY.md, and SKILL_SLUGS matches skills/ exactly.
+# URL, lib/site.ts, and SECURITY.md, every raw.githubusercontent.com link in a
+# skill's markdown is pinned to v<VERSION>, and SKILL_SLUGS matches skills/ exactly.
 validate:
 	node --test 'scripts/todos/test/*.test.mjs'
 	node scripts/check-skill-surfaces.mjs
@@ -113,6 +114,10 @@ validate:
 		[ "$$fv" = "$$v" ] || { echo "ERROR: $$f frontmatter version ($$fv) != VERSION ($$v). Run 'make sync-version'."; ok=0; }; \
 		uv=$$(perl -ne 'if (m{api/version\?skill=[a-z-]+&v=([0-9A-Za-z.\-]*)}) { print $$1; exit }' "$$f"); \
 		[ "$$uv" = "$$v" ] || { echo "ERROR: $$f version-check URL carries v=$$uv, not $$v (a missing check section fails too). Run 'make sync-version', or add the standard Version check section."; ok=0; }; \
+	done; \
+	for f in $$(find skills -name '*.md'); do \
+		bad=$$(perl -ne 'while (m{raw\.githubusercontent\.com/horizon-foundry/foundry/([^/]+)/}g) { print "$$1 " if $$1 ne "v'"$$v"'" }' "$$f"); \
+		[ -z "$$bad" ] || { echo "ERROR: $$f has a raw.githubusercontent.com link pinned to ($$bad), not v$$v. Run 'make sync-version'."; ok=0; }; \
 	done; \
 	grep -q "early release (v$$v)" SECURITY.md || { echo "ERROR: SECURITY.md supported-versions line != VERSION ($$v). Run 'make sync-version'."; ok=0; }; \
 	slugs=$$(perl -ne 'if (/SKILL_SLUGS/) { print "$$1\n" while /"([a-z-]+)"/g }' lib/site.ts | sort); \

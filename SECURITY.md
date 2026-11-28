@@ -18,10 +18,15 @@ it. We aim to acknowledge within a few days.
 ## Scope
 
 - **The skills** run locally inside your own Claude Code. They read your code
-  and report on it, and require no account. Their one network call is a
-  disclosed, rate-limited version check: at most daily, the skill name and its
-  installed version, nothing else, opt out with `FOUNDRY_NO_VERSION_CHECK`
-  (the README's "Version check" section is the full contract). Like any HTTPS
+  and report on it, and require no account. They make one call to Foundry's own
+  server, a disclosed, rate-limited version check: at most daily, the skill name
+  and its installed version, nothing else, opt out with `FOUNDRY_NO_VERSION_CHECK`
+  (the README's "Version check" section is the full contract). Some skills also
+  read a named rules file from this repository on raw.githubusercontent.com,
+  pinned to the release tag. Outside your project, the skills write two files:
+  the version-check stamp at `~/.claude/.foundry-version-checked`, and
+  `~/.claude/foundry.json` when you run `production-audit init`. Run records go
+  to your project's `tmp/` folder. Like any HTTPS
   request, the connection itself carries your IP address to our server; we do
   not record it or attach it to the event.
 - **The site** hosts published audit reports. A report is private to its owner

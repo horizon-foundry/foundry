@@ -32,7 +32,7 @@ Declared 2026-07-13, first `/frame` run (Phase 12.9 dogfood). Assembled from thi
 **Security frame.**
 
 - **Data classification:** published audit reports carry vulnerability findings for live products (confidential to their owner); sign-in emails; the skills themselves hold no user data and run locally.
-- **Trust boundaries:** anonymous web visitors, magic-link signed-in users, Supabase as identity provider; skill execution happens inside the user's own Claude Code. The one outbound call a skill makes is the disclosed daily version check (skill name and installed version, no identity, opt-out enforced in the command; amended 2026-08-13).
+- **Trust boundaries:** anonymous web visitors, magic-link signed-in users, Supabase as identity provider; skill execution happens inside the user's own Claude Code. The skills make one call to Foundry's own server: the disclosed daily version check (skill name and installed version, no identity, opt-out enforced in the command; amended 2026-08-13). Some skills also read a named rules file from this repository on raw.githubusercontent.com, pinned to the release tag. Outside the project, the skills write two files: the version-check stamp at `~/.claude/.foundry-version-checked`, and `~/.claude/foundry.json` when `production-audit init` runs. Run records go to the project's `tmp/` folder.
 - **Authn/authz:** Supabase magic link proves the email; a report is visible only to its `meta.owner` or an admin (`ADMIN_EMAILS`); non-owner slugs 404; the skills never require an account.
 - **Secret handling:** Fly secrets and `.env.local`, fail-closed when unset, never committed; the PostHog browser key is public by design.
 
