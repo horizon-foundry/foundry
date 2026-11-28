@@ -325,6 +325,12 @@ export function ReportView({ report }: { report: AuditReport }) {
           posture={verdict.posture}
           assessedScope={verdict.assessedScope}
         />
+        {meta.schemaVersion < 5 && (
+          <p className="mt-3 max-w-measure font-mono text-[0.7rem] leading-relaxed text-bone-dim">
+            Audited under the earlier report contract (v{meta.schemaVersion}). This verdict was
+            not recomputed under the current rules, which ask more evidence of a yes.
+          </p>
+        )}
         {meta.releasePolicy?.source === "proposed" && (
           <p className="mt-3 font-mono text-[0.7rem] uppercase tracking-wide text-bone-dim">
             Policy: proposed, unconfirmed
