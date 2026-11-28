@@ -3,7 +3,9 @@
 // each case builds a small fixture repo and runs the script against it: the
 // count claim "two Claude Code skills and one command" passes, a wrong count
 // fails, and a front door that is missing, staged, or absent from a surface
-// fails.
+// fails. The invocation checks (S7) are covered the same way: the README's
+// "By name only" group must equal the flagged skills, and neither the front
+// door nor a skill it runs may be flagged.
 //
 // Run by `make validate` (node --test). The fixture is two counted skills,
 // alpha and beta, and one front door, gate.
@@ -24,6 +26,8 @@ const SCRIPT = path.resolve(
 const SKILL_NAMES = ["alpha", "beta", "gate"];
 
 const LIB = `export const FRONT_DOOR = "gate";
+
+export const FRONT_DOOR_RUNS = ["alpha"];
 
 const SKILL_STAGE: Record<string, Stage> = {
   alpha: "distill",
@@ -63,6 +67,8 @@ Fixture is two Claude Code skills and one command.
 | \`beta\` | Second. |
 `;
 
+const FLAG = "disable-model-invocation: true";
+
 const PRODUCT = `# Product
 
 ## The suite
@@ -79,7 +85,12 @@ function run(change = {}) {
   try {
     for (const name of SKILL_NAMES) {
       fs.mkdirSync(path.join(dir, "skills", name), { recursive: true });
-      fs.writeFileSync(path.join(dir, "skills", name, "SKILL.md"), `---\nname: ${name}\n---\n`);
+      // The front door's SKILL.md names the skill it runs.
+      const body = name === "gate" ? "It runs alpha.\n" : "";
+      fs.writeFileSync(
+        path.join(dir, "skills", name, "SKILL.md"),
+        `---\nname: ${name}\n---\n${body}`,
+      );
     }
     fs.mkdirSync(path.join(dir, "lib"), { recursive: true });
     const files = {
@@ -89,6 +100,7 @@ function run(change = {}) {
       ...change,
     };
     for (const [rel, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
       fs.writeFileSync(path.join(dir, rel), text);
     }
     const r = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
@@ -126,4 +138,59 @@ test("a front door with no README row fails", () => {
   const r = run({ "README.md": README.replace("| `gate` | The front door. |\n", "") });
   assert.notEqual(r.status, 0, r.out);
   assert.match(r.out, /no skills-table row for `gate`/);
+});
+
+// A flagged skill and its README group, as a coherent pair.
+const flagged = (name) => `---\nname: ${name}\n${FLAG}\n---\n`;
+const GROUP = `**By name only (you type it; Claude does not start it)**
+
+| Skill | What it does |
+| --- | --- |
+| \`beta\` | Second. |
+
+`;
+const README_GROUPED = README.replace("| `beta` | Second. |\n", "").replace(
+  "## The skills\n\n",
+  `## The skills\n\n${GROUP}**By name, or started by Claude when the work fits:**\n\n`,
+);
+
+test("a flagged skill listed under By name only passes", () => {
+  const r = run({ "skills/beta/SKILL.md": flagged("beta"), "README.md": README_GROUPED });
+  assert.equal(r.status, 0, r.out);
+});
+
+test("a flagged skill with no By name only group fails", () => {
+  const r = run({ "skills/beta/SKILL.md": flagged("beta") });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /does not list `beta` under "By name only"/);
+});
+
+test("a By name only group that lists an unflagged skill fails", () => {
+  const r = run({ "README.md": README_GROUPED });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /lists `beta` under "By name only"/);
+});
+
+test("a flagged FRONT_DOOR_RUNS member fails", () => {
+  const r = run({ "skills/alpha/SKILL.md": flagged("alpha") });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /front door runs it/);
+});
+
+test("a flagged front door fails", () => {
+  const r = run({ "skills/gate/SKILL.md": `${flagged("gate")}It runs alpha.\n` });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /front door has to stay model-invocable/);
+});
+
+test("a FRONT_DOOR_RUNS name the front door never mentions fails", () => {
+  const r = run({ "skills/gate/SKILL.md": "---\nname: gate\n---\nIt runs nothing.\n" });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /never mentions `alpha`/);
+});
+
+test("a deleted FRONT_DOOR_RUNS fails", () => {
+  const r = run({ "lib/skills.ts": LIB.replace('export const FRONT_DOOR_RUNS = ["alpha"];\n', "") });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /FRONT_DOOR_RUNS/);
 });

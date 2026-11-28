@@ -38,13 +38,13 @@ Each skill carries its version in its frontmatter, and at most once a day a skil
 
 | Command | What it does |
 | --- | --- |
-| `foundry` | The front door to a release decision. Reads your declarations, runs the read-only checks your project needs, ends in the audit's verdict, and names each fix by its skill. It changes files only when you name the fixes to apply. |
+| `foundry` | The front door to a release decision. Reads your declarations, runs the read-only checks your project needs, ends in the audit's verdict, and names each fix by its skill. It changes files only when you name the fixes to apply. In the read-only pass it runs `production-audit` and `document` (`--report-only`); after your go-ahead it runs `mobile`, `instrumentation` and, only when you name it, `brand-voice`. |
 
 It is the one command you need to remember. It is not counted among the ten skills: it calls them.
 
 ## The skills
 
-**User-invoked (orchestration you type):**
+**By name, or started by Claude when the work fits:**
 
 | Skill | What it does |
 | --- | --- |
@@ -56,13 +56,8 @@ It is the one command you need to remember. It is not counted among the ten skil
 | `mobile` | Reproduces the broken state before fixing anything, then walks a real device matrix and leaves the filled matrix as the record. |
 | `instrumentation` | Defines the funnel before the feature, keys every event on one identity model, and measures activation with a guardrail beside it. |
 | `readout` | Reviews the surfaces that display your numbers: pitched at a named reader with the detail one click down, a window and a population on every face, a failed read that never renders as a zero, and a rendered review by someone who did not build it. |
-
-**Model-invoked (disciplines the agent applies itself):**
-
-| Skill | What it does |
-| --- | --- |
 | `phase-plan` | Writes the next unit's plan while context is warm and indexes it, so the next session resumes instead of reconstructing. |
-| `brand-voice` | One voice from one approved source across every surface. Clarity outranks it. |
+| `brand-voice` | One voice from one approved source across every surface. Clarity outranks it. Its Define path (drafting `BRAND.md`) runs only when you ask for it. |
 
 Shared references: [`reference/doc-set-spec.md`](reference/doc-set-spec.md) (the documentation architecture the skills enforce) [`reference/skill-authoring.md`](reference/skill-authoring.md) (how the skills are written to resist being ignored), and [`reference/readiness-map.md`](reference/readiness-map.md) (every concern that decides whether a product is ready for real users, who owns it, and what evidence settles it; rendered at `/readiness`). A named skill is invoked and followed, never hand-reproduced.
 

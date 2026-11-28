@@ -38,7 +38,8 @@ export default function SkillsIndex() {
               <p className="t-lead">
                 Each one keeps a single discipline that fast building tends to
                 skip. Type its name in Claude Code, or let Claude start it when the
-                work fits.
+                work fits. The one step Claude never starts is defining your brand
+                voice.
               </p>
               <CommandField
                 command={`npx skills@latest add ${REPO_SLUG}`}

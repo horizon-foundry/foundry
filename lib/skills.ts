@@ -70,6 +70,14 @@ const SKILL_STAGE: Record<string, Stage> = {
 // (scripts/check-skill-surfaces.mjs reads the line below).
 export const FRONT_DOOR = "foundry";
 
+// The skills the front door invokes: production-audit and document
+// --report-only in its read-only pass, and mobile, instrumentation and
+// brand-voice as fixes after a go-ahead. None of them, and not the front door
+// itself, may carry `disable-model-invocation`: a flagged skill has no
+// description in context and Claude Code blocks a call the user did not type,
+// so foundry could not call it (scripts/check-skill-surfaces.mjs enforces it).
+export const FRONT_DOOR_RUNS = ["production-audit", "document", "mobile", "instrumentation", "brand-voice"];
+
 // Display order: by stage, in the order the work happens.
 const ORDER = [
   "frame",

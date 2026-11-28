@@ -22,6 +22,14 @@
 // entry, a SKILL_COPY entry, a README row and a PRODUCT.md mention, because
 // its page and its listing render like any other skill's.
 //
+// Invocation is checked too. A skill flagged `disable-model-invocation: true`
+// has no description in context and Claude Code blocks a call the user did not
+// type (https://code.claude.com/docs/en/skills), so the README's "By name only"
+// group must equal the flagged set, and neither the front door nor any skill it
+// runs (FRONT_DOOR_RUNS in lib/skills.ts) may be flagged, or foundry could not
+// call it. Each FRONT_DOOR_RUNS name must also appear in the front door's
+// SKILL.md.
+//
 // Usage: node scripts/check-skill-surfaces.mjs [repoRoot]
 
 import fs from "node:fs";
@@ -55,6 +63,15 @@ if (skills.length === 0) {
   process.exit(1);
 }
 
+// The skills whose frontmatter carries `disable-model-invocation: true`.
+const frontmatter = (name) => {
+  const src = read(`skills/${name}/SKILL.md`) ?? "";
+  return src.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+};
+const flagged = new Set(
+  skills.filter((n) => /^disable-model-invocation:\s*true\s*$/m.test(frontmatter(n))),
+);
+
 // ------------------------------------------------------- lib/skills.ts wiring
 
 const libSrc = read("lib/skills.ts");
@@ -69,6 +86,33 @@ if (libSrc === null) {
     );
   } else if (!skills.includes(frontDoor)) {
     errors.push(`lib/skills.ts FRONT_DOOR names "${frontDoor}", which is not a skill directory`);
+  }
+
+  const runsSrc = libSrc.match(/export const FRONT_DOOR_RUNS\s*=\s*\[([^\]]*)\]/)?.[1];
+  if (runsSrc === undefined) {
+    errors.push(
+      "lib/skills.ts has no `export const FRONT_DOOR_RUNS = [...]`; the skills the front door invokes have to be named so the gate can check them",
+    );
+  } else {
+    const runs = [...runsSrc.matchAll(/["']([a-z0-9-]+)["']/g)].map((m) => m[1]);
+    const doorSrc = frontDoor === null ? "" : (read(`skills/${frontDoor}/SKILL.md`) ?? "");
+    for (const name of runs) {
+      if (!skills.includes(name)) {
+        errors.push(`lib/skills.ts FRONT_DOOR_RUNS lists "${name}", which is not a skill directory`);
+      } else if (flagged.has(name)) {
+        errors.push(
+          `skills/${name}/SKILL.md carries disable-model-invocation, but the front door runs it; a flagged skill cannot be called by another skill (https://code.claude.com/docs/en/skills)`,
+        );
+      }
+      if (frontDoor !== null && !new RegExp(`\\b${name}\\b`).test(doorSrc)) {
+        errors.push(`skills/${frontDoor}/SKILL.md never mentions \`${name}\`, which FRONT_DOOR_RUNS says it runs`);
+      }
+    }
+  }
+  if (frontDoor !== null && flagged.has(frontDoor)) {
+    errors.push(
+      `skills/${frontDoor}/SKILL.md carries disable-model-invocation; the front door has to stay model-invocable, or it never fires on "is this ready to ship?"`,
+    );
   }
 
   const block = (name) => {
@@ -175,6 +219,30 @@ if (readme === null) {
   for (const row of rows) {
     if (!skills.includes(row)) {
       notes.push(`README.md has a table row for \`${row}\`, which is not a skill directory`);
+    }
+  }
+
+  // The "By name only" group lists exactly the flagged skills, and is omitted
+  // when none is flagged. The group runs from its bold heading line to the next
+  // bold heading or the next `##` heading.
+  const lines = readme.split("\n");
+  const start = lines.findIndex((l) => /^\*\*By name only\b/.test(l));
+  const listed = new Set();
+  if (start !== -1) {
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (/^\*\*/.test(lines[i]) || /^##\s/.test(lines[i])) break;
+      const m = lines[i].match(/^\|\s*`([a-z0-9][a-z0-9-]*)`\s*\|/);
+      if (m) listed.add(m[1]);
+    }
+  }
+  for (const n of listed) {
+    if (!flagged.has(n)) {
+      errors.push(`README.md lists \`${n}\` under "By name only", but skills/${n}/SKILL.md has no disable-model-invocation: true`);
+    }
+  }
+  for (const n of flagged) {
+    if (!listed.has(n)) {
+      errors.push(`skills/${n}/SKILL.md carries disable-model-invocation, but README.md does not list \`${n}\` under "By name only"`);
     }
   }
 }

@@ -1,7 +1,7 @@
 ---
 name: brand-voice
 version: 0.2.1
-description: Use when writing or reviewing any user-facing copy, marketing, landing pages, UI labels, error messages, empty states, docs prose, or when a project needs its brand voice defined. Not for deciding what a surface may claim (the forever spec owns capability truth) or for visual design.
+description: Use when writing or reviewing any user-facing copy, marketing, landing pages, UI labels, error messages, empty states, docs prose, or when the user asks to define a project's brand voice. Not for deciding what a surface may claim (the forever spec owns capability truth) or for visual design.
 ---
 
 # brand-voice
@@ -10,10 +10,15 @@ description: Use when writing or reviewing any user-facing copy, marketing, land
 
 ## Steps
 
-0. **Resolve the mode.** Read `BRAND.md`'s approval header. If the file is
-   absent or `Status: draft`, run the Define path; if `Status: approved`,
-   run the Apply path. Check: the announced mode names the header state that
-   selected it.
+0. **Resolve the mode.** Read `BRAND.md`'s approval header. If `Status:
+   approved`, run the Apply path. If the file is absent or `Status: draft`,
+   run the Define path only when the user's own message asks to define the
+   voice or types `/brand-voice`. A model-invoked run that finds it absent or
+   draft reports the blank, applies only the clarity rule below, and stops.
+   That rule is prose, not enforced by the runtime: `disable-model-invocation`
+   would hide the whole skill from Claude, Apply included, so Define is
+   user-only by this sentence alone. Check: the announced mode names the
+   header state and the request that selected it.
 
 **Define path:**
 
@@ -44,7 +49,7 @@ description: Use when writing or reviewing any user-facing copy, marketing, land
 
 ## Overview
 
-Copy drifts when every surface invents its own tone. This skill keeps one voice by making `BRAND.md` the single source of truth for identity, voice, glossary, and copy rules, then applying it. Model-invoked (runs when copy changes) or user-invoked. `BRAND.md` is defined by the doc set spec, `reference/doc-set-spec.md` in the suite repo. An install ships only this skill's own directory, so read it at https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/doc-set-spec.md unless you are working inside the repo. It owns voice the way `DESIGN.md` owns visuals.
+Copy drifts when every surface invents its own tone. This skill keeps one voice by making `BRAND.md` the single source of truth for identity, voice, glossary, and copy rules, then applying it. Claude starts it when copy changes, or you type it. Define is user-only: it runs only when the user's own message asks to define the voice (step 0). `BRAND.md` is defined by the doc set spec, `reference/doc-set-spec.md` in the suite repo. An install ships only this skill's own directory, so read it at https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/doc-set-spec.md unless you are working inside the repo. It owns voice the way `DESIGN.md` owns visuals.
 
 ## When NOT to use
 
@@ -55,7 +60,7 @@ Copy drifts when every surface invents its own tone. This skill keeps one voice 
 
 ## Define the voice first (from what already exists)
 
-You cannot enforce a voice no one has written down, so when there is no `BRAND.md` the first job is to help define one. This part is additive: you draft a positive voice, not a list of bans.
+You cannot enforce a voice no one has written down, so when there is no `BRAND.md` and the user asks for the voice to be defined, the first job is to help define one. This part is additive: you draft a positive voice, not a list of bans.
 
 Draft the `BRAND.md` from what the builder already has or has approved: the frame, the forever spec, copy they have written and liked, preferences they have stated. Fill its shape (purpose, positioning, personality, voice and tone, glossary, anti-goals) from those sources. Mark anything you inferred rather than heard as "assumed, unconfirmed." Leave blanks the builder has not filled visibly blank. Never run a discovery interview to pull any of it out of the builder.
 
