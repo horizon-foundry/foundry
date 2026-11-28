@@ -15,8 +15,8 @@
         "ui",
         "infra"
       ],
+      "invocation": "full",
       "runtimePass": false,
-      "quick": false,
       "excludedDimensions": [
         {
           "dimension": "operability",
@@ -45,6 +45,10 @@
         }
       ]
     },
+    "releasePolicy": {
+      "source": "declared",
+      "record": "PRODUCT.md release policy"
+    },
     "skillVersion": "v1",
     "loc": 12000
   },
@@ -59,11 +63,18 @@
   "shipGates": [
     {
       "gate": "mobile",
+      "disposition": "required",
       "status": "met",
       "note": "Responsive layout with no fixed-width core paths; touch targets meet 44px. Device-level checks are runtime (see Not assessed)."
     },
     {
       "gate": "instrumentation",
+      "disposition": "waived",
+      "waiver": {
+        "reason": "Invite-list launch; funnel measurement is deferred.",
+        "owner": "product owner",
+        "revisit": "2026-09-30"
+      },
       "status": "not-assessed",
       "note": "A static pass cannot confirm the activation funnel fires end to end. Run the instrumentation discipline against a live session to verify one identity across client and server."
     }
@@ -87,6 +98,8 @@
     "verification": {
       "confirmed": 1,
       "downgraded": 1,
+      "upgraded": 0,
+      "inconclusive": 0,
       "refuted": 2
     }
   },

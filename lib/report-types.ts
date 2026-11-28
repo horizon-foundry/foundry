@@ -25,7 +25,14 @@ export type Confidence =
   | "high-confidence"
   | "needs-verification";
 
-export type VerificationStatus = "confirmed" | "downgraded" | "not-verified";
+// Settled: confirmed, downgraded, upgraded. Unsettled: inconclusive (the skeptic
+// ran and could not decide) and not-verified (no skeptic ran).
+export type VerificationStatus =
+  | "confirmed"
+  | "downgraded"
+  | "upgraded"
+  | "inconclusive"
+  | "not-verified";
 
 export type VerificationMethod =
   | "fresh-subagent"
@@ -42,7 +49,10 @@ export type AssessedScope = "static" | "static-plus-runtime";
 export type VerdictLevel =
   | "safe-to-ship"
   | "ship-with-known-risks"
-  | "do-not-ship";
+  | "do-not-ship"
+  // A verdict on the evidence, not on the product: the run could not settle
+  // enough to say yes, and found nothing settled to say no.
+  | "cannot-certify";
 
 export type ShipGateName = "mobile" | "instrumentation";
 
@@ -53,11 +63,18 @@ export type ShipGateStatus =
   | "not-assessed"
   | "not-applicable";
 
+// What the release policy says a gate is worth. Optional on the type because a
+// v4 report predates it; a v5 report always carries it.
+export type ShipGateDisposition = "required" | "optional" | "waived";
+
 export interface ShipGate {
   gate: ShipGateName;
+  disposition?: ShipGateDisposition;
+  waiver?: { reason: string; owner: string; revisit: string };
   status: ShipGateStatus;
   note: string;
   findingIds?: string[];
+  record?: { ref: string; date: string };
 }
 
 export interface Location {
@@ -84,6 +101,14 @@ export interface Finding {
   recommendedFix: string;
   confidence: Confidence;
   assumption?: string;
+  kindBasis?: string;
+  gate?: ShipGateName;
+  acceptance?: {
+    acceptedBy: string;
+    date: string;
+    revisit: string;
+    record: string;
+  };
   verification: {
     status: VerificationStatus;
     method?: VerificationMethod;
@@ -106,14 +131,19 @@ export interface AuditReport {
     // or not-git (no commit). Absent on a report written under an older contract.
     treeState?: "clean" | "dirty" | "not-git";
     auditedCommit?: string;
+    // Where the release policy came from. "proposed" reads "Policy: proposed,
+    // unconfirmed" on the page. Absent on a report written under v4.
+    releasePolicy?: { source: "declared" | "proposed"; record?: string };
     scope: {
       dimensions: Dimension[];
       // Conditional dimensions this run resolved out, with why.
       excludedDimensions?: {
         dimension: Dimension;
-        status: "not-applicable" | "not-assessed";
+        status: "not-applicable" | "not-assessed" | "not-in-scope";
         reason: string;
       }[];
+      // How the run was invoked. Absent on a v4 report, which carried quick.
+      invocation?: "full" | "dimension" | "quick";
       runtimePass: boolean;
       // What the live browser pass ran against. Present exactly when runtimePass.
       runtime?: {
@@ -125,6 +155,7 @@ export interface AuditReport {
         engines: ("chromium" | "webkit" | "firefox")[];
         testAccounts: boolean;
       };
+      // v4 only; v5 carries invocation instead.
       quick?: boolean;
     };
     skillVersion?: string;
@@ -144,12 +175,23 @@ export interface AuditReport {
     justification: string;
     blockingFindingIds: string[];
   };
-  strengths?: { area: string; note: string; dimension?: Dimension }[];
+  strengths?: {
+    area: string;
+    note: string;
+    dimension?: Dimension;
+    gate?: ShipGateName;
+  }[];
   shipGates: ShipGate[];
   stats: {
     bySeverity: Record<Severity, number>;
     byDimension: Partial<Record<Dimension, number>>;
-    verification: { confirmed: number; downgraded: number; refuted: number };
+    verification: {
+      confirmed: number;
+      downgraded: number;
+      upgraded?: number;
+      inconclusive?: number;
+      refuted: number;
+    };
   };
   findings: Finding[];
   remediationPlan: { title: string; findingIds: string[]; detail?: string }[];
@@ -159,7 +201,14 @@ export interface AuditReport {
     detail?: string;
     findingIds?: string[];
   }[];
-  notAssessed: { check: string; reason?: string; howToVerify: string }[];
+  notAssessed: {
+    check: string;
+    reason?: string;
+    howToVerify: string;
+    gate?: ShipGateName;
+  }[];
+  // Questions the owner must answer. They never weigh on the verdict.
+  questions?: { question: string; dimension: Dimension; location?: Location }[];
   mechanicalSweeps: {
     name: string;
     tool?: string;
@@ -180,6 +229,7 @@ export const VERDICT_LABEL: Record<VerdictLevel, string> = {
   "safe-to-ship": "Safe to ship",
   "ship-with-known-risks": "Ready to ship, risks noted",
   "do-not-ship": "Do not ship",
+  "cannot-certify": "Cannot certify",
 };
 
 // Short visual labels for the five-column severity strip. They show at every
@@ -197,6 +247,9 @@ export const VERDICT_COLOR: Record<VerdictLevel, string> = {
   "safe-to-ship": "verdict-safe",
   "ship-with-known-risks": "verdict-risk",
   "do-not-ship": "verdict-noship",
+  // Neutral on purpose: this is a verdict on the evidence, not a severity or a
+  // go/no-go, so it takes the neutral ink token rather than a verdict hue.
+  "cannot-certify": "bone-faint",
 };
 
 export const SHIP_GATE_LABEL: Record<ShipGateName, string> = {

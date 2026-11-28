@@ -39,11 +39,13 @@ const VERDICT_TEXT: Record<VerdictLevel, string> = {
   "safe-to-ship": "text-verdict-safe",
   "ship-with-known-risks": "text-verdict-risk",
   "do-not-ship": "text-verdict-noship",
+  "cannot-certify": "text-bone-faint",
 };
 const VERDICT_BORDER: Record<VerdictLevel, string> = {
   "safe-to-ship": "border-verdict-safe",
   "ship-with-known-risks": "border-verdict-risk",
   "do-not-ship": "border-verdict-noship",
+  "cannot-certify": "border-bone-faint",
 };
 
 export function SeverityChip({ severity }: { severity: Severity }) {
@@ -100,6 +102,11 @@ export function VerdictStamp({
           {assessedScope === "static"
             ? "Static review · runtime not exercised"
             : "Static review + runtime pass"}
+        </p>
+      )}
+      {level === "cannot-certify" && (
+        <p className="mt-1 font-mono text-[0.6875rem] uppercase tracking-wide text-bone-dim">
+          A verdict on the evidence, not on the product
         </p>
       )}
       {posture && (

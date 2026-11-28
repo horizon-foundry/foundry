@@ -9,7 +9,7 @@
   "properties": {
     "meta": {
       "type": "object",
-      "required": ["schemaVersion", "project", "date", "treeState", "scope"],
+      "required": ["schemaVersion", "project", "date", "treeState", "scope", "releasePolicy"],
       "additionalProperties": false,
       "allOf": [
         {
@@ -26,9 +26,25 @@
         "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "treeState": { "enum": ["clean", "dirty", "not-git"], "description": "State of the audited working tree. clean: no uncommitted changes. dirty: HEAD is recorded in auditedCommit and the run read uncommitted changes on top of it. not-git: the project is not a git checkout and has no commit. The level is not affected, because the verdict describes the code that was audited." },
         "auditedCommit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$", "description": "Git SHA of the audited working tree HEAD. Required unless treeState is not-git, and absent then." },
+        "releasePolicy": {
+          "type": "object",
+          "description": "Where the release policy this run weighed the gates against came from. declared: the project's own release policy, named in record. proposed: the project declared none, so the run proposed one (each gate whose surface exists is required), and the report and the scorecard read 'policy: proposed, unconfirmed', so a result against it is provisional and never silently authoritative. A proposal only tightens: under a proposed policy no gate is optional or waived.",
+          "required": ["source"],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": { "properties": { "source": { "const": "declared" } }, "required": ["source"] },
+              "then": { "required": ["record"] }
+            }
+          ],
+          "properties": {
+            "source": { "enum": ["declared", "proposed"] },
+            "record": { "type": "string", "minLength": 1, "description": "Where the declared policy lives (a file and heading, or a URL). Required when source is declared." }
+          }
+        },
         "scope": {
           "type": "object",
-          "required": ["dimensions", "runtimePass"],
+          "required": ["dimensions", "invocation", "runtimePass"],
           "additionalProperties": false,
           "allOf": [
             {
@@ -43,18 +59,19 @@
               "minItems": 1,
               "uniqueItems": true,
               "items": { "$ref": "#/$defs/dimension" },
-              "description": "Dimensions this run assessed. Conditional dimensions the run resolved as inapplicable or unassessable belong in excludedDimensions, not here."
+              "description": "Dimensions this run put in scope. Dimensions the run resolved as inapplicable, unassessable or outside the invocation belong in excludedDimensions, not here."
             },
+            "invocation": { "enum": ["full", "dimension", "quick"], "description": "How the run was invoked. full: every applicable dimension plus the gates, the only form that can reach safe-to-ship. dimension: one dimension alone. quick: the single-pass triage (security and reliability). A scoped run (dimension or quick) can say do-not-ship from verified evidence and never says safe-to-ship." },
             "excludedDimensions": {
               "type": "array",
-              "description": "Conditional dimensions this run resolved out, each with why: not-applicable (the product has no such surface) or not-assessed (the surface exists but this run could not assess it, e.g. runtime-only checks on a static run).",
+              "description": "The dimensions this run left out, each with why. Together with dimensions it names all eleven, with no overlap. not-applicable: the product has no such surface. not-assessed: the surface exists but this run could not assess it (e.g. runtime-only checks on a static run). not-in-scope: the invocation did not include it (a dimension or quick run); a full run never uses it.",
               "items": {
                 "type": "object",
                 "required": ["dimension", "status", "reason"],
                 "additionalProperties": false,
                 "properties": {
                   "dimension": { "$ref": "#/$defs/dimension" },
-                  "status": { "enum": ["not-applicable", "not-assessed"] },
+                  "status": { "enum": ["not-applicable", "not-assessed", "not-in-scope"] },
                   "reason": { "type": "string", "minLength": 1 }
                 }
               }
@@ -80,8 +97,7 @@
                 },
                 "testAccounts": { "type": "boolean", "description": "Whether the pass signed in as operator-supplied test accounts" }
               }
-            },
-            "quick": { "type": "boolean", "description": "True for --quick single-pass triage" }
+            }
           }
         },
         "skillVersion": { "type": "string", "description": "Git SHA or tag of the skill repo at run time" },
@@ -95,14 +111,14 @@
       "required": ["level", "assessedScope", "justification", "blockingFindingIds"],
       "additionalProperties": false,
       "properties": {
-        "level": { "enum": ["safe-to-ship", "ship-with-known-risks", "do-not-ship"] },
+        "level": { "enum": ["safe-to-ship", "ship-with-known-risks", "do-not-ship", "cannot-certify"], "description": "safe-to-ship (Safe to ship), ship-with-known-risks (Ready to ship, risks noted), do-not-ship (Do not ship), or cannot-certify (Cannot certify). cannot-certify is a verdict on the evidence, not on the product: the run could not settle enough to say yes and found nothing settled to say no." },
         "assessedScope": { "enum": ["static", "static-plus-runtime"], "description": "The evidence base the verdict rests on. Must be static when scope.runtimePass is false. A static verdict names its evidence base beneath the recommendation (static review, runtime not exercised) and lists the skipped runtime checks under notAssessed, so it never overclaims a runtime-verified result." },
         "posture": { "type": "string", "description": "One-line honest read of overall health, shown before the findings so a healthy app does not read as broken" },
         "justification": { "type": "string", "minLength": 1, "description": "Opens by naming the assessed scope, then the reasons" },
         "blockingFindingIds": {
           "type": "array",
           "items": { "$ref": "#/$defs/findingId" },
-          "description": "Findings that drove a non-safe verdict; empty for safe-to-ship. Every finding listed here must have verification.status confirmed or downgraded, never not-verified (enforced by make validate)."
+          "description": "Exactly the union of two sets: every weighing risk (kind risk, severity critical, high or medium), whatever its verification status; and every finding tagged gate=G for each required gate G that is not-met. An unverified Critical is therefore listed, and a verdict driven by a gate names that gate's findings. It can be empty for safe-to-ship, and for a cannot-certify verdict that comes only from gates or dimensions."
         }
       }
     },
@@ -116,23 +132,52 @@
         "properties": {
           "area": { "type": "string", "minLength": 1, "description": "Short label, e.g. 'Authorization' or 'Accessibility'" },
           "note": { "type": "string", "minLength": 1, "description": "What was verified and why it is sound" },
-          "dimension": { "$ref": "#/$defs/dimension" }
+          "dimension": { "$ref": "#/$defs/dimension" },
+          "gate": { "$ref": "#/$defs/gateName", "description": "The gate this entry is evidence for, when it is evidence for one (for example the static checks that ran under an at-risk mobile gate)." }
         }
       }
     },
     "shipGates": {
       "type": "array",
       "minItems": 1,
-      "description": "Status of the pre-ship release gates (mobile, instrumentation) that cap the verdict. Report every gate the product's surface implies, even if only to say it was not assessed statically. A not-met gate caps the verdict below safe-to-ship.",
+      "description": "Status of the pre-ship release gates (mobile, instrumentation). Report every gate the product's surface implies, even if only to say it was not assessed statically. status is what the evidence shows and disposition is what the release policy says the gate is worth; together they decide how the gate weighs the verdict.",
       "items": {
         "type": "object",
-        "required": ["gate", "status", "note"],
+        "required": ["gate", "disposition", "status", "note"],
         "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "disposition": { "const": "waived" } }, "required": ["disposition"] },
+            "then": { "required": ["waiver"] }
+          }
+        ],
         "properties": {
-          "gate": { "enum": ["mobile", "instrumentation"] },
-          "status": { "enum": ["met", "at-risk", "not-met", "not-assessed", "not-applicable"] },
+          "gate": { "$ref": "#/$defs/gateName" },
+          "disposition": { "enum": ["required", "optional", "waived"], "description": "What the release policy says about this gate. Under a proposed policy (meta.releasePolicy.source) every gate is required." },
+          "waiver": {
+            "type": "object",
+            "description": "Required when disposition is waived. A waiver whose revisit date is before meta.date no longer waives the gate: it counts as required.",
+            "required": ["reason", "owner", "revisit"],
+            "additionalProperties": false,
+            "properties": {
+              "reason": { "type": "string", "minLength": 1 },
+              "owner": { "type": "string", "minLength": 1, "description": "Who accepted the waiver" },
+              "revisit": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The date the waiver is next reviewed" }
+            }
+          },
+          "status": { "enum": ["met", "at-risk", "not-met", "not-assessed", "not-applicable"], "description": "What the evidence shows. met: the gate's checks ran and passed, or a current record is cited in record. at-risk: every check that ran passed and a named part did not run. not-met: a check failed. not-assessed: no check ran. not-applicable: the gate has no surface here." },
           "note": { "type": "string", "minLength": 1, "description": "What was checked and the basis for the status" },
-          "findingIds": { "type": "array", "items": { "$ref": "#/$defs/findingId" }, "description": "Findings that inform this gate's status" }
+          "findingIds": { "type": "array", "items": { "$ref": "#/$defs/findingId" }, "description": "Findings that inform this gate's status" },
+          "record": {
+            "type": "object",
+            "description": "The current record behind a met status: the verification matrix, the event plan or a dated sign-off. Its date is on or before meta.date.",
+            "required": ["ref", "date"],
+            "additionalProperties": false,
+            "properties": {
+              "ref": { "type": "string", "minLength": 1, "description": "file:line, path or URL of the record" },
+              "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+            }
+          }
         }
       }
     },
@@ -172,11 +217,13 @@
         },
         "verification": {
           "type": "object",
-          "required": ["confirmed", "downgraded", "refuted"],
+          "required": ["confirmed", "downgraded", "upgraded", "inconclusive", "refuted"],
           "additionalProperties": false,
           "properties": {
-            "confirmed": { "type": "integer", "minimum": 0, "description": "Critical/High findings that survived refutation" },
+            "confirmed": { "type": "integer", "minimum": 0, "description": "Findings, of every severity, that survived refutation at the severity stated" },
             "downgraded": { "type": "integer", "minimum": 0 },
+            "upgraded": { "type": "integer", "minimum": 0, "description": "Findings the skeptic rated above the finder's severity" },
+            "inconclusive": { "type": "integer", "minimum": 0, "description": "Findings the skeptic ran on and could not decide" },
             "refuted": { "type": "integer", "minimum": 0, "description": "Dropped entirely; not present in findings[]" }
           }
         }
@@ -238,7 +285,22 @@
         "properties": {
           "check": { "type": "string", "minLength": 1 },
           "reason": { "type": "string" },
-          "howToVerify": { "type": "string", "minLength": 1, "description": "The exact runtime check to run" }
+          "howToVerify": { "type": "string", "minLength": 1, "description": "The exact runtime check to run" },
+          "gate": { "$ref": "#/$defs/gateName", "description": "The gate this check belongs to, when it is the part of a gate that did not run" }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "description": "Questions the run could not answer from the repo and the owner must. Never findings: a question never weighs on the verdict.",
+      "items": {
+        "type": "object",
+        "required": ["question", "dimension"],
+        "additionalProperties": false,
+        "properties": {
+          "question": { "type": "string", "minLength": 1 },
+          "dimension": { "$ref": "#/$defs/dimension" },
+          "location": { "$ref": "#/$defs/location" }
         }
       }
     },
@@ -264,6 +326,7 @@
       "description": "Dimension prefix + zero-padded ordinal, e.g. SEC-01. Prefixes: SEC security, CON concurrency, REL reliability, A11Y accessibility, UI ui, INF infra, OPS operability, TEST testing-confidence, DATA data-migration-safety, SHIP release-safety, PERF performance-capacity."
     },
     "dimension": { "enum": ["security", "concurrency", "reliability", "accessibility", "ui", "infra", "operability", "testing-confidence", "data-migration-safety", "release-safety", "performance-capacity"], "description": "Eleven dimensions with applicability resolved per project: the first six are usually applicable, the last five conditional, and a dimension with no surface here (accessibility on a headless service) is excluded with a reason, never silently skipped." },
+    "gateName": { "enum": ["mobile", "instrumentation"], "description": "The pre-ship release gates." },
     "severity": { "enum": ["critical", "high", "medium", "low", "informational"] },
     "location": {
       "type": "object",
@@ -281,7 +344,9 @@
       "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/findingId" },
-        "kind": { "enum": ["risk", "improvement"], "description": "risk: there is a path to harm in production (exposure, data or payment corruption, crash or unavailability, abuse, a hidden active failure). improvement: the code is safe today; this makes it more robust, observable, consistent, accessible, or faster, with no harm path. Only risks drive the verdict; improvements never cap it." },
+        "kind": { "enum": ["risk", "improvement"], "description": "risk: there is a path to harm in production (exposure, data or payment corruption, crash or unavailability, abuse, a hidden active failure). improvement: the code is safe today; this makes it more robust, observable, consistent, accessible, or faster, with no harm path. Only risks weigh on the verdict; improvements never do." },
+        "kindBasis": { "type": "string", "description": "Why the kind call is right for a Medium finding, the one band where kind is a judgment: the answer to whether a harm path is reachable in the release the verdict authorizes." },
+        "gate": { "$ref": "#/$defs/gateName", "description": "The gate this finding is evidence for, when it is. A finding with a gate tag belongs to the blocking set when that gate is required and not-met." },
         "severity": { "$ref": "#/$defs/severity" },
         "category": { "enum": ["security", "race-condition", "reliability", "accessibility", "performance", "visual-consistency", "infra", "operability", "testing", "data-safety", "release-process"] },
         "dimension": { "$ref": "#/$defs/dimension" },
@@ -297,9 +362,21 @@
           "required": ["status"],
           "additionalProperties": false,
           "properties": {
-            "status": { "enum": ["confirmed", "downgraded", "not-verified"], "description": "Adversarial verification outcome; refuted findings are removed, not listed" },
+            "status": { "enum": ["confirmed", "downgraded", "upgraded", "inconclusive", "not-verified"], "description": "Adversarial verification outcome. confirmed: survived refutation at the stated severity. downgraded: the skeptic rated it lower. upgraded: the skeptic rated it higher. inconclusive: the skeptic ran and could not decide. not-verified: no skeptic ran. Refuted findings are removed, not listed." },
             "method": { "enum": ["fresh-subagent", "different-model", "repro-script", "runtime-test", "human"], "description": "How the skeptic was made independent of the finder. fresh-subagent is the default; high-impact findings should escalate to a more independent method" },
-            "refutationNotes": { "type": "string", "description": "What the skeptic checked; required for downgraded" }
+            "refutationNotes": { "type": "string", "description": "What the skeptic checked; required for downgraded, upgraded and inconclusive" }
+          }
+        },
+        "acceptance": {
+          "type": "object",
+          "description": "A human's recorded acceptance of a settled High risk. Never valid on a Critical. It is valid only while its date is on or before meta.date and its revisit is on or after meta.date; a lapsed or invalid acceptance counts as no acceptance.",
+          "required": ["acceptedBy", "date", "revisit", "record"],
+          "additionalProperties": false,
+          "properties": {
+            "acceptedBy": { "type": "string", "minLength": 1 },
+            "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "revisit": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "record": { "type": "string", "minLength": 1, "description": "file:line or URL of the line a human wrote that accepts the risk" }
           }
         },
         "instances": {

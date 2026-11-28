@@ -1,4 +1,9 @@
-import type { AuditReport, Finding, Severity } from "@/lib/report-types";
+import type {
+  AuditReport,
+  Finding,
+  Severity,
+  ShipGate,
+} from "@/lib/report-types";
 import {
   SEVERITY_ORDER,
   SHIP_GATE_LABEL,
@@ -27,6 +32,8 @@ const CONFIDENCE_LABEL: Record<Finding["confidence"], string> = {
 const VERIFY_LABEL: Record<Finding["verification"]["status"], string> = {
   confirmed: "Verified · survived refutation",
   downgraded: "Downgraded on verification",
+  upgraded: "Upgraded on verification",
+  inconclusive: "Inconclusive on verification",
   "not-verified": "Not verified",
 };
 
@@ -89,6 +96,13 @@ function FindingRow({ f }: { f: Finding }) {
         <Field label="Recommended fix">{f.recommendedFix}</Field>
         {f.assumption && (
           <Field label="Unverified assumption">{f.assumption}</Field>
+        )}
+        {f.kindBasis && <Field label="Why this kind">{f.kindBasis}</Field>}
+        {f.acceptance && (
+          <Field label="Accepted risk">
+            Accepted by {f.acceptance.acceptedBy} on {f.acceptance.date}, to be
+            revisited by {f.acceptance.revisit}. Record: {f.acceptance.record}
+          </Field>
         )}
         {f.reproduction && <Field label="Reproduction">{f.reproduction}</Field>}
         {f.instances && f.instances.length > 0 && (
@@ -198,8 +212,63 @@ function Block({
   );
 }
 
+// A gate counts as required when its disposition says so, when a waiver has
+// lapsed (its revisit is before the audit date, never the clock), or when the
+// policy was only proposed. A report with no disposition (v4) reads as required.
+function gateIsRequired(g: ShipGate, meta: AuditReport["meta"]): boolean {
+  if (meta.releasePolicy?.source === "proposed") return true;
+  if (g.disposition === "optional") return false;
+  if (g.disposition === "waived")
+    return g.waiver ? g.waiver.revisit < meta.date : true;
+  return true;
+}
+
+// What stands between a cannot-certify report and a verdict, read straight off
+// the fields: required gates nobody assessed, dimensions nobody assessed, and
+// Critical or High findings the skeptic did not settle.
+function certificationBlockers(report: AuditReport) {
+  const { meta, findings } = report;
+  const gates = report.shipGates.filter(
+    (g) => g.status === "not-assessed" && gateIsRequired(g, meta),
+  );
+  const named = new Set<string>([
+    ...findings.map((f) => f.dimension),
+    ...(report.strengths ?? []).flatMap((s) => (s.dimension ? [s.dimension] : [])),
+  ]);
+  const dimensions = [
+    ...(meta.scope.excludedDimensions ?? [])
+      .filter((d) => d.status === "not-assessed")
+      .map((d) => d.dimension),
+    ...meta.scope.dimensions.filter((d) => !named.has(d)),
+  ];
+  const unsettled = findings.filter(
+    (f) =>
+      (f.severity === "critical" || f.severity === "high") &&
+      (f.verification.status === "inconclusive" ||
+        f.verification.status === "not-verified"),
+  );
+  return { gates, dimensions, unsettled };
+}
+
+function gateDetail(g: ShipGate): string {
+  const parts: string[] = [];
+  if (g.disposition === "waived" && g.waiver)
+    parts.push(`waived until ${g.waiver.revisit}`);
+  else if (g.disposition) parts.push(g.disposition);
+  if (g.record) parts.push(`record ${g.record.ref} (${g.record.date})`);
+  return parts.join(", ");
+}
+
 export function ReportView({ report }: { report: AuditReport }) {
   const { meta, verdict, stats, findings } = report;
+  const blockers =
+    verdict.level === "cannot-certify" ? certificationBlockers(report) : null;
+  const notInScope = (meta.scope.excludedDimensions ?? []).filter(
+    (d) => d.status === "not-in-scope",
+  );
+  const otherExcluded = (meta.scope.excludedDimensions ?? []).filter(
+    (d) => d.status !== "not-in-scope",
+  );
   // Findings split by kind: risks (a path to harm, these drive the verdict) and
   // improvements (safe today, robustness over time). Each sorted by severity. A
   // missing kind defaults to risk so an older report never hides a finding under
@@ -235,6 +304,7 @@ export function ReportView({ report }: { report: AuditReport }) {
           {meta.scope.dimensions.length} dimensions ·{" "}
           {meta.scope.runtimePass ? "static + runtime" : "static only"}
         </span>
+        {meta.scope.invocation && <span>{meta.scope.invocation} run</span>}
       </div>
       {meta.scope.runtime && (
         <p className="mt-2 max-w-3xl font-mono text-[0.7rem] leading-relaxed text-bone-faint">
@@ -255,6 +325,47 @@ export function ReportView({ report }: { report: AuditReport }) {
           posture={verdict.posture}
           assessedScope={verdict.assessedScope}
         />
+        {meta.releasePolicy?.source === "proposed" && (
+          <p className="mt-3 font-mono text-[0.7rem] uppercase tracking-wide text-bone-dim">
+            Policy: proposed, unconfirmed
+          </p>
+        )}
+        {blockers && (
+          <div className="mt-3 max-w-measure space-y-1.5 font-mono text-[0.7rem] leading-relaxed text-bone-dim">
+            {blockers.gates.length > 0 && (
+              <p>
+                <span className="uppercase tracking-wide text-bone-faint">
+                  Required gates not assessed:
+                </span>{" "}
+                {blockers.gates.map((g) => SHIP_GATE_LABEL[g.gate]).join(", ")}
+              </p>
+            )}
+            {blockers.dimensions.length > 0 && (
+              <p>
+                <span className="uppercase tracking-wide text-bone-faint">
+                  Dimensions not assessed:
+                </span>{" "}
+                {blockers.dimensions.join(", ")}
+              </p>
+            )}
+            {blockers.unsettled.length > 0 && (
+              <p>
+                <span className="uppercase tracking-wide text-bone-faint">
+                  Critical or High not settled:
+                </span>{" "}
+                {blockers.unsettled.map((f, i) => (
+                  <span key={f.id}>
+                    {i > 0 && ", "}
+                    <a href={`#finding-${f.id}`} className="hover:underline">
+                      {f.id}
+                    </a>{" "}
+                    ({f.verification.status})
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
         {verdict.justification && (
           <details className="group mt-3 max-w-3xl">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 font-mono text-[0.7rem] uppercase tracking-wide text-bone-faint transition-colors hover:text-bone-dim [&::-webkit-details-marker]:hidden">
@@ -299,6 +410,12 @@ export function ReportView({ report }: { report: AuditReport }) {
                     <span className={SHIP_GATE_STATUS_COLOR[g.status]}>
                       {SHIP_GATE_STATUS_LABEL[g.status]}
                     </span>
+                    {gateDetail(g) && (
+                      <span className="normal-case text-bone-faint">
+                        {" "}
+                        ({gateDetail(g)})
+                      </span>
+                    )}
                   </span>
                 ))}
               </div>
@@ -315,17 +432,22 @@ export function ReportView({ report }: { report: AuditReport }) {
                   {g.note}
                 </p>
               ))}
-            {meta.scope.excludedDimensions &&
-              meta.scope.excludedDimensions.length > 0 && (
-                <p className="font-mono text-[0.7rem] uppercase tracking-wide text-bone-faint">
-                  Not assessed this run:{" "}
-                  <span className="normal-case text-bone-dim">
-                    {meta.scope.excludedDimensions
-                      .map((d) => d.dimension)
-                      .join(", ")}
-                  </span>
-                </p>
-              )}
+            {otherExcluded.length > 0 && (
+              <p className="font-mono text-[0.7rem] uppercase tracking-wide text-bone-faint">
+                Not assessed this run:{" "}
+                <span className="normal-case text-bone-dim">
+                  {otherExcluded.map((d) => d.dimension).join(", ")}
+                </span>
+              </p>
+            )}
+            {notInScope.length > 0 && (
+              <p className="font-mono text-[0.7rem] uppercase tracking-wide text-bone-faint">
+                Not in scope for this {meta.scope.invocation ?? "scoped"} run:{" "}
+                <span className="normal-case text-bone-dim">
+                  {notInScope.map((d) => d.dimension).join(", ")}
+                </span>
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -518,6 +640,26 @@ export function ReportView({ report }: { report: AuditReport }) {
           ))}
         </ul>
       </Block>
+      )}
+
+      {report.questions && report.questions.length > 0 && (
+        <Block label={`Questions for the owner (${report.questions.length})`}>
+          <p className="-mt-2 mb-4 max-w-measure text-sm leading-relaxed text-bone-dim">
+            The audit could not answer these from the repo. They are not
+            findings and do not affect the verdict.
+          </p>
+          <ul className="divide-y divide-line border border-line bg-ink-raised">
+            {report.questions.map((q) => (
+              <li key={q.question} className="p-3.5">
+                <p className="max-w-measure text-sm text-bone">{q.question}</p>
+                <p className="mt-1.5 font-mono text-[0.6875rem] uppercase tracking-wide text-bone-faint">
+                  {q.dimension}
+                  {q.location && ` · ${loc(q.location)}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Block>
       )}
 
       {/* Mechanical sweeps: the pre-audit tool passes. Tail detail for the
