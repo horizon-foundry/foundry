@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
     );
     captureServer(crypto.randomUUID(), "sign_in_failed", {
       reason: "unavailable",
+      $process_person_profile: false,
     });
     return NextResponse.redirect(new URL("/unlock?error=unavailable", origin));
   }
@@ -49,7 +50,8 @@ export async function GET(request: NextRequest) {
 
   // Funnel B auth stage. Success is keyed on the Supabase user id (THE
   // distinct id) and aliases the email id so magic_link_requested joins.
-  // Failure identity is unknown, so a throwaway id just counts it.
+  // Failure identity is unknown, so a throwaway id just counts it and must not
+  // create a person profile per failure.
   const track = (user: User | null, method: "token_hash" | "code") => {
     if (user) {
       if (user.email) aliasServer(user.id, user.email.toLowerCase());
@@ -57,6 +59,7 @@ export async function GET(request: NextRequest) {
     } else {
       captureServer(crypto.randomUUID(), "sign_in_failed", {
         reason: "expired",
+        $process_person_profile: false,
       });
     }
   };

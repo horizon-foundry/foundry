@@ -1,7 +1,6 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { getSupabaseServer, publicOrigin } from "@/lib/supabase";
 import { captureServer } from "@/lib/posthog-server";
 
@@ -12,21 +11,31 @@ import { captureServer } from "@/lib/posthog-server";
   here: anyone can sign in, and the reports routes then show only the reports
   they own (meta.owner match; ADMIN_EMAILS sees all).
 
-  Redirects are the control flow, same shape as the old gate action.
+  The action returns its outcome to the form (useActionState) instead of
+  redirecting: an error keeps the typed email in the form, and the email never
+  enters a URL. Only the link landing (/auth/confirm) still redirects to
+  /unlock?error=..., and that carries no identity.
 */
 
-export async function requestMagicLink(formData: FormData) {
-  const email = String(formData.get("email") ?? "")
-    .trim()
-    .toLowerCase();
+export type UnlockState =
+  | { status: "idle" }
+  | { status: "error"; error: string; email: string }
+  | { status: "sent"; email: string };
+
+export async function requestMagicLink(
+  _prev: UnlockState,
+  formData: FormData,
+): Promise<UnlockState> {
+  const typed = String(formData.get("email") ?? "");
+  const email = typed.trim().toLowerCase();
   if (!email || !email.includes("@")) {
-    redirect("/unlock?error=invalid");
+    return { status: "error", error: "invalid", email: typed };
   }
 
   const supabase = await getSupabaseServer();
   if (!supabase) {
     // Supabase env missing, fail closed rather than pretend a link was sent.
-    redirect("/unlock?error=unavailable");
+    return { status: "error", error: "unavailable", email: typed };
   }
 
   // The emailed link must return to the same public host (Fly proxies, hence
@@ -38,11 +47,11 @@ export async function requestMagicLink(formData: FormData) {
   });
 
   if (error) {
-    redirect("/unlock?error=failed");
+    return { status: "error", error: "failed", email: typed };
   }
   // Funnel B intent stage, keyed on the email; sign_in_completed aliases this
   // id to the Supabase user id so the stages join. Not awaited (see
   // lib/posthog-server.ts reliability posture).
   captureServer(email, "magic_link_requested");
-  redirect(`/unlock?sent=${encodeURIComponent(email)}`);
+  return { status: "sent", email };
 }
