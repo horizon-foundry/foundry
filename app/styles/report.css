@@ -80,7 +80,7 @@ details[open] > .rp-toggle::after {
   font: 500 0.75rem/1.3 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .rp-sev .c {
   --cs: 10px;
@@ -346,6 +346,7 @@ button.rp-score-cell:not([aria-disabled="true"]):hover .rp-k {
 .rp-title {
   font: 600 var(--text-small) / 1.4 var(--font-sans);
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 .rp-text {
   max-width: 40rem;

@@ -14,6 +14,12 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://foundry.thehorizonfoundry.com";
 export const SITE_NAME = "Foundry";
 
+// Microsoft and Palantir each sell a product called Foundry, so a page's title
+// keeps "Claude Code skills" beside the name. This is the one suffix: the
+// layout's title template and every Open Graph title below build from it, so
+// no route can drop the phrase.
+export const TITLE_SUFFIX = `${SITE_NAME}, Claude Code skills`;
+
 export const DEFAULT_TITLE = "Foundry: skills that keep an AI-built codebase honest";
 export const DEFAULT_DESCRIPTION =
   "Software delivery integrity, as Claude Code skills: declared product intent, a design checked against the code before it is built, execution context that survives every session, an instrumented outcome, docs that match reality, and a pre-launch audit that ends in a scope-honest verdict. By Horizon Foundry.";
@@ -28,14 +34,20 @@ const SHARE_CARD_ALT =
   "Foundry: forge shippable software from AI-built code. Claude Code skills, audit, verdict.";
 
 interface PageMetadataInput {
-  // The page's own title. Next adds the " · Foundry" suffix from the layout's
-  // template, and so does the Open Graph title here. Omit it on the home page,
-  // which keeps the layout's default title.
+  // The page's own title. Next adds the " · Foundry, Claude Code skills"
+  // suffix from the layout's template, and so does the Open Graph title here.
+  // Omit it on the home page, which keeps the layout's default title.
   title?: string;
-  // Omit to keep the layout's default description.
+  // Omit to keep the layout's default description. On any page but the home
+  // page, say in plain words that it is about the Claude Code skills (the
+  // suffix above does this for the title).
   description?: string;
   // The route's own path: the canonical link and og:url.
   path: string;
+  // A route robots.txt disallows and the sitemap omits. It serves noindex and
+  // no canonical link: a canonical names the address as the one to index,
+  // which contradicts the noindex beside it.
+  noindex?: boolean;
 }
 
 // The Open Graph and Twitter blocks, whole, for one address.
@@ -63,14 +75,14 @@ function social(path: string, title: string, description: string): Pick<Metadata
 // page that is not the home page.
 export const defaultSocial = social("/", DEFAULT_TITLE, DEFAULT_DESCRIPTION);
 
-export function pageMetadata({ title, description, path }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, noindex }: PageMetadataInput): Metadata {
   return {
     ...(title ? { title } : {}),
     ...(description ? { description } : {}),
-    alternates: { canonical: path },
+    ...(noindex ? { robots: { index: false, follow: true } } : { alternates: { canonical: path } }),
     ...social(
       path,
-      title ? `${title} · ${SITE_NAME}` : DEFAULT_TITLE,
+      title ? `${title} · ${TITLE_SUFFIX}` : DEFAULT_TITLE,
       description ?? DEFAULT_DESCRIPTION,
     ),
   };

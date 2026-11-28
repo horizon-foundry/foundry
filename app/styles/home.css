@@ -210,8 +210,7 @@
    whole, and breaks only where it is longer than the line itself (a phone
    at a large font size). An inline box does both; nowrap would push the page
    sideways there. */
-.install-body .cmd,
-.home-thread-link {
+.install-body .cmd {
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;

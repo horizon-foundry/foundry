@@ -40,9 +40,7 @@ COPY --from=builder /app/public ./public
 #  - reference/readiness-map.md  : the readiness map, wherever its rows show
 #  - skills/*/SKILL.md           : rendered on the /skills pages
 #  - reports/*.json              : rendered by the gated /reports pages
-# NOTES, PROMPTS and FRICTION are copied and read by nothing; trimming them is
-# an open decision (CLAUDE.md, "The Dockerfile COPYs runtime-read files").
-COPY --from=builder /app/NOTES.md /app/PROMPTS.md /app/FRICTION.md /app/VERSION ./
+COPY --from=builder /app/VERSION ./
 COPY --from=builder /app/reference ./reference
 COPY --from=builder /app/skills ./skills
 COPY --from=builder /app/reports ./reports

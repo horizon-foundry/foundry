@@ -17,7 +17,9 @@ let client: PostHog | null | undefined;
 
 function getClient(): PostHog | null {
   if (client !== undefined) return client;
-  const key = process.env.POSTHOG_KEY ?? process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  // Runtime POSTHOG_KEY only, never the NEXT_PUBLIC build-time key: Next inlines
+  // that one into server code, which would make unsetting POSTHOG_KEY a no-op.
+  const key = process.env.POSTHOG_KEY;
   client = key
     ? new PostHog(key, {
         host: "https://us.i.posthog.com",

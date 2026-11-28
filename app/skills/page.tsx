@@ -12,7 +12,7 @@ const skillCount = countedSkills().length;
 
 export const metadata = pageMetadata({
   title: "Skills",
-  description: `${spellCount(skillCount)} Claude Code skills and one command, grouped by when they help: before you build, while you build, and before you ship.`,
+  description: `${spellCount(skillCount)} Foundry Claude Code skills and one command, grouped by when they help: before you build, while you build, and before you ship.`,
   path: "/skills",
 });
 

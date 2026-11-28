@@ -38,6 +38,7 @@
   font: 900 var(--text-title) / 1 var(--font-display);
   letter-spacing: var(--tracking-display);
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 .home-stage-title svg {
   flex: none;
@@ -132,7 +133,18 @@
   line-height: 1.5;
   color: var(--fg-2);
 }
+/* The link is its own 44px box (DESIGN.md, Layout). The negative block margin
+   hands the extra height back, so the sentence keeps its line height. Like a
+   command in a sentence it is one word: it moves to the next line whole and
+   breaks only where it is longer than the line (a phone at a large font
+   size). */
 .home-thread-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  max-width: 100%;
+  margin-block: calc((1lh - 44px) / 2);
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--fg);

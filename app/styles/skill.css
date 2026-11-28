@@ -184,7 +184,18 @@
 }
 
 /* ---------- a command in a sentence, as a link ---------- */
+/* The link is its own 44px box (DESIGN.md, Layout: a target is never a
+   pseudo-element grown past the control). The negative block margin hands the
+   extra height back, so the sentence keeps its line height. Like a command in
+   any sentence it is one word: it moves to the next line whole and breaks only
+   where it is longer than the line (a phone at a large font size). */
 .sk-cmdlink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin-block: calc((1lh - 44px) / 2);
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--fg);
@@ -196,16 +207,10 @@
   text-decoration-thickness: 3px;
 }
 
-/* The verdict frame's link to the published self-audit. The head is small mono,
-   so the tap target grows past the text with a pseudo-element, not padding. */
+/* The verdict frame's link to the published self-audit. It is a .sk-cmdlink,
+   so it is already a 44px box; the head is small type, so it is set lighter. */
 .sk-audit-link {
-  position: relative;
   font-weight: 400;
-}
-.sk-audit-link::after {
-  content: "";
-  position: absolute;
-  inset: -12px -6px;
 }
 
 /* ---------- figures, shared ---------- */
@@ -644,13 +649,15 @@
   font: 400 var(--text-meta) / 1 var(--font-mono);
   color: var(--fg-2);
 }
-/* The sibling it is not, and the way to the spec. */
+/* The sibling it is not, and the way to the spec. The row gap keeps the
+   command link's 44px box (it sits in the sentence) clear of the link below it
+   when the two wrap onto separate rows. */
 .sk-notfor {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 32px;
+  gap: 12px 32px;
   margin-top: 56px;
 }
 .sk-notfor p {

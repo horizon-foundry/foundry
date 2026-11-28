@@ -65,7 +65,7 @@ export function PhoneMenu({
         <span className="hdr-menu-open">Menu</span>
         <span className="hdr-menu-close">Close</span>
       </summary>
-      <nav aria-label="Primary" className="hdr-menu-panel">
+      <nav aria-label="Menu" className="hdr-menu-panel">
         {items.map((item) => (
           <NavLink
             key={item.href}

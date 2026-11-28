@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPublicReport } from "@/lib/reports";
+import { getPublicReport, listPublicReports } from "@/lib/reports";
 import { ReportView } from "@/components/ReportView";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -11,6 +11,19 @@ import { CaptureView } from "@/components/CaptureView";
 // getPublicReport), so this route cannot be used to read a private report by
 // guessing its slug. The /reports index is public, but owned-report DETAIL
 // pages under /reports/[slug] stay behind the sign-in gate.
+//
+// Prerendered at build, one page per public report: the route reads nothing
+// per request, so it ships as static HTML instead of uncached SSR. The slugs
+// come from listPublicReports(), so a private report is never emitted, and
+// dynamicParams = false makes any other slug a 404 without running the page.
+// A new public report therefore needs a rebuild, which a deploy already is
+// (the reports ship inside the image).
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return listPublicReports().map(({ slug }) => ({ slug }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -23,8 +36,8 @@ export async function generateMetadata({
   return pageMetadata({
     title: `${report.meta.project} audit: example report`,
     description: isSelfAudit
-      ? "The audit Foundry ran on its own repository: the verdict, the ship gates and every finding, each citing the code it is about."
-      : `An illustrative audit report for ${report.meta.project}, a fictional application: the verdict, the ship gates and the findings, as /production-audit writes them.`,
+      ? "The audit that the Foundry Claude Code skills ran on their own repository: the verdict, the ship gates and every finding, each citing the code it is about."
+      : `An illustrative audit report for ${report.meta.project}, a fictional application: the verdict, the ship gates and the findings, as /production-audit, a Foundry Claude Code skill, writes them.`,
     path: `/example/${slug}`,
   });
 }

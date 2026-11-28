@@ -203,7 +203,7 @@ Two-column sections are a 420px heading column, a 52px gap, then the content, fr
 
 Rules, by ground: 2px Slate on Ink, 2px Bone on Slate, 2px Ink on the sheet. The line inside a dense figure (a ruled list's rows, a table's rows, a command list) is 1px in `--ledger`. A ruled list opens and closes with the 2px rule and divides its rows with the 1px line.
 
-Targets are 44px or taller, and a target is its own box, never a pseudo-element grown past the control: grown areas overlap their neighbors and the later sibling takes the tap (the dots of the overview deck, which was cut on 2026-11-28, opened the wrong slide on 7 of 9 that way until v0.2.1). A target that carries no text is sized in px, because text-only zoom scales rem and would push a row of them off a phone. Nothing scrolls sideways at 390.
+Targets are 44px or taller, and a target is its own box, never a pseudo-element grown past the control: grown areas overlap their neighbors and the later sibling takes the tap (the dots of the overview deck, which was cut on 2026-11-28, opened the wrong slide on 7 of 9 that way until v0.2.1). A target that carries no text is sized in px, because text-only zoom scales rem and would push a row of them off a phone. Nothing scrolls sideways at 390, and text holds at 200% text zoom: at 393 wide with the root font size doubled, no page scrolls sideways, which is why the display and report type set `overflow-wrap: anywhere`.
 
 ## Elevation & Depth
 
@@ -287,7 +287,7 @@ Shared primitives live at the end of `app/globals.css` ("The dark instrument: sh
 - **Report view** (`components/ReportView.tsx`, `components/report-ui.tsx`, `app/styles/report.css`): a report opens on Slate with its name, its mono meta and the verdict sheet (`VerdictStamp` draws the sheet). Everything under it is on Ink, because three severity hues fail as type on Slate: each section's name in a 420px column and its rows beside it. `/reports` and `/unlock` share the sheet's file. The sign-in field is the command well's own: Ink, a 2px Bone edge, mono.
 - **Cells** (`components/Cells.tsx`, `.c`): the figures' one atom, a square that is filled, hollow or hatched. Hue appears on a cell only for a severity; an owner or a map state is told by luminance and outline.
 - **Frame** (`components/Frame.tsx`, `.frame`): a bordered excerpt with a caption at each end of its head. The edge is the ground's 2px rule and the field is Ink.
-- **Design-system page** (`app/design-system/page.tsx`, `app/styles/design-system.css`): a Slate head with the h1, then the system in its own parts, each a section on its own ground, Ink and Slate in turn. Every specimen is the shipped component or the shipped token. Amber's swatch is a bar, because amber has no other form.
+- **Design-system page** (`app/design-system/page.tsx`, `app/styles/design-system.css`): a Slate head with the h1, then the system in its own parts, each a section on its own ground, Ink and Slate in turn. Every specimen is the shipped component or the shipped token. A swatch is laid across half Ink and half Slate, so a dark value shows against one of them. Amber's swatch is a bar, because amber has no other form.
 
 ## The report reads like a triage tool, not a document (codified 2026-07-16)
 

@@ -231,6 +231,7 @@
 }
 :root,
 [data-ground="ink"] {
+  color-scheme: dark;
   --ground: var(--color-ink);
   --fg: var(--color-bone);
   --fg-2: var(--color-mist);
@@ -801,6 +802,7 @@ body {
   letter-spacing: var(--tracking-display);
   color: var(--fg);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .d-title {
   font-size: var(--text-title);
@@ -1136,7 +1138,9 @@ body {
 .hdr-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
+  min-inline-size: 44px;
   font: 400 var(--text-nav) / var(--text-nav--line-height) var(--font-sans);
   color: var(--fg-2);
   text-decoration: none;

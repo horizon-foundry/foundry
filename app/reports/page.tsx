@@ -12,8 +12,9 @@ import { VERDICT_LABEL, type VerdictLevel } from "@/lib/report-types";
 export const metadata = pageMetadata({
   title: "Reports",
   description:
-    "Example audit reports from /production-audit, including Foundry's audit of itself. Sign in to read the reports you own.",
+    "Example audit reports written by /production-audit, a Foundry Claude Code skill, including the audit of Foundry itself. Sign in to read the reports you own.",
   path: "/reports",
+  noindex: true,
 });
 
 const VERDICT_TEXT: Record<VerdictLevel, string> = {
