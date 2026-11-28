@@ -66,7 +66,7 @@
         "blockingFindingIds": {
           "type": "array",
           "items": { "$ref": "#/$defs/findingId" },
-          "description": "Findings that drove a non-safe verdict; empty for safe-to-ship. Every finding listed here must have verification.status confirmed or downgraded, never not-verified (enforced by make validate)."
+          "description": "Findings that drove a non-safe verdict; empty for safe-to-ship. Every finding listed here must have verification.status confirmed or downgraded, never not-verified. The emitting agent checks this before it writes the report."
         }
       }
     },
