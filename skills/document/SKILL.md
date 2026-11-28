@@ -1,18 +1,18 @@
 ---
 name: document
 version: 0.2.1
-description: "Use to keep a project's documentation true to the code and current across every surface that repeats it. Modes: public, internal, reconcile. A rendered docs surface (a public hub, an overview deck, a gated portal) is an option the builder asks for, never the default. Not for creating a doc set from nothing (that is scaffold) or judging release readiness (that is production-audit)."
+description: "Use to keep a project's documentation true to the code and current across every surface that repeats it. One procedure, reconcile, with a read-only `--report-only` form that writes nothing. Not for creating a doc set from nothing (that is scaffold) or judging release readiness (that is production-audit)."
 ---
 
 # document
 
-> **Using this skill:** announce "Using document" and the mode (`public`, `internal`, or `reconcile`), then make a todo per numbered step of the chosen mode in `## Steps`.
+> **Using this skill:** announce "Using document reconcile" (and `--report-only` when it was asked for), then make a todo per numbered step in `## Steps`.
 
 ## Overview
 
 Documenting a project is a lifecycle stage, not a favor you do when asked. The build sequence is scaffold, build, **document**, audit, ship. The document step is the one that silently gets skipped, because nobody is blocked without it. The cost lands later: a cold-start agent has no map, a stakeholder cannot see what was built, and worst, a wrong doc gets trusted and built on.
 
-This skill owns the project's words on two layers. **Truth** is the job: the docs must agree with the running code (a wrong doc is worse than no doc). **Presentation** is an option: where the builder asks for a rendered docs surface (a public hub, an overview deck, an internal portal), this skill builds it and keeps it current. A rendered page does not keep a doc true; the truth checklist does. User-invoked and idempotent: a run that finds everything current changes nothing. Assumes the doc set defined by the suite's doc-set spec, `reference/doc-set-spec.md` in the repo; an install ships only this skill's directory, so from anywhere else read it at https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/doc-set-spec.md.
+This skill owns the project's words on two layers. **Truth** is the job: the docs must agree with the running code (a wrong doc is worse than no doc). **Presentation** is the builder's own: a project may render its docs (doc tabs, a deck, showcase copy), and this skill pulls an existing surface current but never builds one. A rendered page does not keep a doc true; the truth checklist does. Idempotent: a run that finds everything current changes nothing. Assumes the doc set defined by the suite's doc-set spec, `reference/doc-set-spec.md` in the repo; an install ships only this skill's directory, so from anywhere else read it at https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/doc-set-spec.md.
 
 ## When NOT to use
 
@@ -23,29 +23,29 @@ This skill owns the project's words on two layers. **Truth** is the job: the doc
 
 ## Steps
 
-The sections after this one are the reference each step points at.
+The sections after this one are the reference each step points at. Reconcile is the skill's single procedure.
 
-### public
-
-0. Confirm an external audience is declared or confirmed by the human. When in doubt the mode is `internal`, never `public`. Check: the audience confirmation, named in the report.
 1. Run the truth checklist. Artifact: the per-item report, each item pass, repaired, or regression-flagged.
-2. Establish or reconcile the public hub, and the overview deck where the builder wants one. For the hub, read `hub.md` in this skill's directory; for the deck, read `deck.md`. Check: one hub and at most one deck, established or reconciled, never a second.
-3. Run the sanitization sweep. For what sanitized means and the pre-publish checklist, read `sanitization.md` in this skill's directory. Check: zero marker hits, and every publicly rendered section listed with its public-or-private call.
-4. Close with the convergence statement: what was already current, what changed, and that on a re-run of an unchanged project the touched-surface diff is empty and the report says so.
-
-### internal
-
-1. Run the truth checklist. Artifact: the per-item report.
-2. Establish or reconcile the internal portal. For the portal, read `portal.md` in this skill's directory. Check: the full raw doc set renders behind a gate or on a private host.
-3. Confirm no public surface was created or exposed by this run. Check: that confirmation stated in the report.
-4. Close with the convergence statement (as in `public` step 4).
-
-### reconcile
-
-1. Run the truth checklist. Artifact: the per-item report.
-2. Pull every existing presentation surface current (see "Reconcile: what a re-run checks"; for the public hub read `hub.md`, for the deck read `deck.md`, and run the `sanitization.md` checklist on any public section that changes, all in this skill's directory). Check: a per-surface line in the report, current or updated.
-3. Run the cold-start drill (see that section). Artifact: the drill result, pass or a doc-set finding per failed check.
+2. Pull every existing presentation surface current (see "Reconcile: what a re-run checks"). When a public section changes, run the `sanitization.md` checklist in this skill's directory on it. Check: a per-surface line in the report, current or updated.
+3. Run the cold-start drill (see that section). Artifact: the drill result, pass or a doc-set finding per failed check. Where the doc set was not adopted (no TODOS.md Master Plan index and no CLAUDE.md `Profile:` line), the drill line reads "not run: doc set not adopted".
 4. End with the convergence check: on an unchanged project the touched-surface diff is empty, and the report says so.
+
+### `--report-only`
+
+`/document reconcile --report-only` reads and reports, and writes nothing. The first line of the report says "report-only". Each step changes as follows:
+
+1. Report each truth-checklist item as pass, would-repair (`doc:line -> change`), or regression-flagged. Repair nothing.
+2. List each surface as current or would-repair. Change nothing.
+3. Run drill checks 1 to 4 and 6 by reading. Skip check 5 (the fresh checkout and app start): the report lists it as not run, with the command that runs it.
+4. Confirm the diff is empty (`git status --porcelain` matches what it was before the run).
+
+## One procedure, and what it leaves to the builder
+
+Reconcile is the only procedure. A rendered docs surface (a public hub, a deck, a portal) is the builder's own work, and the skill never builds one: where the project already renders one, reconcile pulls it current and leaves a missing one missing. Rendering the docs does not prove that anyone maintains them, and a page that repeats the README or the landing page adds a surface to keep true and nothing to read.
+
+**The rule shared with `brand-voice`:** raw internal logs (`PROMPTS.md`, `NOTES.md`, `FRICTION.md`) never reach a public URL, and `brand-voice` defers to this skill for that rule. The sanitization checklist enforces it for any public section that reconcile touches.
+
+If the doc set itself does not exist yet, that is `scaffold`'s job, not this skill's. Do not fabricate docs to render.
 
 ## Keep the docs true to the code
 
@@ -61,7 +61,7 @@ Never change working behavior to satisfy a wrong doc; runtime changes require ex
 
 ## The truth checklist
 
-Run against the documentation and the externally-meaningful contracts a change touched (the CLI/API surface, config, schema, runtime artifacts, the display strings docs actually quote), not every source file read during a large session; scope to what the change altered and to what the docs claim. The per-item report (step 1 of every mode) states pass, the repair made, or the regression flagged:
+Run against the documentation and the externally-meaningful contracts a change touched (the CLI/API surface, config, schema, runtime artifacts, the display strings docs actually quote), not every source file read during a large session; scope to what the change altered and to what the docs claim. The per-item report (step 1) states pass, the repair made, or the regression flagged:
 
 1. **CLI/API surface and components**, documented flags, args, endpoints, components, routes, and services exist in the code (the parser/router for flags, args, and endpoints); examples use realistic values of the right type.
 2. **Runtime artifacts**, anything the code writes at runtime (log, cache, temp file) is documented and gitignored.
@@ -73,23 +73,9 @@ Run against the documentation and the externally-meaningful contracts a change t
 
 ## Self-maintenance: NOTES.md, PROMPTS.md, and FRICTION.md
 
-This is an ongoing cadence during work, not a step of any mode. For what each of `NOTES.md`, `PROMPTS.md`, and `FRICTION.md` records and in what shape, read `self-maintenance.md` in this skill's directory.
+This is an ongoing cadence during work, not a step of the procedure. For what each of `NOTES.md`, `PROMPTS.md`, and `FRICTION.md` records and in what shape, read `self-maintenance.md` in this skill's directory.
 
 The cadence: a decision worth preserving updates `NOTES.md` before moving on; a finished unit of work appends a `PROMPTS.md` phase entry; observed friction lands in `FRICTION.md` when observed, not at session end; and finalizing any unit of work verifies all three are current (the truth-checklist run is the natural moment).
-
-## Three modes: public, internal, reconcile
-
-A documentation *surface* serves one of two audiences, and those audiences want opposite things. The mode names which you are building.
-
-- **`document public`** builds and maintains the **public** hub: a curated, external-facing surface for someone who does not know the project. It renders only the finished, sanitized docs (the design system, the forever spec, the brand, and an overview deck where the project has one); it **never** renders raw session logs, decision records, or friction notes. Written for a reader, not for continuity.
-- **`document internal`** builds and maintains the **internal** portal: the raw source docs rendered directly (including `PROMPTS.md`, `NOTES.md`, `FRICTION.md`), optimized for continuity and inspection. Private or authenticated, never a public URL. Because it is gated, rendering raw internal docs here is fine.
-- **`document reconcile`** is the idempotent update pass over both the truth layer (docs versus code, above) and whichever presentation surfaces exist: pull each back up to date with what shipped, change nothing already current.
-
-**The showcase is a choice, never a default.** The truth layer is the whole job for most projects, and `reconcile` is the mode most runs use. Build a public hub or a deck only when the builder asks for one and an external audience has a reason to read it. Rendering the docs does not prove that anyone maintains them, and a page that repeats the README or the landing page adds a surface to keep true and nothing to read. An internal service, a private repo, or an experiment gets the truth layer and (at most) the internal portal. Building a marketing surface for a project with no external audience is drift of a different kind.
-
-**Establish, then reconcile.** The first time you run `public` or `internal`, no hub exists, so you establish it. Every run after is a reconcile: one hub per mode, never a second. If the doc set itself does not exist yet, that is `scaffold`'s job, not this skill's. Do not fabricate docs to render.
-
-**The rule shared with `brand-voice`:** raw internal logs never reach a public URL, and `brand-voice` defers to this skill for that rule; the modes enforce it by construction (the public hub is curated, the internal portal is gated).
 
 ## Reconcile: what a re-run checks
 
@@ -97,8 +83,8 @@ A run with nothing to change produces no diff; if a second run of an unchanged p
 
 The presentation surfaces a project can have, from least to most drift-prone. Check the ones this project has:
 
-- **The doc-set tabs** render from source, so they are inherently current. Confirm the whitelist still covers the intended docs (and, for the public hub, that it excludes the raw logs).
-- **The overview deck** is hand-authored, so it is where drift lives. Check each slide against shipped capability: a shipped feature with no beat, or a slide describing something removed or renamed, is drift. Add the missing beat, fix or cut the stale one, leave accurate slides untouched.
+- **Doc tabs**, where the project renders them, render from source, so they are inherently current. Confirm the whitelist still covers the intended docs (and, for a public surface, that it excludes the raw logs).
+- **A deck**, where the project has one, is hand-authored, so it is where drift lives. Check each slide against shipped capability: a shipped feature with no beat, or a slide describing something removed or renamed, is drift. Add the missing beat, fix or cut the stale one, leave accurate slides untouched.
 - **The showcase copy**, any hardcoded enumeration of the product: landing demos, command lists, skill counts ("N skills"), feature lists. A new or renamed skill rots exactly here. Reconcile every count and list against reality.
 - **The changelog**, where the project keeps one: every entry traces to shipped work, and no shipped user-visible change is missing.
 - **Cross-surface agreement**: the same fact (a count, an ordering, a name) reads the same on every surface that repeats it.
@@ -109,7 +95,7 @@ A fresh-context subagent is given only the repo and a terse continuation prompt 
 
 ## Idempotence rules
 
-- **Detect before you create.** A re-run reconciles the existing hub, portal, and deck; it never spawns a second.
+- **Detect before you create.** A re-run reconciles the surfaces that exist; it never builds or duplicates one.
 - **Update in place, add the missing, remove the stale.** Never duplicate a slide or a tab to "add" content that belongs in an existing one.
 - **Preserve accurate prose.** Re-running only touches what drifted; never rewrite a slide, doc, or copy that still tells the truth.
 - **Report the reconciliation.** Name what was current, what changed, and any regression flagged; "all surfaces current" is a valid and common outcome.

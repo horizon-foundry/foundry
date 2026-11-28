@@ -320,7 +320,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
   document: {
     "tagline": "Keeps your docs true to the code, and flags a suspected regression instead of documenting the bug.",
     "headline": "A wrong doc is worse than no doc.",
-    "sub": "document checks your docs against what the code does and repairs the plain mismatches. Where the project has an outside audience, it keeps the public pages current too.",
+    "sub": "document checks your docs against what the code does and repairs the plain mismatches. Where the project already renders its docs, it pulls those pages current too.",
     "highlights": [
       {
         "title": "It tells drift from regression",
@@ -340,7 +340,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
       },
       {
         "title": "It tests the handoff",
-        "line": "In reconcile mode, a fresh agent given only the repo must find the plan, name the next step, and start the app."
+        "line": "When it reconciles, a fresh agent given only the repo must find the plan, name the next step, and start the app."
       }
     ],
     "moments": [
