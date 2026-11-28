@@ -30,6 +30,13 @@
 // call it. Each FRONT_DOOR_RUNS name must also appear in the front door's
 // SKILL.md.
 //
+// Re-attach is checked too. After a compaction Claude Code keeps the first
+// 5,000 tokens of each invoked skill (a 25,000-token combined budget), so the
+// rules that must survive sit at the top of production-audit's SKILL.md:
+// `## Hard rules` and `## Report` must both end within the first 12,500
+// characters, with the five moved sentences before that offset
+// (https://code.claude.com/docs/en/skills).
+//
 // Usage: node scripts/check-skill-surfaces.mjs [repoRoot]
 
 import fs from "node:fs";
@@ -198,6 +205,50 @@ if (libSrc === null) {
   for (const [skill, stage] of stageEntries ?? []) {
     if (!["distill", "forge", "deliver"].includes(stage)) {
       errors.push(`lib/skills.ts SKILL_STAGE gives ${skill} the stage "${stage}", which is not distill, forge or deliver`);
+    }
+  }
+}
+
+// ----------------------------------------- production-audit re-attach limit
+
+// Claude Code "re-attaches the most recent invocation of each skill after the
+// summary, keeping the first 5,000 tokens of each", inside a 25,000-token
+// combined budget (https://code.claude.com/docs/en/skills). 12,500 characters
+// is the margin at 2.5 characters per token.
+const REATTACH_LIMIT = 12500;
+const REATTACH_SKILL = "production-audit";
+const REATTACH_MOVED = [
+  "every finding classified as a risk gets verified",
+  "the final verdict may not ship while any finding in `blockingFindingIds`",
+  "Every report emits a `shipGates` entry per gate",
+  "A `not-met` required gate caps the verdict below safe-to-ship.",
+  "never assert a gate you could not verify",
+];
+const auditSrc = read(`skills/${REATTACH_SKILL}/SKILL.md`);
+if (auditSrc !== null) {
+  const docs = "https://code.claude.com/docs/en/skills";
+  const sectionEnd = (heading) => {
+    const i = auditSrc.indexOf(`\n${heading}\n`);
+    if (i === -1) return null;
+    const j = auditSrc.indexOf("\n## ", i + heading.length + 1);
+    return j === -1 ? auditSrc.length : j;
+  };
+  for (const heading of ["## Hard rules", "## Report"]) {
+    const end = sectionEnd(heading);
+    if (end === null) {
+      errors.push(`skills/${REATTACH_SKILL}/SKILL.md has no "${heading}" section`);
+    } else if (end > REATTACH_LIMIT) {
+      errors.push(
+        `skills/${REATTACH_SKILL}/SKILL.md: "${heading}" ends at character ${end}, past ${REATTACH_LIMIT}. After a compaction Claude Code re-attaches only the first 5,000 tokens of an invoked skill, so a rule past that point is dropped (${docs}). Move whole blocks above the limit.`,
+      );
+    }
+  }
+  for (const sentence of REATTACH_MOVED) {
+    const at = auditSrc.indexOf(sentence);
+    if (at === -1 || at >= REATTACH_LIMIT) {
+      errors.push(
+        `skills/${REATTACH_SKILL}/SKILL.md: "${sentence}" ${at === -1 ? "is missing" : `sits at character ${at}, past ${REATTACH_LIMIT}`}; it has to survive a compaction's re-attach (${docs}).`,
+      );
     }
   }
 }

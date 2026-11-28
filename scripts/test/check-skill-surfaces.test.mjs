@@ -5,7 +5,9 @@
 // fails, and a front door that is missing, staged, or absent from a surface
 // fails. The invocation checks (S7) are covered the same way: the README's
 // "By name only" group must equal the flagged skills, and neither the front
-// door nor a skill it runs may be flagged.
+// door nor a skill it runs may be flagged. The re-attach limit (S9) is covered
+// by adding a production-audit skill to the fixture: its Hard rules and Report
+// sections must end inside the first 12,500 characters.
 //
 // Run by `make validate` (node --test). The fixture is two counted skills,
 // alpha and beta, and one front door, gate.
@@ -193,4 +195,59 @@ test("a deleted FRONT_DOOR_RUNS fails", () => {
   const r = run({ "lib/skills.ts": LIB.replace('export const FRONT_DOOR_RUNS = ["alpha"];\n', "") });
   assert.notEqual(r.status, 0, r.out);
   assert.match(r.out, /FRONT_DOOR_RUNS/);
+});
+
+// ---- the re-attach limit: production-audit's rules sit in the first 12,500
+// characters, because Claude Code re-attaches only the first 5,000 tokens of an
+// invoked skill after a compaction (https://code.claude.com/docs/en/skills).
+const MOVED = [
+  "The verification floor is the `kind` line: **every finding classified as a risk gets verified**.",
+  "Hard rule: the final verdict may not ship while any finding in `blockingFindingIds` has no check.",
+  "Every report emits a `shipGates` entry per gate. A `not-met` required gate caps the verdict below safe-to-ship. Never assert a gate you could not verify; never assert a gate you could not verify.",
+];
+const audit = ({ pad = 0, moved = MOVED } = {}) =>
+  `---\nname: production-audit\n---\n\n# Production Audit\n\n## Hard rules\n\n- Read-only.\n${moved
+    .map((m) => `- ${m}\n`)
+    .join("")}${"x".repeat(pad)}\n\n## Report\n\nA report.\n\n## Phases\n\nPhases.\n`;
+const withAudit = (skill) => ({
+  "skills/production-audit/SKILL.md": skill,
+  "lib/skills.ts": LIB.replace('  beta: "forge",\n', '  beta: "forge",\n  "production-audit": "deliver",\n')
+    .replace('"beta", "gate"]', '"beta", "production-audit", "gate"]')
+    .replace('  gate: {\n    "tagline": "g",', '  "production-audit": {\n    "tagline": "p",\n  },\n  gate: {\n    "tagline": "g",'),
+  "README.md": README.replace("| `beta` | Second. |\n", "| `beta` | Second. |\n| `production-audit` | Audit. |\n").replace(
+    "two Claude Code skills",
+    "three Claude Code skills",
+  ),
+  "PRODUCT.md": PRODUCT.replace("one command and two skills", "one command and three skills").replace(
+    "**alpha** and **beta**",
+    "**alpha**, **beta** and **production-audit**",
+  ),
+});
+
+test("production-audit with its rules inside the re-attach limit passes", () => {
+  const r = run(withAudit(audit()));
+  assert.equal(r.status, 0, r.out);
+});
+
+test("Hard rules ending past 12,500 characters fails", () => {
+  const r = run(withAudit(audit({ pad: 13000 })));
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /"## Hard rules" ends at character \d+, past 12500/);
+  assert.match(r.out, /code\.claude\.com\/docs\/en\/skills/);
+});
+
+test("a moved sentence missing from production-audit fails", () => {
+  const r = run(withAudit(audit({ moved: MOVED.slice(0, 2) })));
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /"A `not-met` required gate caps the verdict below safe-to-ship\." is missing/);
+});
+
+test("a moved sentence past 12,500 characters fails", () => {
+  const src = audit({ moved: MOVED.slice(0, 2) }).replace(
+    "## Phases\n\nPhases.\n",
+    `## Phases\n\n${"x".repeat(13000)}\n\n${MOVED[2]}\n`,
+  );
+  const r = run(withAudit(src));
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /sits at character \d+, past 12500/);
 });
