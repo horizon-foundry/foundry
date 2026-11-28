@@ -10,11 +10,17 @@
 // exactly its manifest rules; expectedLevel gives the manifest level; and
 // base + break + fix passes. The script is the subject, so a port that
 // failed ajv instead would prove nothing about the rules.
+//
+// Two groups sit at the end. The seven v4 originals (the loophole reports that
+// passed both validators before v5) must fail both, which proves only the
+// version gate; the ports prove the rules. The installed-shape group runs every
+// fixture through the bundled script the way a stranger's install runs it.
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -369,4 +375,114 @@ test("build-ports.mjs writes nothing without --write, and the committed fixtures
   assert.ok(existsSync(script));
   execFileSync("node", [script], { stdio: "pipe" });
   execFileSync("node", [script, "--check"], { stdio: "pipe" });
+});
+
+// The seven loophole reports, byte copies of the evidence files. Pinned here so a
+// checkout without the evidence directory still detects an edited copy.
+const ORIGINALS = {
+  "A-safe-with-critical-risk.json": "e7a57e6271bfda492921f01dcf841068abce0c743c6023b4277734861d15bcc0",
+  "B-critical-improvement.json": "99a93ff823e0ee46982486069ba08e05c8f4477a377179ad60d8349fa7298711",
+  "C-confirmed-critical-ships.json": "2269430c2a82ac5c86fd3ffce954d084cd23636ee606380f25da22d5d8a47580",
+  "D-noship-no-reason.json": "c3e57ee0e7fde62262887d30e12c0cb1c7c8f7931f302385c22177411ad852c4",
+  "E-runtime-claim-on-static.json": "b3993366745f24ddc1ddfb55f471414b3f7c17bdb559ed443acd00c894962f97",
+  "F-quick-issues-safe.json": "d8acd1b0a3d0822b7918c0ff2729b32a53edfcf111e98031eadb2ab158c3bbe7",
+  "G-security-excluded.json": "4ac447c02a0264fb0abed745e56ddb0af8571476e638cf86615c52ec95a7ce39",
+};
+const ORIGINALS_DIR = join(EXAMPLES, "must-fail/v4-originals");
+const EVIDENCE_DIR = join(homedir(), ".claude/plans/foundry-skills-raw-analysis-evidence/loophole-reports");
+const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
+
+test("the v4 originals directory holds exactly the seven loophole reports", () => {
+  assert.deepEqual(readdirSync(ORIGINALS_DIR).sort(), Object.keys(ORIGINALS).sort());
+});
+
+for (const [name, pinned] of Object.entries(ORIGINALS)) {
+  test(`v4 original ${name}: byte copy of the evidence, rejected by ajv and by the bundled script`, () => {
+    const bytes = readFileSync(join(ORIGINALS_DIR, name));
+    assert.equal(sha256(bytes), pinned, "the copy differs from the pinned sha256");
+    // Where the evidence directory exists (the maintainer's machine), the copy must also match it.
+    if (existsSync(join(EVIDENCE_DIR, name))) assert.equal(sha256(readFileSync(join(EVIDENCE_DIR, name))), pinned, "the evidence file changed");
+    const doc = JSON.parse(bytes.toString("utf8"));
+    assert.equal(doc.meta.schemaVersion, 4);
+    // ajv (schemaVersion const 5) rejects it, on the version first
+    assert.ok(schemaErrors(doc).some((e) => e.startsWith("/meta/schemaVersion")), "ajv does not reject the version");
+    // the script rejects it, under rule schema-version
+    assert.ok(check(doc).some((f) => f.rule === "schema-version"), "the script does not reject the version");
+    const cli = run(BUNDLED, join(ORIGINALS_DIR, name));
+    assert.equal(cli.status, 1);
+    assert.match(cli.stderr, /\[schema-version\]/);
+  });
+}
+
+// Installed shape. An install ships only skills/production-audit/, so the bundled
+// script must give the same outcome for every fixture (a) from a copy of that
+// directory in os.tmpdir() with no node_modules anywhere near it, (b) through a
+// symlink to the repo's directory, which is how `make install` lays it out, and
+// (c) from a working directory outside the repo. The environment carries only
+// PATH, so a NODE_PATH cannot supply a module the install would lack.
+const rulesIn = (stderr) => [...new Set([...stderr.matchAll(/^FAIL .*? \[([a-z-]+)\]: /gm)].map((m) => m[1]))].sort();
+const SAMPLE = join(ROOT, "schema/examples/sample-report.json");
+
+function installedCases() {
+  const cases = [];
+  for (const p of manifest.ports) cases.push({ label: `port ${p.letter}`, file: join(ROOT, "schema/examples/must-fail", p.file), args: [], status: 1, rules: [...p.rules].sort() });
+  for (const name of Object.keys(ORIGINALS)) cases.push({ label: `original ${name}`, file: join(ORIGINALS_DIR, name), args: [], status: 1, rules: ["schema-version"] });
+  for (const c of manifest.mustPass) {
+    cases.push({ label: `must-pass ${c.file}`, file: join(ROOT, "schema/examples/must-pass", c.file), args: [], status: 0, rules: [] });
+    if (c.failsPublish) cases.push({ label: `must-pass ${c.file} --publish`, file: join(ROOT, "schema/examples/must-pass", c.file), args: ["--publish"], status: 1, rules: ["content"] });
+  }
+  cases.push({ label: "sample --publish", file: SAMPLE, args: ["--publish"], status: 0, rules: [] });
+  return cases;
+}
+
+function assertInstalledShape(script, cwd, mode) {
+  const cases = installedCases();
+  assert.ok(cases.length >= 23, "the case list is not empty");
+  for (const c of cases) {
+    const r = spawnSync("node", [script, ...c.args, c.file], { encoding: "utf8", cwd, env: { PATH: process.env.PATH } });
+    assert.equal(r.status, c.status, `${mode}: ${c.label} exit ${r.status}: ${r.stderr}`);
+    assert.deepEqual(rulesIn(r.stderr), c.rules, `${mode}: ${c.label} rules`);
+    if (c.status === 0) assert.equal(r.stdout, `ok ${c.file}\n`, `${mode}: ${c.label} ok line`);
+    assert.ok(!/^\s+at /m.test(r.stderr), `${mode}: ${c.label} printed a stack trace`);
+  }
+  return cases.length;
+}
+
+test("installed shape (copy): a copy of skills/production-audit/ in os.tmpdir() with no node_modules", () => {
+  const dir = mkdtempSync(join(tmpdir(), "installed-copy-"));
+  try {
+    const skill = join(dir, "production-audit");
+    cpSync(join(ROOT, "skills/production-audit"), skill, { recursive: true });
+    assert.ok(!existsSync(join(skill, "node_modules")) && !existsSync(join(dir, "node_modules")), "the copy has no node_modules");
+    assert.ok(existsSync(join(skill, "validate-report-invariants.mjs")));
+    assertInstalledShape(join(skill, "validate-report-invariants.mjs"), dir, "copy");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("installed shape (symlink): through a symlink to the repo's skills/production-audit/", () => {
+  const dir = mkdtempSync(join(tmpdir(), "installed-link-"));
+  try {
+    const link = join(dir, "production-audit");
+    symlinkSync(join(ROOT, "skills/production-audit"), link);
+    const script = join(link, "validate-report-invariants.mjs");
+    assertInstalledShape(script, ROOT, "symlink");
+    // Port C exits 1 through the link, naming its rule.
+    const c = spawnSync("node", [script, join(ROOT, "schema/examples/must-fail/C-confirmed-critical-ships.json")], { encoding: "utf8", cwd: dir });
+    assert.equal(c.status, 1);
+    assert.match(c.stderr, /\[verdict-level\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("installed shape (cwd outside the repo): the bundled script run from an empty directory elsewhere", () => {
+  const dir = mkdtempSync(join(tmpdir(), "installed-cwd-"));
+  try {
+    assert.ok(!dir.startsWith(ROOT), "the working directory is outside the repo");
+    assertInstalledShape(BUNDLED, dir, "cwd-outside");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
