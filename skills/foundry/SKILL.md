@@ -25,38 +25,16 @@ The suite has **one inspector: `production-audit`**, and `check` never re-inspec
 - The user named a specific discipline ("run document", "run mobile"): invoke that skill directly; foundry earns its place only as the one pass over all gates.
 - A project before its shape exists: a bare repo is `scaffold`'s moment and unframed intent is `frame`'s; `check`'s first step stops there anyway.
 
-## The release policy: gates are project-specific
+## The release policy: read, not applied
 
-There is no universal gate list. A CLI has no mobile surface; a privacy-sensitive tool must not carry in-product telemetry; an internal dashboard for five colleagues does not need what a public launch needs. So the gates come from a **release policy** the project declares, not from this file.
-
-The policy lives in the project's `PRODUCT.md` as a short block:
-
-```
-## Release policy
-project_type: web-product        # scaffold profile: experiment | internal-tool | web-product | service | library
-risk_tier: standard              # low | standard | high (regulated data, payments, safety)
-launch_audience: public          # personal | internal | invite | public
-commitments: []                  # human-declared, only those in force; each: requirement (SSO, EU residency...), evidence
-recovery:                        # human-declared; production-audit checks the built system against it
-  rto:                           # hours, blank until stated
-  rpo:
-gates:
-  document: required
-  mobile: required               # or: waived (<reason>, <owner>, <revisit date>) | optional
-  instrumentation: required
-  production-audit: required     # the authoritative verdict; required for any real audience
-```
-
-**Resolving the policy is `check`'s first step.** If the block exists, run against it. If it does not, derive a proposal from what the project is (its scaffold profile, its surfaces, its audience), with `commitments:` and `recovery:` blank (contracts are not in the repo), present it, and get the human's confirmation before scoring against it. Where no human can answer this session (no question mechanism is exposed), proceed against the derived proposal and stamp the scorecard's first line "policy: proposed, unconfirmed"; a scorecard against an unconfirmed policy is provisional, never silently authoritative. The scorecard always reproduces the policy block it ran against, verbatim, so persisting a confirmed policy into `PRODUCT.md` is a paste, not a reconstruction; `prepare` (or the human) writes it, copying `commitments:` and `recovery:` unchanged; neither mode asks for, suggests, or fills in their values, and a blank `recovery:` is `production-audit`'s finding. Never score a project against gates it never agreed to, and never skip a gate the policy requires.
-
-Higher risk tiers and wider audiences tighten the policy. They never loosen it. A `high` risk tier or `public` audience makes `production-audit` and its runtime pass hard requirements. A `personal` experiment may legitimately run with everything optional.
+`production-audit` applies the project's release policy. `foundry` reads only the `gates:` keys of the `## Release policy` block in `PRODUCT.md` and each key's disposition (required, optional, or waived with its reason, owner, and revisit date). With no block, the gates are a proposal, labeled "proposed, unconfirmed", and never a settled policy. `foundry` never writes the block, and never asks for its values.
 
 ## `foundry check` (read-only preview)
 
 The default. The dry-run of `prepare`: it cites records, it does not assess. Steps:
 
 1. **Confirm the moment.** The project is at a release decision (a deploy path, a real surface, features to ship). If not, name the right earlier skill and stop (a bare repo needs `scaffold`; an unframed idea needs `frame`).
-2. **Resolve the release policy** (above): existing block, or proposed and confirmed (or provisionally proposed, stamped as such).
+2. **Read the gates** (above): the `gates:` keys and dispositions of the existing block, or, with no block, a proposal stamped "proposed, unconfirmed".
 3. **Fill each gate row by citing an existing record, never by inspecting the code yourself.** Where each record lives: mobile and instrumentation from the latest audit report's `shipGates` entries; the instrumentation plan from the project's event-plan table (this suite keeps it in a CLAUDE.md section); brand from `BRAND.md`'s approval header; document from the last reconcile outcome where one is recorded. A gate with no record to cite is `not-assessed: run <the skill or audit that would produce the record>`, honestly, because nothing has assessed it. A cited `at-risk` summarizes as not-met on the scorecard (a gap exists), with the record's nuance kept in the row.
 4. **Report staleness, the one fact no record states about itself.** Compare the latest audit report's `auditedCommit` to the repo's current state: if the suite's trust surface changed since (skills, routes, gates, dependencies), say the records describe a previous version of the project and the audit is due, whatever the rows say.
 5. **Synthesize the scorecard and name what `prepare` would do.** Use this shape, then end by naming the next move (gaps -> `foundry prepare`; clean and current -> the final `/production-audit`):
@@ -82,7 +60,7 @@ Gaps, prioritized: ...
 
 These seven are scorecard states. The audit report's `shipGates` field carries its own factual status enum (defined in `production-audit`); `waived` lives in the policy block; `blocked` and `accepted-risk` live only on the scorecard; none of the three is in the report.
 
-Policy strength governs how a gate weighs. A **required** gate that is not-met (or not-assessed, or blocked) holds the release. An **optional** gate is assessed and reported the same way, but a failing optional gate does not by itself cap the verdict; it is information the human weighs, not a stop. **waived** and **not-applicable** are settled before scoring and are left alone. Past its revisit date a waiver lapses: score the gate from its record as a required gate (met, not-met, or not-assessed).
+`production-audit` owns how a gate's disposition weighs the verdict. `foundry` only reports the disposition it read beside each gate's state.
 
 ## `foundry prepare` (modifying)
 

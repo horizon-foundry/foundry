@@ -733,3 +733,11 @@ Evidence that the stamp never worked: neither published report sets `meta.owner`
 Rejected: keep `init` for strangers. It collects an email that does nothing outside the maintainer's own site, and it put a file write and a question in a skill that has neither elsewhere.
 
 Rebase note: on a rebase onto `fix/skills-wrong-advice`, drop that branch's `foundry.json` clauses (README, SECURITY.md, PRODUCT.md) and resolve the modify/delete on `init-and-list.md` as a delete.
+
+## 2026-11-28: the release policy text lives in production-audit
+
+Decision: the release policy section of `foundry` (the block shape, resolving it, and the strength paragraph) moves to `skills/production-audit/release-policy.md`, and `production-audit` reads it in Phase 0. `foundry` keeps one short paragraph and reads only the `gates:` keys and their dispositions. The human confirmation request is deleted from the moved text; the audit never asks. Three readiness-map rows change owner from `foundry` to `production-audit`, with IDs unchanged.
+
+Why: an install ships only the skill's own directory (`make install` symlinks `skills/<name>/`), so the flagship must carry the policy text itself to apply it when installed alone. A pointer into `foundry` would be a dead reference on a standalone install.
+
+Not decided here: the default-gates conflict (the moved text and `production-audit` Phase 2 disagree about the gates to assume when no block exists). Unit 2 owns it.
