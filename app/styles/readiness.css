@@ -359,17 +359,25 @@
 .rd-id:hover {
   color: var(--fg);
 }
-/* The two links of a meta line are small type, so each carries a 44px target
-   around it that takes no room in the line. */
+/* The two links of a meta line are small type, so each is its own 44px box
+   (DESIGN.md, Layout: never a pseudo-element grown past the control). The
+   negative margin hands the extra height back, so the meta keeps its height.
+   The owner link grows upward, over the concern text above it, and the id link
+   grows downward, into the row's bottom padding: a meta that wraps puts the
+   owner on the first line and the id on the last, and a box grown the other
+   way would cover the other link. */
 .rd-cmd,
 .rd-id {
-  position: relative;
+  display: inline-flex;
+  min-block-size: 44px;
 }
-.rd-cmd::after,
-.rd-id::after {
-  content: "";
-  position: absolute;
-  inset: -14px -4px;
+.rd-cmd {
+  align-items: flex-end;
+  margin-block-start: calc(1lh - 44px);
+}
+.rd-id {
+  align-items: flex-start;
+  margin-block-end: calc(1lh - 44px);
 }
 
 .rd-empty {
