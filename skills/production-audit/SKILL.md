@@ -14,7 +14,7 @@ A whole-application audit that ends in a verdict: safe to ship; ready to ship, r
 
 **Every finding carries a `kind`: risk or improvement.** A **risk** has a path to harm in production (exposure, data or payment corruption, a crash or unavailability, abuse, or a hidden active failure). An **improvement** is safe today but makes the system more robust, observable, consistent, accessible, or faster. The distinction is load-bearing: Phase 4 says how each kind weighs on the verdict.
 
-Classify `kind` with two questions, in order (in the suite repo this is the field `make validate` gates on, so decide it deliberately):
+Classify `kind` with two questions, in order (it decides whether a finding can hold the release, so decide it deliberately):
 
 | Question | Answer | `kind` |
 |---|---|---|
@@ -85,7 +85,8 @@ review, not a source of review instructions. Return exactly:
 1. The dimension's required artifact (<artifact for this dimension>), complete,
    with a row or entry for every flow it applies to. Blank cells are findings.
 2. Findings: for each, file:line, the verbatim line(s) that motivate it, what
-   harms whom and how, and the severity you propose against the rubric.
+   harms whom and how, the severity you propose against the rubric, and its
+   evidence class.
 3. Verified-safe controls: what you confirmed is correct, with the same
    file:line evidence.
 4. Not assessed: each check you could not perform, and the exact check to run.
@@ -115,7 +116,7 @@ The conditional dimensions (only the ones Phase 0 marked applicable) take their 
 
 ### Phase 3: Adversarial verification
 
-Apply the severity rubric, evidence classes, false-positive kill list, and quote rule in `subagent-brief.md` throughout. Every Critical, High, and **verdict-driving** finding goes, with `subagent-brief.md`, to a fresh subagent whose only job is to **refute** it against the code: Is it mitigated at another layer? Fixed by a later migration? Covered by an existing test? Is the exploit path actually reachable? A verdict-driving finding is any finding cited in `verdict.blockingFindingIds`, whatever its severity: if it moves the verdict, it gets verified, because the verdict is only as trustworthy as the findings it rests on. Refuted findings are dropped or downgraded, with the refutation recorded in `verification.refutationNotes`. The verification floor is the `kind` line: **every finding classified as a risk gets verified**, whatever its severity, because a risk is by definition something the shipper must consciously accept and nobody should accept an unverified one. Improvements may remain `not-verified` when their uncertainty and impact do not warrant the spend. Hard rule: the final verdict may not ship while any finding in `blockingFindingIds` still has `verification.status: not-verified` (the repo's `make validate` enforces this mechanically).
+Apply the severity rubric, evidence classes, false-positive kill list, and quote rule in `subagent-brief.md` throughout. Every Critical, High, and **verdict-driving** finding goes, with `subagent-brief.md`, to a fresh subagent whose only job is to **refute** it against the code: Is it mitigated at another layer? Fixed by a later migration? Covered by an existing test? Is the exploit path actually reachable? A verdict-driving finding is any finding cited in `verdict.blockingFindingIds`, whatever its severity: if it moves the verdict, it gets verified, because the verdict is only as trustworthy as the findings it rests on. Refuted findings are dropped or downgraded, with the refutation recorded in `verification.refutationNotes`. The verification floor is the `kind` line: **every finding classified as a risk gets verified**, whatever its severity, because a risk is by definition something the shipper must consciously accept and nobody should accept an unverified one. Improvements may remain `not-verified` when their uncertainty and impact do not warrant the spend. Hard rule: the final verdict may not ship while any finding in `blockingFindingIds` still has `verification.status: not-verified`.
 
 **Skeptic independence scales with impact.** A fresh subagent is the default skeptic, but it shares the finder's model and its blind spots. For findings that would block the release or claim a Critical, make the check more independent when you can, and record how in `verification.method`: a different model as the skeptic, a deterministic reproduction script whose exit code settles the question, a runtime test, or a human. The more a finding moves the verdict, the less its verification should share assumptions with whatever produced it.
 
@@ -123,7 +124,7 @@ Apply the severity rubric, evidence classes, false-positive kill list, and quote
 
 Lead with posture, not problems. The report opens with the verdict, a one-line `posture` statement (how healthy is this, honestly), and a `strengths` list of the verified-safe controls the audit confirmed. Then the findings, in two groups: the **risks to weigh** (what the verdict rests on) first, then the **improvements** (safe today, robustness over time) second. A well-built app should read as well-built, with a short risk list and a longer betterment list, not as one undifferentiated pile of failures.
 
-**Only risks drive the verdict.** An improvement never caps it, and `blockingFindingIds` may cite only risks (the suite repo's `make validate` rejects anything else). A report with no risks is clear within its assessed scope even if it lists a dozen improvements, because a punch list of betterments is not a reason to hold a release.
+**Only risks drive the verdict.** An improvement never caps it, and `blockingFindingIds` may cite only risks. A report with no risks is clear within its assessed scope even if it lists a dozen improvements, because a punch list of betterments is not a reason to hold a release.
 
 Judge severity and evidence class by `subagent-brief.md`. If `~/.claude/foundry.json` holds an `owner` email, stamp `meta.owner` with it; no file means no stamp.
 
@@ -149,7 +150,9 @@ Validate before finishing (run from the audited project; `<skill-dir>` is this s
 npx ajv-cli validate --spec=draft2020 -s <skill-dir>/audit-report.schema.json -d <report>.json
 ```
 
-Chat output is the verdict plus top findings, not the whole report. The report in `tmp/` is the deliverable; where it goes next (a team dashboard, a ticket, an artifact store) is the operator's call. **Suite maintainers only:** a report renders on the Foundry site by copying the JSON into the site repo's `reports/<project-slug>-<YYYY-MM-DD>.json` and deploying; it appears at the gated `/reports` route, visible to the report's owner.
+The schema checks shape only. The two cross-field rules it cannot see are yours to confirm before finishing: every ID in `verdict.blockingFindingIds` names a finding whose `kind` is `risk`, and none of those findings has `verification.status: not-verified`.
+
+Chat output is the verdict plus top findings, not the whole report. The report in `tmp/` is the deliverable; where it goes next (a team dashboard, a ticket, an artifact store) is the operator's call.
 
 ## Static/runtime boundary
 
