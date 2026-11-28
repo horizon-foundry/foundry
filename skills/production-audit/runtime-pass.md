@@ -4,9 +4,20 @@ Read when the run has `--runtime`, before the browser opens. The pass drives the
 
 ## Target and test accounts
 
-Before any scenario, name the target origin and how the run knows it is not production: a staging, preview, or local origin the repo documents, or one the operator names for this run. Production, or a target whose kind the run cannot establish, gets only the scenario rows the table marks `yes` under "On production". Every other row goes to `notAssessed` with its exact steps.
+Before any scenario, name the target origin and establish its kind: non-production, production, or unknown. The origin's name is never the evidence, because a host called `staging` can serve production data. A target is non-production only when one of two bases holds:
 
-A scenario that writes (a submit, a double submit, a refresh or a disconnect during a write, an upload, a payment) runs only on a non-production target, signed in as a test account, with the payment provider in test mode. Without that target or those accounts, each writing scenario goes to `notAssessed` with its exact steps. A scenario that did not run is never reported as passed.
+- **repo-documented.** The repo documents the origin as non-production, AND its data store differs from production's by an identifier visible without opening a secret: a project ref or a database host in committed config. Quote both in the basis.
+- **operator-named.** The operator names the target as non-production for this run. Record the statement verbatim in the basis.
+
+A test-mode publishable key (for example `pk_test_`) is never a basis. A pre-launch product often serves one on its production origin with real invited users in the database. A test-mode key is only a necessary condition for payment scenarios: a payment scenario runs only when `paymentKeyMode` is `test`, and never otherwise.
+
+Two overrides settle the kind whatever the basis says. A served live-mode key, or a data-store identifier equal to production's, makes the target production whatever its name. A kind the run cannot establish is `unknown`, and `unknown` is treated as production.
+
+Write the result to `meta.scope.runtime`: `target`, `targetKind`, `basisKind` (`repo-documented` or `operator-named`), `basis`, `paymentKeyMode` (`test`, `live`, `none` or `unknown`), `engines`, and `testAccounts`. That object is the record behind the readiness row `runtime-pass-on-safe-target`.
+
+Production, or a target whose kind is not non-production, gets only the scenario rows the table marks `yes` under "On production". Every other row goes to `notAssessed` with its exact steps.
+
+A scenario that writes (a submit, a double submit, a refresh or a disconnect during a write, an upload, a payment) runs only on a non-production target, signed in as a test account, and a payment scenario also needs `paymentKeyMode` `test`. Without that target or those accounts, each writing scenario goes to `notAssessed` with its exact steps. A scenario that did not run is never reported as passed.
 
 The operator supplies the test accounts. The pass never opens a secret file to find credentials.
 
@@ -29,7 +40,7 @@ Apply each scenario to every inventory flow it fits. Record a failure as a findi
 
 ## Browser engines
 
-The verdict justification names each browser engine the pass exercised (Chromium, WebKit, Firefox). Each engine it did not exercise is one `notAssessed` entry. An engine the pass did not open is never reported as covered.
+Write each engine the pass exercised (`chromium`, `webkit`, `firefox`) into `meta.scope.runtime.engines`, and name them in the verdict justification. Each engine it did not exercise is one `notAssessed` entry. An engine the pass did not open is never reported as covered.
 
 ## What the pass does not prove
 

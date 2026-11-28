@@ -137,9 +137,11 @@ Two anti-doom rules:
 
 Emit JSON to `<project>/tmp/audit-YYYY-MM-DD.json` conforming to the report contract, `audit-report.schema.json`, which is bundled **next to this SKILL.md** in the installed skill directory. If the bundled copy is somehow missing, fetch the canonical schema from the suite repo: `https://raw.githubusercontent.com/horizon-foundry/foundry/main/schema/audit-report.schema.json`.
 
-Three schema fields worth stating here so the report does not fail validation late:
+Schema fields worth stating here so the report does not fail validation late:
 
 - **`kind`** is `risk` or `improvement` on every finding (see the Overview).
+- **`meta.treeState` and `meta.auditedCommit`.** Record the audited tree's `HEAD` in `auditedCommit` (7 to 40 lowercase hex characters). `treeState` is `clean` when nothing is uncommitted, `dirty` when the run read uncommitted changes on top of that `HEAD` (the page then shows "audited with uncommitted changes"), and `not-git` for a project that is not a git checkout, which carries no `auditedCommit`. The tree state does not change the verdict.
+- **`meta.scope.runtime`** is required when `runtimePass` is true and absent when it is false. It holds `target`, `targetKind`, `basisKind`, `basis`, `paymentKeyMode`, `engines` and `testAccounts`, filled as `runtime-pass.md` describes.
 - **Finding IDs** are dimension prefix + zero-padded ordinal, matching the schema's `findingId` pattern: `SEC` (security; renumber the passes' provisional tags into one sequence), `CON` (concurrency), `REL` (reliability), `A11Y` (accessibility), `UI` (ui), `INF` (infra), `OPS` (operability), `TEST` (testing-confidence), `DATA` (data-migration-safety), `SHIP` (release-safety), `PERF` (performance-capacity), e.g. `SEC-01`.
 - **`category`** is one of the schema's enum: `security`, `race-condition`, `reliability`, `accessibility`, `performance`, `visual-consistency`, `infra`, `operability`, `testing`, `data-safety`, `release-process`.
 

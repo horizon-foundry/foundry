@@ -227,6 +227,8 @@ export function ReportView({ report }: { report: AuditReport }) {
       </h1>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[0.7rem] uppercase tracking-wide text-bone-faint">
         {meta.auditedCommit && <span>commit {meta.auditedCommit}</span>}
+        {meta.treeState === "dirty" && <span>audited with uncommitted changes</span>}
+        {meta.treeState === "not-git" && <span>not a git checkout</span>}
         {meta.version && <span>audited {meta.date}</span>}
         {meta.loc && <span>{meta.loc.toLocaleString()} loc</span>}
         <span>
@@ -234,6 +236,14 @@ export function ReportView({ report }: { report: AuditReport }) {
           {meta.scope.runtimePass ? "static + runtime" : "static only"}
         </span>
       </div>
+      {meta.scope.runtime && (
+        <p className="mt-2 max-w-3xl font-mono text-[0.7rem] leading-relaxed text-bone-faint">
+          Runtime pass on {meta.scope.runtime.target} ({meta.scope.runtime.targetKind},{" "}
+          {meta.scope.runtime.basisKind}: {meta.scope.runtime.basis}) · engines{" "}
+          {meta.scope.runtime.engines.join(", ")} · payment keys {meta.scope.runtime.paymentKeyMode} ·{" "}
+          {meta.scope.runtime.testAccounts ? "test accounts used" : "no test accounts"}
+        </p>
+      )}
 
       {/* Verdict. Full-width stamp so the top matches the scorecard below it,
           no half-then-full jump. The stamp carries the punch (human verdict +

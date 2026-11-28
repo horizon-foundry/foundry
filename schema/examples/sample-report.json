@@ -1,9 +1,10 @@
 {
   "meta": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "project": "Example App",
     "projectSlug": "example-app",
     "date": "2026-07-10",
+    "treeState": "clean",
     "auditedCommit": "abc1234",
     "scope": {
       "dimensions": [

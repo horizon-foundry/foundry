@@ -102,6 +102,9 @@ export interface AuditReport {
     // user only their owned reports; ADMIN_EMAILS see all.
     owner?: string;
     date: string;
+    // State of the audited tree: clean, dirty (HEAD plus uncommitted changes),
+    // or not-git (no commit). Absent on a report written under an older contract.
+    treeState?: "clean" | "dirty" | "not-git";
     auditedCommit?: string;
     scope: {
       dimensions: Dimension[];
@@ -112,6 +115,16 @@ export interface AuditReport {
         reason: string;
       }[];
       runtimePass: boolean;
+      // What the live browser pass ran against. Present exactly when runtimePass.
+      runtime?: {
+        target: string;
+        targetKind: "non-production" | "production" | "unknown";
+        basisKind: "repo-documented" | "operator-named";
+        basis: string;
+        paymentKeyMode: "test" | "live" | "none" | "unknown";
+        engines: ("chromium" | "webkit" | "firefox")[];
+        testAccounts: boolean;
+      };
       quick?: boolean;
     };
     skillVersion?: string;

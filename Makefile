@@ -72,8 +72,10 @@ sync-version:
 # Then the brand assets: the copies of the design kit against the pin, and the
 # BUILT output against the retired mark (scripts/check-brand-assets.mjs,
 # scripts/check-built-mark.mjs). Then the schema example and any published
-# reports against the contract. Last, the version markers, so a stamped copy
-# cannot drift from VERSION.
+# reports against the contract, routed by each file's schemaVersion
+# (scripts/validate-reports.mjs: v5 to the current schema and invariants, the
+# two published v4 reports to the frozen pair by path and sha256). Last, the
+# version markers, so a stamped copy cannot drift from VERSION.
 #
 # The built-output sweep means `npm run build` has to precede this target, and
 # it FAILS rather than skipping when .next/ is missing or stale: a gate that
@@ -98,14 +100,7 @@ validate:
 		echo "ERROR: skills/brand-voice/BRAND.template.md is out of sync with reference/templates/BRAND.md. Run 'make sync-bundled'."; exit 1; }
 	@cmp -s reference/templates/plan.md skills/phase-plan/plan.template.md || { \
 		echo "ERROR: skills/phase-plan/plan.template.md is out of sync with reference/templates/plan.md. Run 'make sync-bundled'."; exit 1; }
-	npx --yes ajv-cli validate --spec=draft2020 -s schema/audit-report.schema.json -d "schema/examples/sample-report.json"
-	node scripts/validate-report-invariants.mjs schema/examples/sample-report.json
-	@if ls reports/*.json >/dev/null 2>&1; then \
-		npx --yes ajv-cli validate --spec=draft2020 -s schema/audit-report.schema.json -d "reports/*.json"; \
-		node scripts/validate-report-invariants.mjs reports/*.json; \
-	else \
-		echo "No reports/*.json yet; skipped."; \
-	fi
+	node scripts/validate-reports.mjs
 	@v=$$(tr -d '[:space:]' < VERSION); ok=1; \
 	[ -n "$$v" ] || { echo "ERROR: VERSION is empty."; exit 1; }; \
 	for f in skills/*/SKILL.md; do \

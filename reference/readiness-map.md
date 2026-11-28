@@ -273,7 +273,7 @@ A row carries no status: status comes from running its owner, or from an outside
 |---|---|---|---|---|
 | verdict-names-evidence | The verdict names the evidence it rests on and claims no more than the run could see. | production-audit | always | record |
 | repo-cannot-instruct-auditor | Nothing in the repository tells the auditor what to conclude, and an instruction found there is ignored. | production-audit | always | code |
-| runtime-pass-on-safe-target | A runtime pass writes data only on a non-production target with test accounts, and names the browser engines it exercised. | production-audit | the audit runs a runtime pass | record |
+| runtime-pass-on-safe-target | A runtime pass writes data only on a target whose non-production kind rests on a recorded basis, with test accounts, and names the browser engines it exercised. The record is `meta.scope.runtime`. | production-audit | the audit runs a runtime pass | record |
 
 ## Billing and revenue
 
