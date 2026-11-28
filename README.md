@@ -123,7 +123,7 @@ fly secrets set SUPABASE_ANON_KEY="<anon key>"
 fly secrets set ADMIN_EMAILS="you@example.com"
 ```
 
-Publishing a new audit: run `/production-audit`, copy the emitted JSON into `reports/<project>-<date>.json`, and deploy.
+Publishing a new audit: run `/production-audit`, set `meta.owner` to the owner's email (the report's owner and the admins are the only people who can open it at `/reports`), copy the emitted JSON into `reports/<project>-<date>.json`, and deploy. The skill never writes `meta.owner`: it is a maintainer step in this repo.
 
 Site analytics (PostHog) are optional and off by default: without a key every capture no-ops. The browser key is a build arg (`fly.toml [build.args] NEXT_PUBLIC_POSTHOG_KEY`, public by design); the server reads `POSTHOG_KEY` at runtime. The event plan lives in CLAUDE.md.
 

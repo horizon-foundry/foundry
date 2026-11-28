@@ -723,3 +723,13 @@ Owed before this ships: the published self-audit of 2026-10-16 still lists findi
 `PRODUCT.md`, `BRAND.md` and `DESIGN.md` no longer render on the site, so they left the Dockerfile's COPY list, and `make validate` still checks that the suite list in `PRODUCT.md` names every skill. The freshness gate used to derive its root-markdown build inputs from the allowlist in `lib/docs.ts`. That file is gone, so `scripts/check-built-mark.mjs` now holds an explicit list, `RENDERED_ROOT_DOCS`, which is empty. Trade-off: a page that later reads a root markdown file must add the file to that list by hand, or an edit to it will not mark the build stale.
 
 Not decided: whether `public` mode and the deck stay in the skill at all. This change demotes them and removes nothing a current user relies on.
+
+## 2026-11-28: maintainer plumbing leaves production-audit; `meta.owner` stays a schema field
+
+Decision: `production-audit init` and `list`, the owner stamp in Phase 4 and the "Suite maintainers only" note come out of the skill, and `skills/production-audit/init-and-list.md` is deleted. `meta.owner` stays in `schema/audit-report.schema.json` with no `schemaVersion` bump, because the site really uses it (`lib/reports.ts` `canView`, the owned list and `getReport`; `app/unlock/actions.ts` describes the same match). Setting it becomes a step in the README's "Publishing a new audit". `list`'s one job (find the newest local report) becomes the front door's report-reuse rule.
+
+Evidence that the stamp never worked: neither published report sets `meta.owner` (a node read of `reports/foundry-2026-10-16.json` and `reports/perch-2026-08-14.json` gave undefined), `git log --all -S'"owner"' -- reports/` finds no commit, and `~/.claude/foundry.json` does not exist on the maintainer's machine. Nothing ever wrote the field through the skill.
+
+Rejected: keep `init` for strangers. It collects an email that does nothing outside the maintainer's own site, and it put a file write and a question in a skill that has neither elsewhere.
+
+Rebase note: on a rebase onto `fix/skills-wrong-advice`, drop that branch's `foundry.json` clauses (README, SECURITY.md, PRODUCT.md) and resolve the modify/delete on `init-and-list.md` as a delete.

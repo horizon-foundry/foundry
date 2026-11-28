@@ -42,8 +42,6 @@ The unit of work is the **flow**, not the file. Each dimension is one way of exa
 | `/production-audit --quick` | Single pass, security's base pass + reliability only, no fan-out (the other security passes go in `notAssessed`). Triage, not a release verdict |
 | `/production-audit --runtime` | Adds a live browser pass (Playwright) for a11y/visual checks; the verdict's `assessedScope` becomes `static-plus-runtime`. This is a browser pass only: real-device, infrastructure-state, capacity, backup/restore, and migration behavior are not proven by it and stay `not-assessed` |
 
-For `production-audit init` or `production-audit list`, which run no audit, read `init-and-list.md` in this skill's directory.
-
 ## Phases
 
 Every run, including `--quick` and a single-dimension run, reads `subagent-brief.md` in full before it produces any finding.
@@ -125,7 +123,7 @@ Lead with posture, not problems. The report opens with the verdict, a one-line `
 
 **Only risks drive the verdict.** An improvement never caps it, and `blockingFindingIds` may cite only risks (the suite repo's `make validate` rejects anything else). A report with no risks is clear within its assessed scope even if it lists a dozen improvements, because a punch list of betterments is not a reason to hold a release.
 
-Judge severity and evidence class by `subagent-brief.md`. If `~/.claude/foundry.json` holds an `owner` email, stamp `meta.owner` with it; no file means no stamp.
+Judge severity and evidence class by `subagent-brief.md`.
 
 **The verdict names its evidence base.** Set `verdict.assessedScope` (`static` without `--runtime`, `static-plus-runtime` with it) and open the justification by naming that scope. `static-plus-runtime` means static analysis plus a browser pass, not that the runtime was verified end to end: real-device behavior, infrastructure state, capacity, backup and restore, and migration behavior stay `not-assessed` unless separately exercised. A static-only run that found nothing blocking gives the plain recommendation with its evidence base named beneath it ("static review, runtime not exercised"): the runtime checks it could not perform are listed in `notAssessed`, so the claim stops where the evidence stops without a jargon headline. Only the full invocation issues a whole-product release verdict at all; a single-dimension run reports scoped posture for that dimension, and `--quick` reports triage.
 
@@ -149,7 +147,7 @@ Validate before finishing (run from the audited project; `<skill-dir>` is this s
 npx ajv-cli validate --spec=draft2020 -s <skill-dir>/audit-report.schema.json -d <report>.json
 ```
 
-Chat output is the verdict plus top findings, not the whole report. The report in `tmp/` is the deliverable; where it goes next (a team dashboard, a ticket, an artifact store) is the operator's call. **Suite maintainers only:** a report renders on the Foundry site by copying the JSON into the site repo's `reports/<project-slug>-<YYYY-MM-DD>.json` and deploying; it appears at the gated `/reports` route, visible to the report's owner.
+Chat output is the verdict plus top findings, not the whole report. The report in `tmp/` is the deliverable; where it goes next (a team dashboard, a ticket, an artifact store) is the operator's call.
 
 ## Static/runtime boundary
 
