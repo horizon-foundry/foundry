@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import posthog from "posthog-js";
+import { capture } from "@/lib/analytics";
 
 // A minimal copy-to-clipboard control for command blocks. Keyboard reachable,
 // gives a brief confirmation, and degrades to inert text if the clipboard API
@@ -31,9 +31,7 @@ export function CopyButton({
       await navigator.clipboard.writeText(text);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
-      if (analytics && posthog.__loaded) {
-        posthog.capture("install_copied", analytics);
-      }
+      if (analytics) capture("install_copied", analytics);
     } catch {
       // Clipboard blocked (insecure context, denied permission): no-op, the
       // commands are still visible and selectable.

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import posthog from "posthog-js";
+import { identify } from "@/lib/analytics";
 
 // Stitches the browser to the authenticated identity: the Supabase user id is
 // THE distinct id (CLAUDE.md Instrumentation). Rendered by the /reports layout
-// only when a visitor is signed in. No-ops when analytics is not initialized.
+// only when a visitor is signed in. No-ops when analytics is off (no key).
 export function PostHogIdentify({
   userId,
   email,
@@ -14,8 +14,7 @@ export function PostHogIdentify({
   email: string;
 }) {
   useEffect(() => {
-    if (!posthog.__loaded) return;
-    posthog.identify(userId, { email });
+    identify(userId, { email });
   }, [userId, email]);
 
   return null;

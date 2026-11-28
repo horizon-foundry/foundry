@@ -1,6 +1,6 @@
 "use client";
 
-import posthog from "posthog-js";
+import { reset } from "@/lib/analytics";
 
 // Sign-out posts to /auth/signout (POST-only; prefetch must not end a
 // session). Before submitting, drop the analytics identity so a shared
@@ -10,8 +10,14 @@ export function SignOutButton() {
     <form
       action="/auth/signout"
       method="post"
-      onSubmit={() => {
-        if (posthog.__loaded) posthog.reset();
+      onSubmit={(e) => {
+        // When the library has not loaded yet, hold the submit until the
+        // identity is dropped, so a fast click cannot leave it behind.
+        const pending = reset();
+        if (!pending) return;
+        e.preventDefault();
+        const form = e.currentTarget;
+        void pending.finally(() => form.submit());
       }}
     >
       <button type="submit" className="rp-link">
