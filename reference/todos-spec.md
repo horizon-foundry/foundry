@@ -1,9 +1,11 @@
 # TODOS.md standard
 
-Spec version 1. This is the single owner of what a project's `TODOS.md` looks like. The reference
-implementation (parser, linter, move operations, preservation check) is `scripts/todos/`, and the
-conformance checklist below maps one to one onto its linter rule ids, so a rule cannot exist in one and
-not the other. `make validate` fails if they disagree.
+Spec version 1. This is the single owner of what a project's `TODOS.md` looks like. The conformance
+checklist below is the rule set, and an agent applies it by reading the file against it. The reference
+implementation (parser, linter, move operations, preservation check) lives in the Foundry repository
+under `scripts/todos/`; its linter rule ids map one to one onto the checklist. A project with no Foundry
+checkout has the checklist only, and says plainly that the linter was not run. Foundry's own validation fails
+when the checklist and the linter disagree; that gate belongs to the maintainers, not the adopter.
 
 `phase-plan` owns the `### Phase Plans` index semantics (dating, appending, checkbox meaning, terminal
 entries). This spec only says where that index lives and which of its properties the linter checks.

@@ -21,7 +21,7 @@ Each file owns exactly one responsibility. Duplication between any two is drift 
 | File | Owns | Never |
 | --- | --- | --- |
 | `PRODUCT.md` | The forever spec: what the product is, who it serves, why it exists | Aspirational or stale; unshipped features |
-| `BRAND.md` | Identity: purpose, positioning, personality, voice and tone, glossary, copy rules | Visual tokens (that is DESIGN) |
+| `BRAND.md` | Identity: an approval header (`Status`, `Approved by`, `Approved on`), then purpose, positioning, personality, voice and tone, glossary, copy rules, anti-goals | Visual tokens (that is DESIGN) |
 | `DESIGN.md` | The visual system: tokens, type, components, motion | Voice or product scope |
 | `ARCHITECTURE.md` | Technical truth: stack, topology, data model, decisions | Design or product framing |
 | `CLAUDE.md` | How to work in this repo: procedure and conventions | Content copied from the others |

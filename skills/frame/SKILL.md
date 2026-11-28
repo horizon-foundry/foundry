@@ -53,8 +53,7 @@ that assumption gets written down and audited. The frame is a one-page
 declaration of intent: who this is for, what it fixes, what success measurably
 looks like, and what would prove the idea wrong. The skill's job is the same
 job the suite does everywhere else: hold a declared artifact up to checkable
-criteria and report what is blank, vague, or asserted without evidence. It
-audits what the builder already believes.
+criteria and report what is blank, vague, or asserted without evidence.
 
 ## When NOT to use
 
@@ -99,8 +98,7 @@ confirmation is a lookup, never a memory.
 Security posture is cheapest to state before anything exists, and a late audit
 should be checking a declared model, not reconstructing one. So the frame
 carries four one-line security declarations, held to the same standard as the
-nine entries. The builder states them. The skill records and audits them. This
-is never threat-modeling facilitation.
+nine entries. The builder states them.
 
 - **Data classification.** What classes of data the product will hold (public,
   user-private, regulated/PII, payments, none). A regulated class names its
@@ -162,12 +160,11 @@ sections only with the evidence that promoted it.
 
 ## What this skill is not (non-goals)
 
-The boundary is deliberate and stays where it is. frame is an **auditor of
-already-declared intent**, nothing more:
+The boundary is deliberate and stays where it is:
 
-- **Not strategy facilitation.** It does not help decide what to build, rank
-  opportunities, or generate positioning. It checks that whatever was decided
-  is stated completely enough to build against.
+- **It does not decide what to build.** It does not rank opportunities or
+  generate positioning. It checks that whatever was decided is stated
+  completely enough to build against.
 - **Not an ongoing product operating system.** It runs at the moments intent
   is declared or revised; it is not a standing planning cadence, a roadmap
   tool, or a substitute for user research.
@@ -184,7 +181,7 @@ already-declared intent**, nothing more:
 At most once a day, run this command. It enforces the `FOUNDRY_NO_VERSION_CHECK` opt-out, the daily rate limit, a 10s timeout, and silence on any failure, so it never blocks the run.
 
 ```sh
-[ -n "${FOUNDRY_NO_VERSION_CHECK:-}" ] || find "$HOME/.claude/.foundry-version-checked" -mmin -1440 2>/dev/null | grep -q . || { mkdir -p "$HOME/.claude" 2>/dev/null; curl -m 10 -fsS "https://foundry.thehorizonfoundry.com/api/version?skill=frame&v=0.2.1"; touch "$HOME/.claude/.foundry-version-checked" 2>/dev/null; } || true
+[ -n "${FOUNDRY_NO_VERSION_CHECK:-}" ] || find "$HOME/.claude/.foundry-version-checked" -mmin -1440 2>/dev/null | grep -q . || { mkdir -p "$HOME/.claude" 2>/dev/null; curl -m 10 -fs "https://foundry.thehorizonfoundry.com/api/version?skill=frame&v=0.2.1"; touch "$HOME/.claude/.foundry-version-checked" 2>/dev/null; } || true
 ```
 
 If it prints a version newer than this file's `version:` frontmatter, tell the user once: update with `npx skills@latest add horizon-foundry/foundry`, or `git pull && make install` for a source install. Otherwise say nothing. It sends only this skill's name and installed version, and writes `~/.claude/.foundry-version-checked` as the rate-limit stamp (README, "Version check").
