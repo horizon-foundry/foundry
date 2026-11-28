@@ -12,15 +12,15 @@ description: Use when a product is approaching launch, an invite wave, or a rele
 
 A whole-application audit that ends in a verdict: safe to ship; ready to ship, risks noted; do not ship; or cannot certify (a verdict on the evidence, not on the product: the run could not settle enough to say yes and found nothing settled to say no). Core principle: **evidence or it doesn't ship**. Every finding cites code, and every Critical, High, and verdict-driving finding survives an adversarial refutation attempt or gets downgraded. The audit never modifies code.
 
-**Every finding carries a `kind`: risk or improvement.** A **risk** has a path to harm in production (exposure, data or payment corruption, a crash or unavailability, abuse, or a hidden active failure). An **improvement** is safe today but makes the system more robust, observable, consistent, accessible, or faster. The distinction is load-bearing: Phase 4 says how each kind weighs on the verdict.
+**Every finding carries a `kind`: risk or improvement.** A **risk** is a harm path (exposure, data or payment corruption, a crash or unavailability, abuse, or a hidden active failure) that is reachable in the release this verdict authorizes. An **improvement** is safe in that release but makes the system more robust, observable, consistent, accessible, or faster. The release is the audited commit deployed to the audience the release policy names, with every flow that commit enables, including a flow no one has used yet (`verdict-rules.md` has the terms). The distinction is load-bearing: Phase 4 says how each kind weighs on the verdict.
 
-Classify `kind` with two questions, in order (in the suite repo this is the field `make validate` gates on, so decide it deliberately):
+Severity binds `kind`, and only Medium is a judgment (in the suite repo this is the field `make validate` gates on, so decide it deliberately):
 
-| Question | Answer | `kind` |
-|---|---|---|
-| 1. Is severity low or informational? | Yes | **improvement**, always (minor enough is tech debt or polish by definition: a low rate-limit gap mitigated upstream, a rare recoverable race, an accessibility refinement) |
-| 2. Severity is medium or higher: is there a harm path reachable today (live exposure, corruption path, crash or availability loss, abuse, hidden active failure)? | Yes | **risk** (the shipper must consciously accept it) |
-| | No (missing tests, missing CI, observability thinness, robustness the app lacks but does not bleed from) | **improvement** |
+| Severity | `kind` |
+|---|---|
+| Critical, High | **risk**, always. Both bars in `subagent-brief.md` carry the same reach phrase, so a High that is dormant in the release is rated Medium or lower by definition |
+| Low, Informational | **improvement**, always (minor enough is tech debt or polish by definition: a low rate-limit gap mitigated upstream, a rare recoverable race, an accessibility refinement) |
+| Medium | Ask: "Is a harm path reachable in the release this verdict authorizes?" Yes: **risk** (the shipper must consciously accept it). No (missing tests, missing CI, observability thinness, robustness the app lacks but does not bleed from): **improvement**, with the reason in `kindBasis` |
 
 The verdict states what evidence it rests on. It carries an `assessedScope`, and a static-only run names that base beneath the recommendation ("static review, runtime not exercised") and lists the checks it skipped under `notAssessed`, so it reads as a human recommendation without overclaiming a runtime-verified result. A verdict may not claim more than the run could see.
 
@@ -39,7 +39,7 @@ The unit of work is the **flow**, not the file. Each dimension is one way of exa
 |---|---|
 | `/production-audit` | Full: every applicable dimension among the eleven (applicability resolved per project), plus the ship gates and verification. This is the only form that issues a whole-product release verdict |
 | `/production-audit <dimension>` | One dimension: a core one (security, concurrency, reliability, accessibility, ui, infra) or a conditional one (operability, testing-confidence, data-migration-safety, release-safety, performance-capacity). Reports scoped posture for that dimension, not a release verdict |
-| `/production-audit --quick` | Single pass, security's base pass + reliability only, no fan-out (the other security passes go in `notAssessed`). Triage, not a release verdict |
+| `/production-audit --quick` | Single pass, security's base pass + reliability only, no fan-out (the other security passes go in `notAssessed`). Triage, not a release verdict. A quick run settles nothing (no skeptic runs), so it always computes `cannot-certify` |
 | `/production-audit --runtime` | Adds a live browser pass (Playwright) that runs a fixed scenario set against the flow inventory, on a target the run has shown is not production; read `runtime-pass.md` in this skill's directory before it starts. The verdict's `assessedScope` becomes `static-plus-runtime`. This is a browser pass only: real-device, infrastructure-state, capacity, backup/restore, and migration behavior are not proven by it and stay `not-assessed` |
 
 For `production-audit init` or `production-audit list`, which run no audit, read `init-and-list.md` in this skill's directory.
@@ -54,7 +54,7 @@ Every run, including `--quick` and a single-dimension run, reads `subagent-brief
 | 1 | Mechanical sweeps: dependency audit, secret scan, lint/typecheck | Bash |
 | 2 | Dimension fan-out: one read-only subagent per dimension | Subagents |
 | 2b | Runtime pass (only with `--runtime`): the fixed scenario set against the flow inventory | One browser-capable subagent, or the main context |
-| 3 | Adversarial verification of every Critical, High, and verdict-driving finding | Fresh skeptic subagents |
+| 3 | Adversarial verification of every risk, every Critical or High, every Medium improvement, and every verdict-driving finding | Fresh skeptic subagents |
 | 4 | JSON report + verdict | Main context |
 
 ### Phase 0: Context load
@@ -120,9 +120,13 @@ Read `runtime-pass.md` in this skill's directory before the browser opens. One b
 
 ### Phase 3: Adversarial verification
 
-Apply the severity rubric, evidence classes, false-positive kill list, and quote rule in `subagent-brief.md` throughout. Every Critical, High, and **verdict-driving** finding goes, with `subagent-brief.md`, to a fresh subagent whose only job is to **refute** it against the code: Is it mitigated at another layer? Fixed by a later migration? Covered by an existing test? Is the exploit path actually reachable? A verdict-driving finding is any finding cited in `verdict.blockingFindingIds`, whatever its severity: if it moves the verdict, it gets verified, because the verdict is only as trustworthy as the findings it rests on. Refuted findings are dropped or downgraded, with the refutation recorded in `verification.refutationNotes`. The verification floor is the `kind` line: **every finding classified as a risk gets verified**, whatever its severity, because a risk is by definition something the shipper must consciously accept and nobody should accept an unverified one. Improvements may remain `not-verified` when their uncertainty and impact do not warrant the spend. Hard rule: a Critical or High risk that is still `not-verified` can never support a yes, because the level computes `cannot-certify` while one is unsettled (`verdict-rules.md`).
+Apply the severity rubric, evidence classes, false-positive kill list, and quote rule in `subagent-brief.md` throughout. Every Critical, High, and **verdict-driving** finding goes, with `subagent-brief.md`, to a fresh subagent whose only job is to **refute** it against the code: Is it mitigated at another layer? Fixed by a later migration? Covered by an existing test? Is the exploit path actually reachable? A verdict-driving finding is any finding cited in `verdict.blockingFindingIds`, whatever its severity: if it moves the verdict, it gets verified, because the verdict is only as trustworthy as the findings it rests on. Refuted findings are dropped or downgraded, with the refutation recorded in `verification.refutationNotes`. The verification floor is the `kind` line: **every finding classified as a risk gets verified**, whatever its severity, because a risk is by definition something the shipper must consciously accept and nobody should accept an unverified one. A Low or Informational improvement may remain `not-verified` when its uncertainty and impact do not warrant the spend. A Medium improvement may not: a skeptic settles its `kind` call, so the floor covers every risk, every Critical or High, and every Medium improvement. Hard rule: a Critical or High risk that is still `not-verified` can never support a yes, because the level computes `cannot-certify` while one is unsettled (`verdict-rules.md`).
 
 **Skeptic independence scales with impact.** A fresh subagent is the default skeptic, but it shares the finder's model and its blind spots. For findings that would block the release or claim a Critical, make the check more independent when you can, and record how in `verification.method`: a different model as the skeptic, a deterministic reproduction script whose exit code settles the question, a runtime test, or a human. The more a finding moves the verdict, the less its verification should share assumptions with whatever produced it.
+
+A single-dimension run verifies its floor findings too: Phase 3 runs for a `dimension` invocation, and only `--quick` skips it.
+
+If the skeptic is inconclusive on a Medium kind call, record the finding as `kind: risk` with status `inconclusive`. It then weighs as a Medium risk and `blockingFindingIds` lists it, so an undecided call can never read as an improvement.
 
 ### Phase 4: Report
 
@@ -152,7 +156,7 @@ Schema fields worth stating here so the report does not fail validation late:
 - **`meta.releasePolicy`** records where the policy the gates were weighed against came from: `source` is `declared` with a `record` naming where, or `proposed`.
 - **`shipGates[].disposition`** is `required`, `optional` or `waived`, copied from the release policy. A `waived` gate carries `waiver` with `reason`, `owner` and a `revisit` date. A `record` with a `ref` and a `date` is what a `met` status cites. `status` stays the factual state of the evidence.
 - **The `gate` tag** (`mobile` or `instrumentation`) is an optional field on `findings`, `strengths` and `notAssessed` entries. It ties the entry to the gate it is evidence for: the findings behind a failed gate, the checks that ran, and the part that did not run.
-- **`verification.status`** is `confirmed`, `downgraded`, `upgraded` (the skeptic rated higher), `inconclusive` (the skeptic ran and could not decide) or `not-verified` (no skeptic ran). Set `refutationNotes` for `downgraded`, `upgraded` and `inconclusive`, and count each status in `stats.verification`. A Medium finding carries `kindBasis`, the reason for its `kind`. A human's acceptance of a High risk goes in `acceptance` with `acceptedBy`, `date`, `revisit` and `record`. Never invent one.
+- **`verification.status`** is `confirmed`, `downgraded`, `upgraded` (the skeptic rated higher), `inconclusive` (the skeptic ran and could not decide) or `not-verified` (no skeptic ran). Set `refutationNotes` for `downgraded`, `upgraded` and `inconclusive`, and count each status in `stats.verification`. A Medium improvement carries `kindBasis` (the reason for its `kind`) and a settled status; a Medium risk may carry one too. A human's acceptance of a High risk goes in `acceptance` with `acceptedBy`, `date`, `revisit` and `record`. Never invent one.
 - **`questions`** holds what the repo cannot answer and the owner must: a `question`, its `dimension` and optionally a `location`. A question is never a finding and never weighs on the verdict.
 - **`meta.scope.runtime`** is required when `runtimePass` is true and absent when it is false. It holds `target`, `targetKind`, `basisKind`, `basis`, `paymentKeyMode`, `engines` and `testAccounts`, filled as `runtime-pass.md` describes.
 - **Finding IDs** are dimension prefix + zero-padded ordinal, matching the schema's `findingId` pattern: `SEC` (security; renumber the passes' provisional tags into one sequence), `CON` (concurrency), `REL` (reliability), `A11Y` (accessibility), `UI` (ui), `INF` (infra), `OPS` (operability), `TEST` (testing-confidence), `DATA` (data-migration-safety), `SHIP` (release-safety), `PERF` (performance-capacity), e.g. `SEC-01`.

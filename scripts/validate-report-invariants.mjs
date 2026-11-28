@@ -45,6 +45,9 @@ const QUICK_DIMENSIONS = ["security", "reliability"];
 const GATES = ["mobile", "instrumentation"];
 const SETTLED = new Set(["confirmed", "upgraded", "downgraded"]);
 const WEIGHING_SEVERITIES = new Set(["critical", "high", "medium"]);
+const RISK_ONLY = new Set(["critical", "high"]);
+const IMPROVEMENT_ONLY = new Set(["low", "informational"]);
+const ANCHORED = new Set(["code-traced", "runtime-reproduced", "high-confidence"]);
 
 // Dates are YYYY-MM-DD strings (the schema pattern), so string order is date
 // order. Every comparison below is against meta.date, never the clock.
@@ -116,8 +119,9 @@ export function expectedLevel(report) {
   const unacceptedHigh = risks.some((f) => f.severity === "high" && isSettled(f) && !hasValidAcceptance(f, metaDate));
   const invocation = report.meta.scope.invocation;
 
-  // A scoped run can say no from settled evidence and never yes. A quick run
-  // runs no skeptic, so its findings are unsettled and it computes cannot-certify.
+  // A quick run runs no skeptic, so it settles nothing and always computes
+  // cannot-certify. A dimension run can say no from settled evidence and never yes.
+  if (invocation === "quick") return "cannot-certify";
   if (invocation !== "full") return settledCritical || unacceptedHigh ? "do-not-ship" : "cannot-certify";
 
   const gates = GATES.map((name) => effectiveGate(report, name));
@@ -212,7 +216,11 @@ export function check(report, raw = JSON.stringify(report)) {
       fail(
         invocation === "full" ? "verdict-level" : "scoped-level",
         `verdict.level is "${report.verdict.level}" but the evidence computes "${want}"` +
-          (invocation === "full" ? "" : `; a ${invocation} run can say do-not-ship from settled evidence and never says yes`),
+          (invocation === "full"
+            ? ""
+            : invocation === "quick"
+              ? "; a quick run settles nothing and always computes cannot-certify"
+              : "; a dimension run can say do-not-ship from settled evidence and never says yes"),
       );
   }
 
@@ -305,6 +313,7 @@ export function check(report, raw = JSON.stringify(report)) {
       fail("acceptance-valid", `${f.id} is accepted on ${f.acceptance.date}, after meta.date ${metaDate}`);
   }
 
+  const runtimePass = scope.runtimePass === true;
   for (const f of report.findings) {
     // high-confidence means exactly one named unverified assumption.
     if (f.confidence === "high-confidence" && !f.assumption)
@@ -313,14 +322,70 @@ export function check(report, raw = JSON.stringify(report)) {
     const prefix = PREFIX_FOR_DIMENSION[f.dimension];
     if (prefix && !f.id.startsWith(`${prefix}-`))
       fail("id-prefix", `${f.id} has dimension "${f.dimension}" but not its prefix "${prefix}-"`);
+
+    // Severity binds kind. Critical and High are always risks, Low and
+    // Informational always improvements; Medium is the one band where kind is
+    // a judgment (is a harm path reachable in the release this verdict authorizes?).
+    if (RISK_ONLY.has(f.severity) && f.kind !== "risk")
+      fail("severity-kind", `${f.id} is ${f.severity} but filed as ${f.kind}; a ${f.severity} finding is always a risk`);
+    if (IMPROVEMENT_ONLY.has(f.severity) && f.kind !== "improvement")
+      fail("severity-kind", `${f.id} is ${f.severity} but filed as ${f.kind}; a ${f.severity} finding is always an improvement`);
+
+    const status = f.verification.status;
+    const mediumImprovement = f.severity === "medium" && f.kind === "improvement";
+
+    // The verification floor: no skeptic, no weight. Every risk, every
+    // Critical or High, and every Medium improvement (whose kind call is the
+    // thing a skeptic must settle) is verified. A quick run settles nothing,
+    // so the floor does not bind it.
+    if (invocation !== "quick" && status === "not-verified" && (f.kind === "risk" || RISK_ONLY.has(f.severity) || mediumImprovement))
+      fail("verification-floor", `${f.id} is a ${f.severity} ${f.kind} that is not-verified; every risk, every Critical or High and every Medium improvement must go to a skeptic`);
+
+    // A Medium improvement says why it is not a risk, and the skeptic settled it.
+    // If the skeptic could not decide, the run records the finding as a risk.
+    if (mediumImprovement) {
+      if (!f.kindBasis?.trim()) fail("kind-basis", `${f.id} is a Medium improvement and carries no kindBasis`);
+      if (invocation !== "quick" && !SETTLED.has(status))
+        fail("kind-settled", `${f.id} is a Medium improvement that is ${status}; an unsettled Medium kind call is recorded as a risk`);
+    }
+
+    // The skeptic's reasoning is on the record whenever it moved or failed to settle the finding.
+    if (["downgraded", "upgraded", "inconclusive"].includes(status) && !f.verification.refutationNotes?.trim())
+      fail("verification-notes", `${f.id} is ${status} but carries no verification.refutationNotes`);
+
+    // A static run cannot claim to have watched the behavior.
+    if (!runtimePass && f.confidence === "runtime-reproduced")
+      fail("evidence-scope", `${f.id} is runtime-reproduced but scope.runtimePass is false`);
+    if (!runtimePass && f.reproduction !== undefined)
+      fail("evidence-scope", `${f.id} carries a reproduction but scope.runtimePass is false`);
+
+    // A traced or reproduced claim is anchored: a line, and evidence that names the file.
+    if (ANCHORED.has(f.confidence)) {
+      if (!Number.isInteger(f.location?.line))
+        fail("evidence-anchored", `${f.id} is ${f.confidence} but location carries no line`);
+      if (!f.evidence.includes(f.location.file))
+        fail("evidence-anchored", `${f.id} is ${f.confidence} but its evidence never names ${f.location.file}`);
+    }
   }
 
-  // Severity stats must match the actual findings.
-  const counts = { critical: 0, high: 0, medium: 0, low: 0, informational: 0 };
-  for (const f of report.findings) counts[f.severity]++;
-  for (const [sev, n] of Object.entries(counts))
-    if (report.stats.bySeverity[sev] !== n)
-      fail("stats-severity", `stats.bySeverity.${sev}=${report.stats.bySeverity[sev]} but findings[] contains ${n}`);
+  // The stats reconcile with findings[]. Refuted findings are not in findings[],
+  // so refuted is the one count this check cannot reconcile.
+  {
+    const sev = { critical: 0, high: 0, medium: 0, low: 0, informational: 0 };
+    const dim = Object.fromEntries(DIMENSIONS.map((d) => [d, 0]));
+    const ver = { confirmed: 0, downgraded: 0, upgraded: 0, inconclusive: 0 };
+    for (const f of report.findings) {
+      sev[f.severity]++;
+      dim[f.dimension]++;
+      if (f.verification.status in ver) ver[f.verification.status]++;
+    }
+    for (const [key, want, have] of [
+      ...Object.entries(sev).map(([k, n]) => [`bySeverity.${k}`, n, report.stats.bySeverity[k]]),
+      ...Object.entries(dim).map(([k, n]) => [`byDimension.${k}`, n, report.stats.byDimension[k] ?? 0]),
+      ...Object.entries(ver).map(([k, n]) => [`verification.${k}`, n, report.stats.verification[k]]),
+    ])
+      if (have !== want) fail("stats", `stats.${key}=${have} but findings[] contains ${want}`);
+  }
 
   // Suite-wide content rules: no em dashes, no personal machine paths.
   if (raw.includes("\u2014")) fail("content", "report text contains an em dash");

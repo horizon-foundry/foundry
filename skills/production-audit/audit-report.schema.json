@@ -344,8 +344,8 @@
       "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/findingId" },
-        "kind": { "enum": ["risk", "improvement"], "description": "risk: there is a path to harm in production (exposure, data or payment corruption, crash or unavailability, abuse, a hidden active failure). improvement: the code is safe today; this makes it more robust, observable, consistent, accessible, or faster, with no harm path. Only risks weigh on the verdict; improvements never do." },
-        "kindBasis": { "type": "string", "description": "Why the kind call is right for a Medium finding, the one band where kind is a judgment: the answer to whether a harm path is reachable in the release the verdict authorizes." },
+        "kind": { "enum": ["risk", "improvement"], "description": "risk: a harm path (exposure, data or payment corruption, crash or unavailability, abuse, a hidden active failure) is reachable in the release this verdict authorizes. improvement: the code is safe in that release; the change makes it more robust, observable, consistent, accessible, or faster, with no harm path. Critical and High are always risks, and Low and Informational are always improvements. Medium is the one band where kind is a judgment, made with one question: Is a harm path reachable in the release this verdict authorizes? Only risks weigh on the verdict; improvements never do." },
+        "kindBasis": { "type": "string", "description": "Why the kind call is right for a Medium finding, the one band where kind is a judgment: the answer to whether a harm path is reachable in the release this verdict authorizes. A Medium improvement must carry it." },
         "gate": { "$ref": "#/$defs/gateName", "description": "The gate this finding is evidence for, when it is. A finding with a gate tag belongs to the blocking set when that gate is required and not-met." },
         "severity": { "$ref": "#/$defs/severity" },
         "category": { "enum": ["security", "race-condition", "reliability", "accessibility", "performance", "visual-consistency", "infra", "operability", "testing", "data-safety", "release-process"] },

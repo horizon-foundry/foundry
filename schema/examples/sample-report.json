@@ -156,13 +156,12 @@
       },
       "issue": "Modal renders without a focus trap; Tab moves focus to content behind the overlay.",
       "impact": "Keyboard and screen-reader users can interact with obscured content while the modal is open.",
-      "evidence": "components/ui/modal.tsx:12 renders a fixed overlay div with no focus management; no inert or aria-modal usage anywhere in the file.",
+      "evidence": "components/ui/modal.tsx:12 renders a fixed overlay div with no focus management; no inert or aria-modal usage anywhere in the file. To confirm at runtime, open any modal, press Tab repeatedly, and look for a focus outline on the background controls.",
       "recommendedFix": "Add aria-modal, role=dialog, and a focus trap (or use the native dialog element); restore focus to the trigger on close.",
       "confidence": "needs-verification",
       "verification": {
         "status": "not-verified"
-      },
-      "reproduction": "Open any modal, press Tab repeatedly, observe focus outline on background controls."
+      }
     }
   ],
   "remediationPlan": [

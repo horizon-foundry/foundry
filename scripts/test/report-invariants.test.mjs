@@ -156,7 +156,7 @@ test("acceptance: a High risk accepts, a lapsed or Critical one does not", () =>
 });
 
 test("scoped runs: a dimension run can say no and never yes, and a quick run settles nothing", () => {
-  const dimensionRun = (settled) => {
+  const dimensionRun = (status) => {
     const doc = structuredClone(base);
     doc.meta.scope.invocation = "dimension";
     doc.meta.scope.dimensions = ["security"];
@@ -172,32 +172,42 @@ test("scoped runs: a dimension run can say no and never yes, and a quick run set
       { check: "Device checks", howToVerify: "Run the full audit.", gate: "mobile" },
       { check: "Funnel", howToVerify: "Run the full audit.", gate: "instrumentation" },
     ];
+    const verification =
+      status === "confirmed"
+        ? { status, method: "fresh-subagent" }
+        : status === "inconclusive"
+          ? { status, method: "fresh-subagent", refutationNotes: "The skeptic could not settle whether the route is reachable." }
+          : { status };
     doc.findings = [
       {
         id: "SEC-01", kind: "risk", severity: "critical", category: "security", dimension: "security",
         location: { file: "lib/a.ts", line: 3 }, issue: "Issue.", impact: "Impact.", evidence: "lib/a.ts:3 the line.",
-        recommendedFix: "Fix it.", confidence: "code-traced",
-        verification: settled ? { status: "confirmed", method: "fresh-subagent" } : { status: "not-verified" },
+        recommendedFix: "Fix it.", confidence: "code-traced", verification,
       },
     ];
     doc.stats.bySeverity.critical = 1;
     doc.stats.byDimension.security = 1;
-    if (settled) doc.stats.verification.confirmed = 1;
+    if (status in doc.stats.verification) doc.stats.verification[status] = 1;
     doc.verdict.blockingFindingIds = ["SEC-01"];
     return doc;
   };
-  const no = dimensionRun(true);
+  const no = dimensionRun("confirmed");
   no.verdict.level = "do-not-ship";
   assert.deepEqual(check(no), []);
-  const unsettled = dimensionRun(false);
+  const unsettled = dimensionRun("inconclusive");
   unsettled.verdict.level = "cannot-certify";
   assert.deepEqual(check(unsettled), []);
-  const yes = dimensionRun(false);
+  const yes = dimensionRun("inconclusive");
   yes.verdict.level = "safe-to-ship";
   assert.deepEqual(ruleSet(yes), ["scoped-level"]);
 
-  // A quick run runs no skeptic: its findings are not-verified, so it computes cannot-certify.
-  const quick = dimensionRun(false);
+  // The floor binds a dimension run: an unverified Critical risk fails it.
+  const unverified = dimensionRun("not-verified");
+  unverified.verdict.level = "cannot-certify";
+  assert.deepEqual(ruleSet(unverified), ["verification-floor"]);
+
+  // A quick run runs no skeptic, so the floor does not bind it, and it always computes cannot-certify.
+  const quick = dimensionRun("not-verified");
   quick.meta.scope.invocation = "quick";
   quick.meta.scope.dimensions = ["security", "reliability"];
   quick.meta.scope.excludedDimensions = quick.meta.scope.excludedDimensions.filter((e) => e.dimension !== "reliability");
@@ -205,6 +215,73 @@ test("scoped runs: a dimension run can say no and never yes, and a quick run set
   assert.equal(expectedLevel(quick), "cannot-certify");
   quick.verdict.level = "cannot-certify";
   assert.deepEqual(check(quick), []);
+  // Even a settled Critical on a quick run reads cannot-certify: a quick run can never say do-not-ship.
+  quick.findings[0].verification = { status: "confirmed", method: "fresh-subagent" };
+  quick.stats.verification.confirmed = 1;
+  assert.equal(expectedLevel(quick), "cannot-certify");
+});
+
+test("finding rules: each fails by itself, whatever the path to the finding", () => {
+  const withFinding = (over, stats = {}) => {
+    const doc = structuredClone(base);
+    doc.findings = [
+      {
+        id: "REL-01", kind: "improvement", severity: "low", category: "reliability", dimension: "reliability",
+        location: { file: "lib/a.ts", line: 3 }, issue: "Issue.", impact: "Impact.", evidence: "lib/a.ts:3 the line.",
+        recommendedFix: "Fix it.", confidence: "code-traced", verification: { status: "not-verified" }, ...over,
+      },
+    ];
+    const f = doc.findings[0];
+    doc.stats.bySeverity[f.severity] = 1;
+    doc.stats.byDimension[f.dimension] = 1;
+    if (f.verification.status in doc.stats.verification) doc.stats.verification[f.verification.status] = 1;
+    for (const [k, v] of Object.entries(stats)) doc.stats.bySeverity[k] = v;
+    doc.verdict.blockingFindingIds = f.kind === "risk" && f.severity !== "low" ? [f.id] : [];
+    return doc;
+  };
+  const rules = (doc, level) => {
+    doc.verdict.level = level;
+    assert.deepEqual(schemaErrors(doc), []);
+    return ruleSet(doc);
+  };
+  // severity-kind: a Low filed as a risk is mis-kinded, and a Medium filed either way is not
+  assert.deepEqual(rules(withFinding({ kind: "risk" }), "safe-to-ship"), ["severity-kind", "verification-floor"]);
+  const mediumRisk = withFinding({ kind: "risk", severity: "medium", verification: { status: "confirmed", method: "fresh-subagent" } });
+  assert.deepEqual(rules(mediumRisk, "ship-with-known-risks"), []);
+  // kind-basis and kind-settled: a Medium improvement says why, and is settled
+  const mediumImprovement = (over) => withFinding({ severity: "medium", verification: { status: "confirmed", method: "fresh-subagent" }, ...over });
+  assert.deepEqual(rules(mediumImprovement({}), "safe-to-ship"), ["kind-basis"]);
+  assert.deepEqual(rules(mediumImprovement({ kindBasis: "No harm path in this release." }), "safe-to-ship"), []);
+  assert.deepEqual(rules(mediumImprovement({ kindBasis: "x", verification: { status: "not-verified" } }), "safe-to-ship"), ["verification-floor", "kind-settled"].sort());
+  // verification-notes: an upgraded finding states why
+  assert.deepEqual(rules(withFinding({ verification: { status: "upgraded", method: "fresh-subagent" } }), "safe-to-ship"), ["verification-notes"]);
+  // evidence-anchored: a line, and evidence that names the file, for every anchored class
+  for (const confidence of ["code-traced", "high-confidence"])
+    for (const [over, label] of [
+      [{ location: { file: "lib/a.ts" } }, "no line"],
+      [{ evidence: "the route has no check" }, "evidence names no file"],
+    ]) {
+      const doc = withFinding({ confidence, assumption: "One assumption.", ...over });
+      assert.deepEqual(rules(doc, "safe-to-ship"), ["evidence-anchored"], `${confidence}: ${label}`);
+    }
+  // needs-verification and configuration-confirmed are not anchored
+  assert.deepEqual(rules(withFinding({ confidence: "needs-verification", location: { file: "lib/a.ts" }, evidence: "Needs a browser." }), "safe-to-ship"), []);
+  // evidence-scope: a reproduction alone, or the class alone, fails a static run and passes a runtime pass
+  assert.deepEqual(rules(withFinding({ reproduction: "Steps." }), "safe-to-ship"), ["evidence-scope"]);
+  assert.deepEqual(rules(withFinding({ confidence: "runtime-reproduced" }), "safe-to-ship"), ["evidence-scope"]);
+  const runtime = withFinding({ confidence: "runtime-reproduced", reproduction: "Steps." });
+  runtime.meta.scope.runtimePass = true;
+  runtime.meta.scope.runtime = { target: "https://staging.example.com", targetKind: "non-production", basisKind: "operator-named", basis: "The operator named it.", paymentKeyMode: "none", engines: ["chromium"], testAccounts: false };
+  runtime.verdict.assessedScope = "static-plus-runtime";
+  assert.deepEqual(rules(runtime, "safe-to-ship"), []);
+  // stats: every count reconciles except refuted
+  const miscounted = withFinding({});
+  miscounted.stats.byDimension.reliability = 2;
+  miscounted.stats.verification.confirmed = 1;
+  assert.deepEqual(rules(miscounted, "safe-to-ship"), ["stats"]);
+  const refuted = withFinding({});
+  refuted.stats.verification.refuted = 7;
+  assert.deepEqual(rules(refuted, "safe-to-ship"), [], "refuted findings are not in findings[]");
 });
 
 test("the script never reads the clock", () => {

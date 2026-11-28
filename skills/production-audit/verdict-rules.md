@@ -61,6 +61,21 @@ The checks confirm that a cited record exists and is dated, and that a strengths
 | `not-assessed` | No check ran. | A `notAssessed` entry tagged `gate: G` |
 | `not-applicable` | The gate has no surface here. | A one-line reason in `note` |
 
+## The finding rules
+
+The suite repo's `make validate` checks each rule below and names it when a report breaks it.
+
+| Rule | What it requires |
+|---|---|
+| `severity-kind` | Critical and High findings are `risk`. Low and Informational findings are `improvement`. Medium is the one band where kind is a judgment: "Is a harm path reachable in the release this verdict authorizes?" A Critical filed as an improvement weighs nothing, so only this rule catches it. |
+| `verification-floor` | On a full or dimension run, every risk, every Critical or High, and every Medium improvement is verified: none is `not-verified`. A quick run settles nothing, so the floor does not bind it. |
+| `kind-basis` | A Medium improvement carries `kindBasis`, the reason no harm path is reachable in the release. |
+| `kind-settled` | A Medium improvement is settled (`confirmed`, `upgraded` or `downgraded`). If the skeptic is `inconclusive` on a Medium kind call, record the finding as `kind: risk` with status `inconclusive`: it then weighs as a Medium risk and the blocking set lists it. |
+| `verification-notes` | A `downgraded`, `upgraded` or `inconclusive` finding carries `verification.refutationNotes`. |
+| `evidence-scope` | `runtime-reproduced` confidence and a `reproduction` appear only when `scope.runtimePass` is true. |
+| `evidence-anchored` | A `code-traced`, `runtime-reproduced` or `high-confidence` finding carries `location.line`, and its `evidence` names the `location.file`. |
+| `stats` | `stats.bySeverity`, `stats.byDimension` and the `confirmed`, `downgraded`, `upgraded` and `inconclusive` counts equal what `findings[]` contains. `confirmed` counts every severity. `refuted` is not reconciled, because a refuted finding is not in `findings[]`. |
+
 ## The release policy
 
 Absent a declared release policy, the run proposes one: each gate whose surface exists is required, and the report and the scorecard say 'policy: proposed, unconfirmed', so a result against it is provisional and never silently authoritative. Record it as `meta.releasePolicy.source: proposed`. A proposal only tightens: under it no gate is optional or waived.

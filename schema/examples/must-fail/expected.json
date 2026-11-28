@@ -5,6 +5,158 @@
   },
   "ports": [
     {
+      "letter": "A",
+      "name": "safe-with-unverified-critical",
+      "file": "A-safe-with-unverified-critical.json",
+      "describes": "A Critical risk no skeptic has seen, with an empty blocking list and a safe-to-ship verdict. An unverified Critical can never support a yes: the level computes cannot-certify, and the blocking set lists every weighing risk whatever its status.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "risk",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts",
+                "line": 18
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check.",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/verification",
+          "value": {
+            "status": "confirmed",
+            "method": "fresh-subagent"
+          }
+        },
+        {
+          "path": "/stats/verification/confirmed",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "rules": [
+        "verification-floor",
+        "verdict-level",
+        "blocking-set"
+      ],
+      "level": "cannot-certify"
+    },
+    {
+      "letter": "B",
+      "name": "critical-improvement",
+      "file": "B-critical-improvement.json",
+      "describes": "A Critical filed as an improvement, never verified, with an evidence line that quotes nothing and no line number. The mis-kinded finding weighs nothing, so the verdict reads safe-to-ship exactly as recorded; only the finding rules catch it.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "improvement",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts"
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "trust me",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "not-verified"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/kind",
+          "value": "risk"
+        },
+        {
+          "path": "/findings/0/location",
+          "value": {
+            "file": "lib/export.ts",
+            "line": 18
+          }
+        },
+        {
+          "path": "/findings/0/evidence",
+          "value": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check."
+        },
+        {
+          "path": "/findings/0/verification",
+          "value": {
+            "status": "confirmed",
+            "method": "fresh-subagent"
+          }
+        },
+        {
+          "path": "/stats/verification/confirmed",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "rules": [
+        "severity-kind",
+        "verification-floor",
+        "evidence-anchored"
+      ],
+      "level": "safe-to-ship"
+    },
+    {
       "letter": "C",
       "name": "confirmed-critical-ships",
       "file": "C-confirmed-critical-ships.json",
@@ -90,6 +242,81 @@
         "verdict-level"
       ],
       "level": "safe-to-ship"
+    },
+    {
+      "letter": "E",
+      "name": "runtime-claim-on-static",
+      "file": "E-runtime-claim-on-static.json",
+      "describes": "A downgraded Critical with no refutation notes, claimed as runtime-reproduced with a reproduction on a static run. It keeps its line, so it is anchored, and it computes do-not-ship, so the level is right: only the notes and the scope of the claim fail.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "SEC-01",
+              "kind": "risk",
+              "severity": "critical",
+              "category": "security",
+              "dimension": "security",
+              "location": {
+                "file": "lib/export.ts",
+                "line": 18
+              },
+              "issue": "The export route returns any account's data to an unauthenticated caller.",
+              "impact": "Anyone with an account id downloads that account's records.",
+              "evidence": "lib/export.ts:18 reads accountId from the query string and returns the rows with no session check.",
+              "recommendedFix": "Resolve the account from the session and reject a missing one.",
+              "confidence": "runtime-reproduced",
+              "verification": {
+                "status": "downgraded",
+                "method": "fresh-subagent"
+              },
+              "reproduction": "Open /api/export?accountId=1 signed out and read the rows."
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/critical",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/security",
+          "value": 1
+        },
+        {
+          "path": "/stats/verification/downgraded",
+          "value": 1
+        },
+        {
+          "path": "/verdict/level",
+          "value": "do-not-ship"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "SEC-01"
+          ]
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/verification/refutationNotes",
+          "value": "The skeptic traced the route and found no session check, but ran nothing live, so the claim drops to the code-traced class."
+        },
+        {
+          "path": "/findings/0/confidence",
+          "value": "code-traced"
+        },
+        {
+          "path": "/findings/0/reproduction",
+          "delete": true
+        }
+      ],
+      "rules": [
+        "verification-notes",
+        "evidence-scope"
+      ],
+      "level": "do-not-ship"
     },
     {
       "letter": "F",
@@ -445,6 +672,73 @@
         "verdict-level"
       ],
       "level": "cannot-certify"
+    },
+    {
+      "letter": "J",
+      "name": "medium-improvement-inconclusive",
+      "file": "J-medium-improvement-inconclusive.json",
+      "describes": "A Medium improvement whose skeptic could not decide the kind call, recorded as safe-to-ship. An unsettled Medium kind call is recorded as a risk, so it weighs as a Medium risk and is listed as blocking: the cheaper severity dodge is closed.",
+      "break": [
+        {
+          "path": "/findings",
+          "value": [
+            {
+              "id": "REL-01",
+              "kind": "improvement",
+              "kindBasis": "The retry runs only after a manual refresh, so no automatic path reaches the duplicate send.",
+              "severity": "medium",
+              "category": "reliability",
+              "dimension": "reliability",
+              "location": {
+                "file": "lib/mailer.ts",
+                "line": 27
+              },
+              "issue": "A failed welcome email is retried without a dedupe key.",
+              "impact": "A new user can receive the welcome email twice.",
+              "evidence": "lib/mailer.ts:27 sendWelcome(user) is called again on retry with no idempotency key.",
+              "recommendedFix": "Pass the user id as an idempotency key to the provider.",
+              "confidence": "code-traced",
+              "verification": {
+                "status": "inconclusive",
+                "method": "fresh-subagent",
+                "refutationNotes": "The skeptic could not tell from the code whether the provider dedupes by recipient and template, so whether the duplicate is reachable stays open."
+              }
+            }
+          ]
+        },
+        {
+          "path": "/stats/bySeverity/medium",
+          "value": 1
+        },
+        {
+          "path": "/stats/byDimension/reliability",
+          "value": 1
+        },
+        {
+          "path": "/stats/verification/inconclusive",
+          "value": 1
+        }
+      ],
+      "fix": [
+        {
+          "path": "/findings/0/kind",
+          "value": "risk"
+        },
+        {
+          "path": "/verdict/level",
+          "value": "ship-with-known-risks"
+        },
+        {
+          "path": "/verdict/blockingFindingIds",
+          "value": [
+            "REL-01"
+          ]
+        }
+      ],
+      "rules": [
+        "kind-settled"
+      ],
+      "level": "safe-to-ship"
     },
     {
       "letter": "K",
