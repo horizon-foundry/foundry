@@ -211,7 +211,10 @@ export function ReportView({
   return (
     // break-word is inherited: a report carries paths, URLs and identifiers,
     // and one of them at large text sizes pushed the page sideways.
-    <article className="rp">
+    // ph-no-capture: a report holds vulnerability findings behind the gate,
+    // and PostHog autocapture would read element text off this subtree
+    // (lib/analytics.ts). $pageview and the named events do not depend on it.
+    <article className="rp ph-no-capture">
       {/* The head, on Slate: what was audited on the left, and the verdict as
           the sheet on the right. The sheet's top line leads with the product
           version when the report carries one, so a public report is stamped

@@ -38,7 +38,7 @@ function Cmd({ children }: { children: React.ReactNode }) {
 const DETAIL: { k: string; d: React.ReactNode }[] = [
   {
     k: "Requirements",
-    d: "For npx: Node and Claude Code. For the from-source path: git, make, and Claude Code. No account; the skills' only network call is the disclosed daily version check.",
+    d: "For npx: Node and Claude Code. For the from-source path: git, make, and Claude Code. No account. The skills make one call to Foundry's own server, the daily version check. Some skills also read a rules file from raw.githubusercontent.com, and some steps run ordinary tools that reach other hosts, only when that step runs (the full list is under Upgrade and uninstall).",
   },
   {
     k: "What it installs",
@@ -58,9 +58,32 @@ const DETAIL: { k: string; d: React.ReactNode }[] = [
       <>
         npx: re-run the add command to update; a skill run tells you when a
         newer suite is out. From source: <Cmd>git pull &amp;&amp; make install</Cmd>{" "}
-        to update, <Cmd>make uninstall</Cmd> to remove the symlinks. Beyond the
-        skills directory, the one file the skills touch is the version-check
-        stamp at <Cmd>~/.claude/.foundry-version-checked</Cmd>.
+        to update, <Cmd>make uninstall</Cmd> to remove the symlinks.
+      </>
+    ),
+  },
+  {
+    k: "What the skills reach",
+    d: (
+      <>
+        The skills make one call to Foundry&apos;s own server: the daily
+        version check. Some skills also read a named rules file from this
+        repository on <Cmd>raw.githubusercontent.com</Cmd>. Some steps run
+        ordinary tools that reach other hosts, and only when that step runs.{" "}
+        <Cmd>production-audit</Cmd> runs your project&apos;s dependency audit
+        (<Cmd>npm audit</Cmd> sends your dependency names and versions to your
+        registry), checks that dependencies resolve on their registry, may
+        read repository settings through the GitHub API with your{" "}
+        <Cmd>gh</Cmd> login, validates its report with <Cmd>npx ajv-cli</Cmd>{" "}
+        (fetched from the npm registry and kept in npm&apos;s cache), and on a{" "}
+        <Cmd>--runtime</Cmd> run drives your app in a browser.{" "}
+        <Cmd>scaffold</Cmd> checks a template repository&apos;s CI with{" "}
+        <Cmd>gh run list</Cmd> and clones the template when you name one.
+        Outside your project, the skills write the version-check stamp at{" "}
+        <Cmd>~/.claude/.foundry-version-checked</Cmd>,{" "}
+        <Cmd>~/.claude/foundry.json</Cmd> when you run{" "}
+        <Cmd>production-audit init</Cmd>, and that npm cache. Run records go
+        to your project&apos;s <Cmd>tmp/</Cmd> folder.
       </>
     ),
   },
