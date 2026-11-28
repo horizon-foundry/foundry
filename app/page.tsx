@@ -217,7 +217,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 4. The skills, by stage. The rail is shared with /skills; this page
+        {/* 4. The skills, by stage. The rail is shared with /skills, with each skill's one line under its command; this page
             sets its heading over it and the closing thread on its columns. */}
         <section
           id="stages"
@@ -229,7 +229,7 @@ export default function Home() {
             <h2 id="skills-heading" className="d-h2">
               {spell(skillCount)} skills, from the idea to the release.
             </h2>
-            <StageRail />
+            <StageRail taglines />
           </div>
         </section>
 
