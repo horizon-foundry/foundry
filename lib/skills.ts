@@ -772,7 +772,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
     }
   },
   foundry: {
-    "tagline": "One pass over the release checks your project needs, then a hand-off to production-audit for the verdict.",
+    "tagline": "One pass over the release checks your project needs, ending in production-audit's verdict.",
     "headline": "Every release check, in one pass, before you ship.",
     "sub": "foundry works out which checks this release needs: a CLI is not a public web product. It runs the read-only ones, says what a full audit costs before it runs one, and ends in the audit's verdict. A fix runs only when you name it.",
     "highlights": [
