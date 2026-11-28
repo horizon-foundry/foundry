@@ -52,6 +52,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | privileged-flows-gated | Support and admin overrides sit behind a gate and write down who acted on whom. | production-audit/security | the product has privileged flows | code |
 | impersonation-bounded | Impersonation is time-limited, visibly marked, and attributes its writes to the operator. | production-audit/security | the product supports impersonation | code |
 | regulated-reads-logged | A read of regulated data records who looked at which record, and when. | production-audit/security | the product holds regulated data | code |
+| privilege-self-grant-blocked | No one can give themselves a role or privilege they do not already hold, through a membership insert, an invite accept, a role change or an ownership transfer. | production-audit/security | the product has roles, memberships or invites | code |
 | commitments-present-in-code | Each commitment in the release policy that no other pass owns is present in the code, or reported absent. | production-audit/security | the release policy declares a commitment | code |
 
 ## Abuse and spend
@@ -128,6 +129,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | migrations-ordered-and-reversible | Each migration runs in a safe order relative to the code that needs it, and has a way back. | production-audit/data-migration-safety | the product has a datastore | code |
 | migrations-avoid-long-locks | Migrating a large or busy table takes no lock that blocks traffic, and follows an expand then contract order. | production-audit/data-migration-safety | the product has a datastore | code |
 | constraints-enforce-invariants | The database rejects states the product forbids, such as a negative balance, through constraints and transactions. | production-audit/concurrency | the product has a datastore | code |
+| business-invariants-enforced | Each rule the data relies on is enforced where every write path passes through it, and a table lists the rule, where it is enforced and the writes that could break it. | production-audit/reliability | the product has a datastore | code |
 | mutations-idempotent | Repeating a request through a retry, a double click or a refresh has one effect, payments included. | production-audit/concurrency | always | code |
 | simultaneous-edits-handled | Two people or two tabs editing one record get a defined outcome, never a silent overwrite. | production-audit/concurrency | users edit shared records | code |
 | time-stored-as-instants | Timestamps are stored as UTC instants or with their zone, and converted only at the edge. | production-audit/data-migration-safety | the product stores time | code |
