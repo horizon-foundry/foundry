@@ -135,7 +135,7 @@ Two anti-doom rules:
 - **Do not pad findings with non-issues.** An observation of "we checked X and it is fine / intentional / by design" is a strength, not a finding. It goes in `strengths` (or is simply not reported), never as an informational finding. Findings are things to change.
 - **Keep the finding count honest via root-cause dedupe.** One root cause is one finding with an instance list, not N rows.
 
-Emit JSON to `<project>/tmp/audit-YYYY-MM-DD.json` conforming to the report contract, `audit-report.schema.json`, which is bundled **next to this SKILL.md** in the installed skill directory. If the bundled copy is somehow missing, fetch the canonical schema from the suite repo: `https://raw.githubusercontent.com/horizon-foundry/foundry/v0.2.1/schema/audit-report.schema.json`.
+Emit JSON to `<project>/tmp/audit-YYYY-MM-DD.json`. Before the first write, run `git -C <project> check-ignore -q tmp/audit-YYYY-MM-DD.json`. Exit 0 (ignored): write. Exit 1 (not ignored): say so in the closing output, write the file, do not commit it, and suggest adding `tmp/` to the project's `.gitignore`. Exit 128 (not a git repository): say so and write. The JSON conforms to the report contract, `audit-report.schema.json`, which is bundled **next to this SKILL.md** in the installed skill directory. If the bundled copy is somehow missing, fetch the canonical schema from the suite repo: `https://raw.githubusercontent.com/horizon-foundry/foundry/v0.2.1/schema/audit-report.schema.json`.
 
 Three schema fields worth stating here so the report does not fail validation late:
 
