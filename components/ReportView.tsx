@@ -201,6 +201,9 @@ export function ReportView({
   const improvementFindings = SEVERITY_ORDER.flatMap((sev) =>
     findings.filter((f) => f.kind === "improvement" && f.severity === sev),
   );
+  const gatesNeedingNotes = report.shipGates.filter(
+    (g) => g.status === "not-met" || g.status === "at-risk",
+  );
   const hasGates =
     report.shipGates.length > 0 ||
     (meta.scope.excludedDimensions?.length ?? 0) > 0;
@@ -274,28 +277,38 @@ export function ReportView({
           {hasGates && (
             <div>
               {report.shipGates.length > 0 && (
-                <p className="rp-gates">
-                  <span className="rp-k">Gates</span>
-                  {report.shipGates.map((g) => (
-                    <span key={g.gate}>
-                      {SHIP_GATE_LABEL[g.gate]}{" "}
-                      <b className={SHIP_GATE_STATUS_COLOR[g.status]}>
-                        {SHIP_GATE_STATUS_LABEL[g.status]}
-                      </b>
+                <details className="rp-gatefold">
+                  <summary className="rp-toggle">
+                    <span>
+                      Ship gates
+                      {gatesNeedingNotes.length > 0 &&
+                        ` · ${gatesNeedingNotes.length} need${
+                          gatesNeedingNotes.length === 1 ? "s" : ""
+                        } attention`}
                     </span>
-                  ))}
-                </p>
-              )}
-              {report.shipGates
-                .filter((g) => g.status === "not-met" || g.status === "at-risk")
-                .map((g) => (
-                  <p key={g.gate} className="rp-gate-note">
-                    <span className={`rp-k ${SHIP_GATE_STATUS_COLOR[g.status]}`}>
-                      {SHIP_GATE_LABEL[g.gate]}:
-                    </span>{" "}
-                    {g.note}
+                  </summary>
+                  <p className="rp-gates">
+                    {report.shipGates.map((g) => (
+                      <span key={g.gate}>
+                        {SHIP_GATE_LABEL[g.gate]}{" "}
+                        <b className={SHIP_GATE_STATUS_COLOR[g.status]}>
+                          {SHIP_GATE_STATUS_LABEL[g.status]}
+                        </b>
+                      </span>
+                    ))}
                   </p>
-                ))}
+                  {gatesNeedingNotes.map((g) => (
+                    <p key={g.gate} className="rp-gate-note">
+                      <span
+                        className={`rp-k ${SHIP_GATE_STATUS_COLOR[g.status]}`}
+                      >
+                        {SHIP_GATE_LABEL[g.gate]}:
+                      </span>{" "}
+                      {g.note}
+                    </p>
+                  ))}
+                </details>
+              )}
               {meta.scope.excludedDimensions &&
                 meta.scope.excludedDimensions.length > 0 && (
                   <p className="rp-k rp-left-out">
