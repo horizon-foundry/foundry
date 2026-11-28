@@ -1,6 +1,6 @@
 import { Mark } from "./Mark";
 
-// The product lockup: the untouched HF mark, then FOUNDRY SKILLS in Zalando
+// The product lockup: the untouched HF mark, then FOUNDRY in Zalando
 // Sans Black capitals. It follows the parent's one-line lockup: the cap height
 // is 0.4 of the mark's height, the gap is 0.4 of it, the tracking is 0.05em.
 // The parent's own lockup is outlined paths; this one is live text because
@@ -19,7 +19,7 @@ export function ProductLockup({
   return (
     <span
       role="img"
-      aria-label="Foundry Skills, by Horizon Foundry"
+      aria-label="Foundry, by Horizon Foundry"
       className="inline-flex shrink-0 items-center"
       style={{ gap: markHeight * 0.4 }}
     >
@@ -33,7 +33,7 @@ export function ProductLockup({
         className="lockup-word"
         style={{ fontSize: (markHeight * 0.4) / CAP }}
       >
-        Foundry Skills
+        Foundry
       </span>
     </span>
   );

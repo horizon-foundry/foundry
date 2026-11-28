@@ -317,7 +317,7 @@ check(
     "g",
   );
   const ANY_MARK_BOX = new RegExp(`<svg viewBox="${esc(G.viewBox)}"`, "g");
-  const LOCKUP_WORDS = /<span[^>]*class="lockup-word"[^>]*>Foundry Skills<\/span>/g;
+  const LOCKUP_WORDS = /<span[^>]*class="lockup-word"[^>]*>Foundry<\/span>/g;
   // The chrome: the header sets the lockup at two sizes (one is drawn, by
   // width) and the footer sets it once.
   const DEFAULT = { marks: 3, lockups: 3 };
@@ -346,7 +346,7 @@ check(
     );
     check(
       lockups === want.lockups,
-      `${rel} sets the lockup's words ${lockups} times, expected ${want.lockups}. The lockup is the mark, then FOUNDRY SKILLS in Zalando Sans Black capitals (components/brand/ProductLockup.tsx).`,
+      `${rel} sets the lockup's words ${lockups} times, expected ${want.lockups}. The lockup is the mark, then FOUNDRY in Zalando Sans Black capitals (components/brand/ProductLockup.tsx).`,
     );
   }
 }

@@ -1,5 +1,5 @@
 ---
-name: Foundry Skills
+name: Foundry
 description: The dark instrument. A dark tool in the Horizon Foundry language that hands over a White printed verdict
 colors:
   # The company's four, inherited (Horizon Foundry BRAND.md, Inheritance).
@@ -95,9 +95,9 @@ spacing:
   target: "44px"
 ---
 
-# Foundry Skills design system
+# Foundry design system
 
-This is the design system of the Foundry Skills site, and the `impeccable` source of truth for it. It describes the site as the code builds it (`app/globals.css`, `app/styles/`, `components/`). Where this file and the code disagree, the code is right and this file is repaired.
+This is the design system of the Foundry site, and the `impeccable` source of truth for it. It describes the site as the code builds it (`app/globals.css`, `app/styles/`, `components/`). Where this file and the code disagree, the code is right and this file is repaired.
 
 **What this file owns, and what it borrows** (decision of record, the company's BRAND.md, Inheritance, 2026-09-21). The identity is Horizon Foundry's: the HF mark and the form of its lockup, the four colors (Ink `#14191F`, Bone `#E8ECF0`, Slate `#334455`, Amber `#D99A2E`), Zalando Sans as the display and wordmark face, the bar, and the rule that amber only ever fills a bar. They are inherited as they are and never redefined here. The company's own files are the authority on them, and `reference/brand-kit.json` pins every path and file this repo copied. White, Fog and Mist are the company site's support values, used here the same way. What this product owns is its extension: the verdict sheet, the mono voice, the command well, and the severity and verdict hues. [BRAND.md](BRAND.md) lists both halves for a reader; this file says how each is built.
 
@@ -217,7 +217,7 @@ Square corners everywhere. Every radius token resolves to zero. The one rounded 
 
 The mark is the HF monogram (`components/brand/Mark.tsx`): viewBox `0 0 128 100`, the amber bar's path drawn first, then the body's. The body is Bone on a dark ground and Ink on a light one. The amber bar is a literal and is never recolored. The mark is never cropped and never redrawn. The paths in `components/brand/paths.ts` are copies of the company's, held by `reference/brand-kit.json`.
 
-The product lockup (`components/brand/ProductLockup.tsx`) is the untouched mark, then FOUNDRY SKILLS in Zalando Sans Black capitals. It follows the company's one-line lockup: the capitals are 0.4 of the mark's height, the gap is 0.4 of it, the tracking is `0.05em`. It is live text, because its words are this product's. The header sets it with a 34px mark from 1024 wide and a 26px mark below; the footer uses 26px.
+The product lockup (`components/brand/ProductLockup.tsx`) is the untouched mark, then FOUNDRY in Zalando Sans Black capitals. It follows the company's one-line lockup: the capitals are 0.4 of the mark's height, the gap is 0.4 of it, the tracking is `0.05em`. It is live text, because its words are this product's. The header sets it with a 34px mark from 1024 wide and a 26px mark below; the footer uses 26px.
 
 The browser tab and home screen icons are the company's own files (an Ink tile, the Bone mark, the amber bar), byte copies under `public/`: `favicon.svg`, `favicon-16.png`, `-32`, `-48`, `apple-touch-icon-180.png`, `icon-192.png`, `icon-512.png`. The 16 is pixel-fitted, so nothing is scaled or generated. There is no `favicon.ico` file, no maskable tile and no `mask-icon`: the company supplies none, and a one-color tint cannot keep the amber bar. A request for `/favicon.ico` is answered with the 48px PNG by a rewrite in `next.config.ts`. The product shares the company's icon, so the two sites show the same tab icon.
 

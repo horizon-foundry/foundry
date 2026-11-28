@@ -24,7 +24,7 @@ export const zalando = localFont({
 });
 
 // IBM Plex Mono is this product's own voice: commands, file paths, finding
-// IDs and report metadata. It is what a Foundry Skills page has that the
+// IDs and report metadata. It is what a Foundry page has that the
 // company site does not. next/font self-hosts it at build time, so the CSP
 // stays `font-src 'self'`.
 export const plexMono = IBM_Plex_Mono({

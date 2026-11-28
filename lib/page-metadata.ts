@@ -23,7 +23,7 @@ export const DEFAULT_DESCRIPTION =
 // cache og:image by URL for weeks and ignore cache headers, so a re-rendered
 // card at an unchanged URL reaches nobody who has already shared a link.
 // `make og-card` prints the new token; paste it here.
-const SHARE_CARD = "/og.png?v=9316f375";
+const SHARE_CARD = "/og.png?v=f5df4892";
 const SHARE_CARD_ALT =
   "Foundry: forge shippable software from AI-built code. Claude Code skills, audit, verdict.";
 

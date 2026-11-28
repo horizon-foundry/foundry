@@ -22,7 +22,7 @@
 //   1. The copied files, byte for byte: the icon set and the font.
 //   2. public/ as a set: the pinned icons plus this site's own three files.
 //   3. The HF mark and the unit bar in components/brand/, by exact equality.
-//   4. The product lockup: the untouched mark, then FOUNDRY SKILLS in the
+//   4. The product lockup: the untouched mark, then FOUNDRY in the
 //      display face at the parent's ratios.
 //   5. The faces: Zalando Sans from the pinned file, IBM Plex Mono, and
 //      nothing of the retired display face.
@@ -65,7 +65,7 @@ const OURS = ["og.png", "robots.txt", "site.webmanifest"];
 // The product's name in its lockup, and the home page's h1, which the share
 // card repeats. Both are checked against the page's own source below, so the
 // card cannot drift from the page.
-const LOCKUP_WORDS = "Foundry Skills";
+const LOCKUP_WORDS = "Foundry";
 const AMBER = "#D99A2E";
 
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -393,7 +393,10 @@ const pinnedPublic = pin.files
     "scripts/og/card.html does not carry the pinned unit bar in front of the command.",
   );
   const text = textOf(card.slice(card.indexOf("<body")));
-  check(text.includes(LOCKUP_WORDS), `scripts/og/card.html: the lockup's words are "${LOCKUP_WORDS}".`);
+  check(
+    new RegExp(`<div class="lockup">[\\s\\S]*?<span>${LOCKUP_WORDS}</span>`).test(card),
+    `scripts/og/card.html: the lockup's words are exactly "${LOCKUP_WORDS}".`,
+  );
 
   // The h1 and the command are the home page's, word for word.
   const home = read("app/page.tsx");
@@ -534,8 +537,8 @@ const pinnedPublic = pin.files
     "public/site.webmanifest: scope should be /. Without it, scope follows whichever page the visitor installed from, and under display: standalone every other route then opens in the in-app browser bar.",
   );
   check(
-    ours.name === "Foundry Skills" && ours.short_name === "Foundry",
-    'public/site.webmanifest: the long name says what the product is ("Foundry Skills"), because an install prompt carries no site around it; the short name under the icon is "Foundry".',
+    ours.name === "Foundry" && ours.short_name === "Foundry",
+    'public/site.webmanifest: the name and the short name are both "Foundry", the product name, in the install prompt and under the icon.',
   );
   for (const k of MANIFEST_TRACKED) {
     check(
