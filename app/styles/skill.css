@@ -1,5 +1,5 @@
 /* Skill pages (app/skills/[slug]/page.tsx and the components it lays out:
-   SkillTabs, SkillFigure, Specimen, OwnedBand, AuditMethod). Imported by
+   SkillTabs, SkillFigure, Specimen, AuditMethod). Imported by
    globals.css. The grounds, the type ramp, the content cap (.wrap), the
    button, the text link, the command field and the figure primitives (.c,
    .cells, .frame, the reveal and the collapsible panel contract) live in
@@ -669,94 +669,6 @@
   flex: 0 1 38rem;
 }
 
-/* ---------- the share of the readiness map ---------- */
-.sk-own-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 52px;
-  align-items: start;
-}
-.sk-own-grid > * {
-  min-width: 0;
-}
-.sk-own-n {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.sk-own-n b {
-  font-weight: 500;
-  font-size: var(--text-title);
-  line-height: 0.9;
-  color: var(--fg);
-}
-.sk-own-n span[aria-hidden] {
-  font-size: var(--text-h3);
-  line-height: 1;
-  color: var(--fg-2);
-}
-.sk-own-cap {
-  max-width: 24rem;
-  margin: 16px 0 20px;
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  color: var(--fg-2);
-}
-.sk-own-rows {
-  border-top: 2px solid var(--rule);
-  border-bottom: 2px solid var(--rule);
-}
-.sk-own-rows li {
-  border-bottom: 1px solid var(--ledger);
-}
-.sk-own-rows li:last-child {
-  border-bottom: 0;
-}
-.sk-own-rows a {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  min-height: 52px;
-  padding: 14px 0;
-  text-decoration: none;
-}
-.sk-or-id {
-  font: 500 1rem/1.3 var(--font-mono);
-  color: var(--fg);
-  text-underline-offset: 5px;
-  text-decoration-thickness: 2px;
-}
-.sk-own-rows a:hover .sk-or-id {
-  text-decoration-line: underline;
-}
-.sk-or-when {
-  font: 400 var(--text-meta) / 1.3 var(--font-mono);
-  color: var(--fg-2);
-  text-align: right;
-}
-/* production-audit's rows are too many to list: the map, its cells lit. One
-   cluster per area, settled in by area. */
-.sk-map {
-  --cs: 15px;
-  display: grid;
-  grid-template-columns: repeat(6, auto);
-  justify-content: start;
-  gap: 22px;
-}
-/* A concern that is not this skill's: an outline that still shows on Ink. */
-.sk-map .c-off {
-  border-color: var(--fg-3);
-}
-.sk-map .cells {
-  display: grid;
-  grid-template-columns: repeat(4, var(--cs));
-  gap: 3px;
-  align-content: start;
-}
-
 /* ---------- How it works (production-audit) ---------- */
 .sk-me-phases {
   margin-top: 40px;
@@ -1009,8 +921,7 @@
     margin-top: 0;
   }
   .sk-hl-grid,
-  .sk-mo-grid,
-  .sk-own-grid {
+  .sk-mo-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
@@ -1210,18 +1121,6 @@
     margin-top: 8px;
   }
 
-  .sk-own-rows a {
-    flex-direction: column;
-    gap: 4px;
-  }
-  .sk-or-when {
-    text-align: left;
-  }
-  .sk-map {
-    --cs: 13px;
-    grid-template-columns: repeat(4, auto);
-    gap: 16px 20px;
-  }
   .sk-me-phases li {
     grid-template-columns: minmax(0, 1fr);
     padding: 20px 0 22px;
@@ -1235,12 +1134,5 @@
   .sk-runs span {
     flex-basis: 100%;
     margin-left: 40px;
-  }
-}
-/* The narrowest phones: four clusters of the map still fit the column. */
-@media (width < 23rem) {
-  .sk-map {
-    --cs: 11px;
-    gap: 14px 16px;
   }
 }

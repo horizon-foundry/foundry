@@ -40,24 +40,6 @@ export const plainPart = (p: string) => PART_LABEL[p] ?? p.replace(/-/g, " ");
 // The parser is plain JS, so its rows are typed here by their known shape.
 const mapAreas = () => loadReadinessMap().areas as unknown as ReadinessArea[];
 
-// One area's cell grid: the owner group of each row, in the map's row order.
-// A page draws one cell per entry, so a grid can never disagree with the map.
-export type AreaCells = { name: string; slug: string; groups: OwnerGroup[] };
-
-export function areaCells(): AreaCells[] {
-  return mapAreas().map((a) => ({
-    name: a.name,
-    slug: a.slug,
-    groups: a.rows.map((r) => ownerGroup(r.owner)),
-  }));
-}
-
-// Every row a skill owns, in map order. "production-audit" returns all of its
-// parts. An outside role or an unknown name returns an empty list.
-export function rowsOwnedBy(skill: string): OwnedRow[] {
-  return readinessOwnership().bySkill.get(skill) ?? [];
-}
-
 export function readinessOwnership(): Ownership {
   const areas = mapAreas();
   const bySkill = new Map<string, OwnedRow[]>();

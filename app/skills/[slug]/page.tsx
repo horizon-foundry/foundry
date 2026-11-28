@@ -10,7 +10,6 @@ import {
   hasHeroFigure,
 } from "@/components/SkillFigure";
 import { SkillTabs } from "@/components/SkillTabs";
-import { OwnedBand } from "@/components/OwnedBand";
 import { AuditMethod } from "@/components/AuditMethod";
 import { CommandField } from "@/components/CommandField";
 import { UnitBar } from "@/components/brand/UnitBar";
@@ -20,7 +19,6 @@ import {
   notForParts,
   type Highlight,
 } from "@/lib/skill-figures";
-import { rowsOwnedBy } from "@/lib/readiness-owners";
 import { REPO_SLUG } from "@/lib/site";
 import { getSkill, listSkills, stageOf, type SkillCopy } from "@/lib/skills";
 
@@ -60,8 +58,8 @@ type Ground = "ink" | "slate";
 const groundAt = (i: number): Ground => (i % 2 ? "slate" : "ink");
 
 // The page is the sell: what the skill is for, one hero figure, highlights as
-// figures, the moments it is built for, and the share of the readiness map it
-// owns. The full SKILL.md, which is what the agent runs, is the second tab.
+// figures, and the moments it is built for. The full SKILL.md, which is what
+// the agent runs, is the second tab.
 export default async function SkillPage({
   params,
 }: {
@@ -104,17 +102,14 @@ export default async function SkillPage({
     (h): h is FiguredHighlight => h.figure !== undefined,
   );
   const plain = all.filter((h) => !h.figure);
-  const owns = rowsOwnedBy(slug).length > 0;
   const iPlain = figured.length;
   const iMoments = iPlain + (plain.length > 0 ? 1 : 0);
-  const iOwned = iMoments + (copy ? 1 : 0);
-  const iMethod = iOwned + (owns ? 1 : 0);
+  const iMethod = iMoments + (copy ? 1 : 0);
 
   const sell = (
     <>
       {copy && <Highlights figured={figured} plain={plain} />}
       {copy && <Moments copy={copy} ground={groundAt(iMoments)} />}
-      <OwnedBand slug={slug} ground={groundAt(iOwned)} />
       {slug === "production-audit" && (
         <AuditMethod ground={groundAt(iMethod)} />
       )}

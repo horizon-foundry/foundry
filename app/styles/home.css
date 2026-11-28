@@ -1,4 +1,4 @@
-/* Homepage surface (app/page.tsx, components/AreaGrid.tsx). The stage rail it
+/* Homepage surface (app/page.tsx). The stage rail it
    embeds lives in stages.css. Imported by globals.css. The grounds, the type
    ramp, the button, the text link, the command field, the sheet and the
    figure primitives (.c, .cells, .frame, the reveal hooks) live in
@@ -128,169 +128,20 @@
   padding: var(--section-y) 0;
 }
 
-/* ---- 5. readiness: the map as one figure ----
-   The heading and its line share the rail's two columns. Under them the map
-   is an Ink well across the whole content width, with the Bone edge a command
-   field has: a figure on this site is read in a dark well, on Ink and on
-   Slate alike. Inside the well the ground is Ink, so its own lines are Slate.
-   The well is a container: the cell and the name column are sized from its
-   width in whole pixels, so every area's cells sit on one line down to a
-   360 phone. */
+/* ---- 5. readiness: one sentence and the way into the map ----
+   The heading and the link share the rail's two columns: the sentence on the
+   left, the link at the foot of the right column. */
 .home-ready {
   padding: var(--section-y) 0;
 }
 .home-ready-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  grid-template-rows: 1fr auto auto;
-  grid-template-areas:
-    "head lede"
-    "head link"
-    "map  map";
   column-gap: 52px;
+  align-items: end;
 }
 .home-ready-grid > h2 {
-  grid-area: head;
-  align-self: end;
   max-width: 11em;
-}
-.home-ready-lede {
-  grid-area: lede;
-  align-self: end;
-}
-.home-ready-link {
-  grid-area: link;
-  margin-top: 8px;
-}
-.home-map {
-  grid-area: map;
-  container-type: inline-size;
-  min-width: 0;
-  margin-top: 56px;
-  border: 2px solid var(--color-bone);
-}
-/* The key. A label is text, the skill is a command, a count is mono. */
-.home-map-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 40px;
-  padding: 16px 24px;
-  border-bottom: 2px solid var(--rule);
-  font: 400 var(--text-small) / 1.3 var(--font-sans);
-  color: var(--fg-2);
-}
-.home-map-key li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.home-map-key .c {
-  --cs: 14px;
-}
-.home-map-key b {
-  font: 500 var(--text-small) / 1.3 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--fg);
-}
-/* The areas (components/AreaGrid.tsx). --cs is the cell, --cg the gap
-   between two cells and --an the name column; 15 cells is the longest row. */
-.home-agrid {
-  --cs: 10px;
-  --cg: 2px;
-  --an: 124px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 56px;
-  padding: 2px 14px;
-}
-.home-ag-row {
-  display: grid;
-  grid-template-columns: minmax(0, var(--an)) minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  min-height: 36px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--ledger);
-}
-.home-ag-row:last-child {
-  border-bottom: 0;
-}
-.home-ag-name {
-  font: 400 0.875rem/1.25 var(--font-sans);
-  color: var(--fg);
-}
-.home-ag-cells {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cg);
-}
-.home-map figcaption {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 14px 14px 16px;
-  border-top: 2px solid var(--rule);
-  font: 400 var(--text-small) / 1.5 var(--font-sans);
-  color: var(--fg-2);
-}
-.home-map figcaption .c {
-  --cs: 12px;
-  position: relative;
-  top: 1px;
-}
-@container (width < 340px) {
-  .home-agrid {
-    --cs: 9px;
-    --an: 108px;
-  }
-}
-@container (width >= 400px) {
-  .home-agrid {
-    --cs: 12px;
-    --cg: 3px;
-    --an: 130px;
-  }
-}
-@container (width >= 540px) {
-  .home-map-key,
-  .home-map figcaption {
-    padding-inline: 24px;
-  }
-  .home-agrid {
-    --cs: 14px;
-    --cg: 4px;
-    --an: 210px;
-    padding-inline: 24px;
-  }
-  .home-ag-row {
-    gap: 12px;
-    min-height: 40px;
-  }
-}
-/* Two columns: the map reads across, in the map's own order. */
-@container (width >= 960px) {
-  .home-agrid {
-    --cs: 12px;
-    --cg: 3px;
-    --an: 180px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-ag-row:nth-last-child(2) {
-    border-bottom: 0;
-  }
-}
-@container (width >= 1180px) {
-  .home-agrid {
-    --cs: 16px;
-    --cg: 4px;
-    --an: 224px;
-  }
-  .home-ag-row {
-    min-height: 44px;
-  }
-  .home-ag-name {
-    font-size: var(--text-small);
-  }
 }
 
 /* ---- 6. install (components/InstallBlock.tsx) ----
@@ -537,28 +388,10 @@
   .home-who-grid {
     gap: 36px;
   }
-  /* The heading, its line, the map, then the way into the whole map. */
+  /* The sentence, then the way into the map. */
   .home-ready-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      "head"
-      "lede"
-      "map"
-      "link";
-  }
-  .home-ready-grid > h2,
-  .home-ready-lede {
-    align-self: start;
-  }
-  .home-ready-lede {
-    margin-top: 24px;
-  }
-  .home-map {
-    margin-top: 36px;
-  }
-  .home-ready-link {
-    margin-top: 20px;
+    row-gap: 20px;
   }
   /* The ticks need the gutter; the sheet keeps clear of the copy above. */
   .home-hero-sheet {
@@ -600,10 +433,6 @@
   }
   .home-actions .btn {
     width: 100%;
-  }
-  .home-map-key {
-    flex-direction: column;
-    gap: 12px;
   }
   .install-more {
     margin-top: 32px;

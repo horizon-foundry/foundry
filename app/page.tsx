@@ -5,7 +5,6 @@ import { HeroInstall, InstallBlock } from "@/components/InstallBlock";
 import { Cells, type CellVariant } from "@/components/Cells";
 import { Frame } from "@/components/Frame";
 import { StageRail } from "@/components/StageRail";
-import { AreaGrid } from "@/components/AreaGrid";
 import { VerdictSheet } from "@/components/VerdictSheet";
 import { UnitBar } from "@/components/brand/UnitBar";
 import { auditFacts, selfAudit } from "@/lib/self-audit";
@@ -233,10 +232,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. What ready means: the whole map as one figure, an Ink well on
-            the Slate ground. Its head is the key (who owns a cell, and how
-            many), its body one cell per concern by area, and its caption the
-            one thing the key cannot say. */}
+        {/* 5. What ready means: one sentence with the count, read from the
+            map, and the way into the whole map. */}
         <section
           className="home-ready"
           data-ground="slate"
@@ -246,36 +243,6 @@ export default function Home() {
             <h2 id="ready-heading" className="d-h2">
               {owned.total} concerns decide whether it is ready.
             </h2>
-            <p className="t-lead home-ready-lede">
-              Each one names who can show it, including the ones no skill can.
-            </p>
-            <figure className="home-map" data-ground="ink">
-              <ul className="home-map-key" role="list" aria-label="Owner">
-                <li>
-                  <i className="c c-pa" aria-hidden="true" />
-                  <span className="cmd">production-audit</span>
-                  <b>{owned.auditRows}</b>
-                </li>
-                <li>
-                  <i className="c c-sk" aria-hidden="true" />
-                  {spell(skillCount - 1)} other skills
-                  <b>{owned.otherSkillRows}</b>
-                </li>
-                <li>
-                  <i className="c c-out" aria-hidden="true" />
-                  Your team signs off
-                  <b>{owned.outsideRows}</b>
-                </li>
-              </ul>
-              <AreaGrid />
-              <figcaption>
-                <i className="c c-out" aria-hidden="true" />
-                <span>
-                  No skill can prove these: billing, legal, support, staffing.
-                  The map names who signs off.
-                </span>
-              </figcaption>
-            </figure>
             <div className="home-ready-link">
               <Link href="/readiness" className="tl">
                 Open the readiness map
