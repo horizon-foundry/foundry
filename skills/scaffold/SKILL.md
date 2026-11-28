@@ -77,7 +77,7 @@ When no template repo exists, create each file with these sections. The one-line
 - **`SECURITY.md`** (web-product, service, and library profiles): how to report a vulnerability, with the disclosure contact from the interview.
 - **`ARCHITECTURE.md`** (web-product and service profiles): stack, topology, data model, decisions. Other profiles omit it and fold the data model into `PRODUCT.md` or `CLAUDE.md`, per the doc-set spec.
 - **`DESIGN.md`**: token table (color, type, spacing), component inventory, motion rules. Only if the project has a visual surface.
-- **`BRAND.md`**: purpose, positioning, personality, voice and tone, glossary, copy rules. Only if the project has an outward voice.
+- **`BRAND.md`**: the approval header (`Status: draft`, `Approved by:`, `Approved on:`), then purpose, positioning, personality, voice and tone, glossary, copy rules, anti-goals. Only if the project has an outward voice.
 - **`NOTES.md`**: dated decision entries: the decision, the reasoning, the rejected alternative(s).
 - **`PROMPTS.md`** (this suite's session-narrative convention, not a universal requirement; a team with its own history log can drop it): Summary paragraph; Phases (chronological narrative); Origin and direction.
 - **`FRICTION.md`** (same status: the suite's process-friction convention, optional where a team logs friction elsewhere): dated entries with three fields: What happened, Likely cause, Candidate improvement.

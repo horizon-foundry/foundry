@@ -32,7 +32,7 @@ Approved on:
 
 ## Voice and tone
 
-{How it speaks. Sentence rhythm, formality, how much it explains. Note where tone shifts by surface (a marketing hero vs an error message vs a settings label). Include hard rules, e.g. no em dashes; sentence case for buttons; the intelligence goes unnamed on user surfaces.}
+{How it speaks. Sentence rhythm, formality, how much it explains. Note where tone shifts by surface (a marketing hero vs an error message vs a settings label). Hard rules do not go here; they go in Copy rules below.}
 
 ## Glossary
 
@@ -41,6 +41,10 @@ Approved on:
 | Use | Never | Why, and where it was heard |
 | --- | --- | --- |
 | {term} | {forbidden synonyms} | {reason; source} |
+
+## Copy rules
+
+{The hard rules this project chose, one per line, each checkable on a single string. For example: no em dashes; sentence case for buttons; the intelligence goes unnamed on user surfaces. Only rules the builder wrote or approved. Once Status is approved, they are non-negotiable.}
 
 ## Anti-goals
 

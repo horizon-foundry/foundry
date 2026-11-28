@@ -44,7 +44,7 @@ description: Use when writing or reviewing any user-facing copy, marketing, land
 
 ## Overview
 
-Copy drifts when every surface invents its own tone. This skill keeps one voice by making `BRAND.md` the single source of truth for identity, voice, glossary, and copy rules, then applying it. Model-invoked (runs when copy changes) or user-invoked. `BRAND.md` is defined by the doc set spec, `reference/doc-set-spec.md` in the suite repo. An install ships only this skill's own directory, so read it at https://raw.githubusercontent.com/horizon-foundry/foundry/v0.2.1/reference/doc-set-spec.md unless you are working inside the repo. It owns voice the way `DESIGN.md` owns visuals.
+Copy drifts when every surface invents its own tone. This skill keeps one voice by making `BRAND.md` the single source of truth for identity, voice, glossary, copy rules, and anti-goals, then applying it. Model-invoked (runs when copy changes) or user-invoked. `BRAND.md` is defined by the doc set spec, `reference/doc-set-spec.md` in the suite repo. An install ships only this skill's own directory, so read it at https://raw.githubusercontent.com/horizon-foundry/foundry/v0.2.1/reference/doc-set-spec.md unless you are working inside the repo. It owns voice the way `DESIGN.md` owns visuals.
 
 ## When NOT to use
 
@@ -57,7 +57,7 @@ Copy drifts when every surface invents its own tone. This skill keeps one voice 
 
 You cannot enforce a voice no one has written down, so when there is no `BRAND.md` the first job is to help define one. This part is additive: you draft a positive voice, not a list of bans.
 
-Draft the `BRAND.md` from what the builder already has or has approved: the frame, the forever spec, copy they have written and liked, preferences they have stated. Fill its shape (purpose, positioning, personality, voice and tone, glossary, anti-goals) from those sources. Mark anything you inferred rather than heard as "assumed, unconfirmed." Leave blanks the builder has not filled visibly blank. Never run a discovery interview to pull any of it out of the builder.
+Draft the `BRAND.md` from what the builder already has or has approved: the frame, the forever spec, copy they have written and liked, preferences they have stated. Fill its shape (the approval header, then purpose, positioning, personality, voice and tone, glossary, copy rules, anti-goals) from those sources. Mark anything you inferred rather than heard as "assumed, unconfirmed." Leave blanks the builder has not filled visibly blank. Never run a discovery interview to pull any of it out of the builder.
 
 **The glossary is observed, not invented.** Its entries are the builder's own
 words for their own concepts, collected from where they already appear: the

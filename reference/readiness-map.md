@@ -105,7 +105,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | logs-free-of-secrets | Logs and error payloads carry no password, token or card number. | production-audit/security | always | code |
 | card-data-stays-with-provider | Raw card numbers never reach the database, the logs or analytics. | production-audit/security | the product takes cards | code |
 | privacy-policy-matches-egress | A published privacy policy does not contradict where the data goes. | production-audit/security | a privacy policy is published | code |
-| consent-before-analytics | No analytics event fires before consent where consent applies. | instrumentation | consent applies to the product's visitors | runtime |
+| consent-before-analytics | No analytics event fires before consent, or against a Global Privacy Control opt-out, where either applies. | instrumentation | consent applies to the product's visitors | runtime |
 
 ## Deletion and retention
 
@@ -223,7 +223,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | back-and-refresh-restore-view | The URL reflects meaningful view state, so back and refresh restore it and no history trap exists. | production-audit/ui | the product has a user-facing surface | runtime |
 | design-tokens-conformed | Colors, type and spacing come from the project's design source of truth. | production-audit/ui | the project has a design source of truth | code |
 | works-on-a-phone | The primary flows work on a phone: at small widths, with touch, on a real device. | mobile | the product has a mobile or small-screen surface | runtime |
-| copy-in-brand-voice | User-facing copy follows the project's approved voice and glossary. | brand-voice | the product has user-facing copy and BRAND.md is approved | code |
+| copy-in-brand-voice | User-facing copy follows the project's approved voice, glossary, and copy rules. | brand-voice | the product has user-facing copy and BRAND.md is approved | code |
 
 ## AI features
 
