@@ -8,8 +8,12 @@
    the command sits over its tagline; from the split the two share the rail's
    own columns. */
 .home-door {
+  --cmd-fs: 1.125rem;
   padding: 28px 0 36px;
   border-top: 2px solid var(--rule);
+}
+.home-door .home-cmd-tag {
+  max-inline-size: 60ch;
 }
 .home-door-link {
   padding: 0;
@@ -231,8 +235,11 @@
   .home-stage {
     padding: 28px 0 44px;
   }
-  .home-cmds {
+  .home-cmds,
+  .home-door {
     --cmd-fs: 1rem;
+  }
+  .home-cmds {
     --cmd-gap: 16px;
   }
 }
