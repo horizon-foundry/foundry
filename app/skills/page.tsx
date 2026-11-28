@@ -37,9 +37,10 @@ export default function SkillsIndex() {
             <div className="skills-head-grid">
               <p className="t-lead">
                 Each one keeps a single discipline that fast building tends to
-                skip. Type its name in Claude Code, or let Claude start it when the
-                work fits. The one step Claude never starts is defining your brand
-                voice.
+                skip. Type its name in Claude Code. Claude can also start most of
+                them when the work fits. The frame, feature-design and scaffold
+                skills run only when you type them, and defining your brand voice
+                stays your call.
               </p>
               <CommandField
                 command={`npx skills@latest add ${REPO_SLUG}`}
