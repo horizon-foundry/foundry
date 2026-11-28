@@ -409,8 +409,8 @@ check(
   // this site answers on two hosts (the canonical one and the fly.dev one,
   // which redirects its sign-in pages), which is exactly when a share card
   // pointing at the wrong one is plausible.
-  const siteUrl = readFileSync(join(ROOT, "app/layout.tsx"), "utf8").match(/const SITE_URL = "([^"]+)"/)?.[1];
-  check(siteUrl !== undefined, "app/layout.tsx no longer declares SITE_URL where this gate reads it.");
+  const siteUrl = readFileSync(join(ROOT, "lib/page-metadata.ts"), "utf8").match(/const SITE_URL = "([^"]+)"/)?.[1];
+  check(siteUrl !== undefined, "lib/page-metadata.ts no longer declares SITE_URL where this gate reads it.");
   for (const f of htmlPages.filter((p) => !p.endsWith("_global-error.html"))) {
     const html = readFileSync(f, "utf8");
     const rel = f.replace(`${ROOT}/`, "");
@@ -431,6 +431,63 @@ check(
         );
       }
     }
+  }
+  // Each prerendered page says its OWN words when it is shared. Before the
+  // shared builder (lib/page-metadata.ts) every page repeated the home page's
+  // og:title, og:description and og:url, so a shared link to a skill page
+  // showed the home page's words and pointed at the root. A page is its own
+  // address (canonical and og:url agree), and a page other than the home page
+  // does not borrow the home page's share title or description. The 404 and
+  // the global error page have no address of their own and are left out.
+  const attr = (html, re) => html.match(re)?.[1];
+  const OG = (k) => new RegExp(`<meta property="og:${k}" content="([^"]*)"`);
+  const home = readFileSync(join(APP_OUT, "index.html"), "utf8");
+  const homeShare = { title: attr(home, OG("title")), description: attr(home, OG("description")) };
+  for (const f of htmlPages.filter((p) => !/_(?:global-error|not-found)\.html$/.test(p))) {
+    const html = readFileSync(f, "utf8");
+    const rel = f.replace(`${ROOT}/`, "");
+    const route = `/${f.slice(APP_OUT.length + 1).replace(/\.html$/, "")}`.replace(/^\/index$/, "/");
+    const want = siteUrl === undefined ? undefined : `${siteUrl}${route === "/" ? "" : route}`;
+    const canonical = attr(html, /<link rel="canonical" href="([^"]*)"/);
+    check(canonical !== undefined, `${rel} has no canonical link.`);
+    check(
+      want === undefined || canonical === want,
+      `${rel}'s canonical is ${canonical}, expected ${want}.`,
+    );
+    check(
+      attr(html, OG("url")) === canonical,
+      `${rel}'s og:url is ${attr(html, OG("url"))} and its canonical is ${canonical}. A shared link must point at the page it was shared from.`,
+    );
+    check(
+      attr(html, /<meta name="description" content="([^"]*)"/) === attr(html, OG("description")),
+      `${rel}'s description and og:description differ.`,
+    );
+    if (route !== "/") {
+      check(
+        attr(html, OG("title")) !== homeShare.title,
+        `${rel} shares the home page's og:title. Give the route its own through pageMetadata() (lib/page-metadata.ts).`,
+      );
+      check(
+        attr(html, OG("description")) !== homeShare.description,
+        `${rel} shares the home page's og:description. Give the route its own through pageMetadata() (lib/page-metadata.ts).`,
+      );
+    }
+  }
+  // The sitemap lists the public routes and none of the gated or utility ones.
+  const sitemapPath = join(APP_OUT, "sitemap.xml.body");
+  check(existsSync(sitemapPath), "the build emitted no sitemap.xml (app/sitemap.ts).");
+  if (existsSync(sitemapPath)) {
+    const locs = [...readFileSync(sitemapPath, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    check(
+      siteUrl === undefined || locs.every((l) => l === siteUrl || l.startsWith(`${siteUrl}/`)),
+      `sitemap.xml lists an address that is not on ${siteUrl}.`,
+    );
+    const gated = locs.filter((l) => /\/(?:reports|unlock|auth|api)(?:\/|$)/.test(l));
+    check(gated.length === 0, `sitemap.xml lists gated or utility routes: ${gated.join(", ")}.`);
+    check(
+      locs.length === new Set(locs).size && locs.length > htmlPages.length / 2,
+      `sitemap.xml lists ${locs.length} address(es), which looks incomplete or repeats one.`,
+    );
   }
 }
 

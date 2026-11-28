@@ -12,6 +12,11 @@ import { SEVERITY_ORDER } from "@/lib/report-types";
 import { listSkills } from "@/lib/skills";
 import { readinessOwnership } from "@/lib/readiness-owners";
 import { RESUME_URL, REPO_URL } from "@/lib/site";
+import { pageMetadata } from "@/lib/page-metadata";
+
+// The title and description are the layout's defaults; the home page adds
+// only its canonical link and its own address for sharing.
+export const metadata = pageMetadata({ path: "/" });
 
 /*
   One story, in seven beats (plan: foundry-site-overhaul, Decision 2): the

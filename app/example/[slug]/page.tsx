@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicReport } from "@/lib/reports";
@@ -17,9 +18,15 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const report = getPublicReport(slug);
-  return {
-    title: report ? `${report.meta.project} audit: example report` : "Example",
-  };
+  if (!report) return pageMetadata({ title: "Example", path: `/example/${slug}` });
+  const isSelfAudit = report.meta.projectSlug === "foundry";
+  return pageMetadata({
+    title: `${report.meta.project} audit: example report`,
+    description: isSelfAudit
+      ? "The audit Foundry ran on its own repository: the verdict, the ship gates and every finding, each citing the code it is about."
+      : `An illustrative audit report for ${report.meta.project}, a fictional application: the verdict, the ship gates and the findings, as /production-audit writes them.`,
+    path: `/example/${slug}`,
+  });
 }
 
 export default async function ExampleReport({

@@ -1,21 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import { zalando, plexMono } from "@/lib/fonts";
 import { ConsoleSignature } from "@/components/ConsoleSignature";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+  defaultSocial,
+} from "@/lib/page-metadata";
 import "./globals.css";
-
-const SITE_URL = "https://foundry.thehorizonfoundry.com";
-const TITLE = "Foundry: skills that keep an AI-built codebase honest";
-const DESCRIPTION =
-  "Software delivery integrity, as Claude Code skills: declared product intent, a design checked against the code before it is built, execution context that survives every session, an instrumented outcome, docs that match reality, and a pre-launch audit that ends in a scope-honest verdict. By Horizon Foundry.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: TITLE,
-    template: "%s · Foundry",
+    default: DEFAULT_TITLE,
+    template: `%s · ${SITE_NAME}`,
   },
-  description: DESCRIPTION,
-  applicationName: "Foundry",
+  description: DEFAULT_DESCRIPTION,
+  // Open Graph and Twitter come from lib/page-metadata.ts, where every route
+  // gets its own block from one builder and the share card and its version
+  // token live in one place. This is the default for a route with none of its
+  // own (the 404, the gated report pages).
+  ...defaultSocial,
+  applicationName: SITE_NAME,
   authors: [{ name: "Horizon Foundry" }],
   // The whole icon set is declared here, explicitly, and the App Router's
   // app/icon.* file conventions are deliberately NOT used alongside it:
@@ -37,32 +44,6 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon-180.png", sizes: "180x180" }],
   },
   manifest: "/site.webmanifest",
-  openGraph: {
-    type: "website",
-    url: SITE_URL,
-    siteName: "Foundry",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [
-      {
-        // The ?v token is the first 8 of the render's sha256, recorded in
-        // scripts/og/rendered.json and checked by both brand gates. X and
-        // LinkedIn cache og:image by URL for weeks and ignore cache headers,
-        // so a re-rendered card at an unchanged URL reaches nobody who has
-        // already shared a link. `make og-card` prints the new token.
-        url: "/og.png?v=9316f375",
-        width: 1200,
-        height: 630,
-        alt: "Foundry: forge shippable software from AI-built code. Claude Code skills, audit, verdict.",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: ["/og.png?v=9316f375"],
-  },
   robots: {
     index: true,
     follow: true,
@@ -81,7 +62,7 @@ const JSON_LD = {
   name: "Foundry",
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Any",
-  description: DESCRIPTION,
+  description: DEFAULT_DESCRIPTION,
   url: SITE_URL,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   author: { "@type": "Organization", name: "Horizon Foundry" },

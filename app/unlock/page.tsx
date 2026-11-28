@@ -1,9 +1,14 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SubmitButton } from "@/components/SubmitButton";
 import { requestMagicLink } from "./actions";
 
-export const metadata = { title: "Reports access" };
+export const metadata = pageMetadata({
+  title: "Reports access",
+  description: "Sign in with an email link to read the audit reports you own.",
+  path: "/unlock",
+});
 
 const ERRORS: Record<string, string> = {
   invalid: "Enter a valid email address.",

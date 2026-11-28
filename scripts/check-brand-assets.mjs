@@ -491,29 +491,33 @@ const pinnedPublic = pin.files
     }
     // The card's URL carries the render's token, so a re-render is a new URL
     // for the scrapers that cache og:image by URL and ignore cache headers.
-    // EVERY reference: app/layout.tsx names the card for openGraph and for
-    // twitter, and a single containment check was satisfied by either alone.
+    // EVERY reference: lib/page-metadata.ts names the card for openGraph and
+    // for twitter, and a single containment check was satisfied by either
+    // alone.
     const token = `/og.png?v=${String(rendered.render).slice(0, 8)}`;
-    const layout = read("app/layout.tsx");
-    const refs = [...layout.matchAll(/"(\/og\.png[^"]*)"/g)].map((m) => m[1]);
+    const builder = read("lib/page-metadata.ts");
+    const refs = [...builder.matchAll(/"(\/og\.png[^"]*)"/g)].map((m) => m[1]);
     check(
-      refs.length >= 2,
-      `app/layout.tsx names the share card ${refs.length} time(s); it should name it for both openGraph and twitter.`,
+      refs.length >= 1,
+      "lib/page-metadata.ts no longer names the share card where this gate reads it (SHARE_CARD).",
     );
     const untokened = refs.filter((r) => r !== token);
     check(
       untokened.length === 0,
-      `app/layout.tsx points at ${untokened.join(", ")} and not ${token}. Without the current token, every link already shared keeps showing the previous card.`,
+      `lib/page-metadata.ts points at ${untokened.join(", ")} and not ${token}. Without the current token, every link already shared keeps showing the previous card.`,
     );
-    // Every OTHER route, too. The built-output sweep can only see prerendered
-    // pages, so a dynamic route that set its own openGraph.images would drop
-    // the token with both gates green. The override itself is what is caught.
+    // Every route gets its own Open Graph and Twitter block from the one
+    // builder, never by hand. The built-output sweep can only see prerendered
+    // pages, and Next replaces a nested metadata object whole, so a route that
+    // wrote its own `openGraph` without the card's `images` would drop the
+    // token with both gates green. The hand-written block itself is what is
+    // caught, in layout.tsx too: the layout spreads the builder's default.
     const overriding = repoFiles(ROOT)
-      .filter((f) => f.startsWith("app/") && f.endsWith(".tsx") && f !== "app/layout.tsx")
-      .filter((f) => /openGraph\s*:|twitter\s*:/.test(read(f)));
+      .filter((f) => f.startsWith("app/") && /\.tsx?$/.test(f))
+      .filter((f) => /\b(?:openGraph|twitter)\s*:/.test(read(f)));
     check(
       overriding.length === 0,
-      `${overriding.join(", ")} sets its own openGraph or twitter metadata. Those routes are not all prerendered, so no built-output check can see them: give the card URL the same token app/layout.tsx uses, then add the file here.`,
+      `${overriding.join(", ")} writes its own openGraph or twitter metadata. Call pageMetadata() from lib/page-metadata.ts instead: it gives the route its own title, description, canonical link and Open Graph block and always carries the share card with its version token.`,
     );
   }
 }

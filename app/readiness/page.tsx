@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Cells, type CellVariant } from "@/components/Cells";
@@ -11,14 +12,14 @@ import { ownerGroup } from "@/lib/readiness-types";
 import type { ReadinessArea } from "@/lib/readiness-types";
 import { listSkills } from "@/lib/skills";
 
-export const metadata = {
+// ?owner=, ?evidence= and ?area= only act in the browser, so every variant is
+// this one page, and the canonical link says so.
+export const metadata = pageMetadata({
   title: "Readiness map",
-  // ?owner=, ?evidence= and ?area= only act in the browser, so every variant
-  // is this one page.
-  alternates: { canonical: "/readiness" },
   description:
     "Every concern that decides whether a product is ready for real users, with the skill that owns it, when it applies, and the kind of evidence that settles it.",
-};
+  path: "/readiness",
+});
 
 // The page opens on Slate with the headline, then on Ink a side column (the
 // whole map as one block of cells, and the filters) sits beside the 24 areas

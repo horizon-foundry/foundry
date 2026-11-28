@@ -50,7 +50,7 @@ sync-bundled:
 og-card:
 	npx --yes playwright screenshot --viewport-size=1200,630 \
 		--wait-for-timeout=2500 "file://$(CURDIR)/scripts/og/card.html" public/og.png
-	@node -e 'const c=require("crypto"),f=require("fs");const h=p=>c.createHash("sha256").update(f.readFileSync(p)).digest("hex");const r={source:h("scripts/og/card.html"),render:h("public/og.png")};f.writeFileSync("scripts/og/rendered.json",JSON.stringify(r,null,2)+"\n");console.log("Recorded. Point og:image at /og.png?v="+r.render.slice(0,8)+" in app/layout.tsx.")'
+	@node -e 'const c=require("crypto"),f=require("fs");const h=p=>c.createHash("sha256").update(f.readFileSync(p)).digest("hex");const r={source:h("scripts/og/card.html"),render:h("public/og.png")};f.writeFileSync("scripts/og/rendered.json",JSON.stringify(r,null,2)+"\n");console.log("Recorded. Point og:image at /og.png?v="+r.render.slice(0,8)+" in lib/page-metadata.ts.")'
 
 # Check the pin against a real checkout of the Horizon Foundry company repo,
 # which holds the brand handoff this repo copies (docs/rebrand/assets). CI

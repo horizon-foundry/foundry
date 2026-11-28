@@ -6,3 +6,5 @@ Allow: /readiness
 Allow: /example
 Disallow: /reports
 Disallow: /unlock
+
+Sitemap: https://foundry.thehorizonfoundry.com/sitemap.xml

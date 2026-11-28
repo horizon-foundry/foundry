@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -19,12 +20,14 @@ import { STAGES } from "@/lib/skills";
 import { REPO_SLUG } from "@/lib/site";
 import "../styles/design-system.css";
 
-export const metadata = {
+// /behind, /behind/design-system and /behind/brand all redirect here
+// (next.config.ts), so this is the one address.
+export const metadata = pageMetadata({
   title: "Design system",
-  // /behind, /behind/design-system and /behind/brand all redirect here
-  // (next.config.ts), so this is the one address.
-  alternates: { canonical: "/design-system" },
-};
+  description:
+    "The design system of this site: the lockup, the palette, the type, the command well, the verdict sheet and the motion, each shown as the component the site ships.",
+  path: "/design-system",
+});
 
 /*
   The design system, shown in its own parts: the lockup, the palette, the bar,

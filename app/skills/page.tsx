@@ -2,13 +2,17 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { StageRail } from "@/components/StageRail";
 import { CommandField } from "@/components/CommandField";
-import { REPO_SLUG } from "@/lib/site";
+import { REPO_SLUG, spellCount } from "@/lib/site";
+import { listSkills } from "@/lib/skills";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = {
+// The count is the directory's, spelled out, so the description follows the
+// suite without a second edit.
+export const metadata = pageMetadata({
   title: "Skills",
-  description:
-    "Eleven Claude Code skills, grouped by when they help: before you build, while you build, and before you ship.",
-};
+  description: `${spellCount(listSkills().length)} Claude Code skills, grouped by when they help: before you build, while you build, and before you ship.`,
+  path: "/skills",
+});
 
 // The directory in the homepage's grammar: the h1, the lede and the install
 // command, then the same stage rail with each skill's tagline under its

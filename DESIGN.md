@@ -219,7 +219,7 @@ The mark is the HF monogram (`components/brand/Mark.tsx`): viewBox `0 0 128 100`
 
 The product lockup (`components/brand/ProductLockup.tsx`) is the untouched mark, then FOUNDRY SKILLS in Zalando Sans Black capitals. It follows the company's one-line lockup: the capitals are 0.4 of the mark's height, the gap is 0.4 of it, the tracking is `0.05em`. It is live text, because its words are this product's. The header sets it with a 34px mark from 1024 wide and a 26px mark below; the footer uses 26px.
 
-The browser tab and home screen icons are the company's own files (an Ink tile, the Bone mark, the amber bar), byte copies under `public/`: `favicon.svg`, `favicon-16.png`, `-32`, `-48`, `apple-touch-icon-180.png`, `icon-192.png`, `icon-512.png`. The 16 is pixel-fitted, so nothing is scaled or generated. There is no `favicon.ico`, no maskable tile and no `mask-icon`: the company supplies none, and a one-color tint cannot keep the amber bar. The product shares the company's icon, so the two sites show the same tab icon.
+The browser tab and home screen icons are the company's own files (an Ink tile, the Bone mark, the amber bar), byte copies under `public/`: `favicon.svg`, `favicon-16.png`, `-32`, `-48`, `apple-touch-icon-180.png`, `icon-192.png`, `icon-512.png`. The 16 is pixel-fitted, so nothing is scaled or generated. There is no `favicon.ico` file, no maskable tile and no `mask-icon`: the company supplies none, and a one-color tint cannot keep the amber bar. A request for `/favicon.ico` is answered with the 48px PNG by a rewrite in `next.config.ts`. The product shares the company's icon, so the two sites show the same tab icon.
 
 ### The bar
 

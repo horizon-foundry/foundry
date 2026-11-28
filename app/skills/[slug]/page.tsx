@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,10 +38,11 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const skill = getSkill(slug);
-  return {
+  return pageMetadata({
     title: skill ? skill.name : "Skill",
     description: skill?.copy?.sub ?? skill?.tagline,
-  };
+    path: `/skills/${slug}`,
+  });
 }
 
 type FiguredHighlight = Highlight & { figure: NonNullable<Highlight["figure"]> };

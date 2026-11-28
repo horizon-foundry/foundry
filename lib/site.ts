@@ -31,3 +31,12 @@ export const REPORTS_HREF = "/reports";
 
 // Craig's own site, linked from the homepage's "Who built this" beat.
 export const RESUME_URL = "https://resume-chatgpt.fly.dev/";
+
+// A count as the word a sentence wants. Counts come from a directory or a
+// map; this only spells them.
+const NUMBER_WORD = [
+  "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+  "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen",
+  "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty",
+];
+export const spellCount = (n: number): string => NUMBER_WORD[n] ?? String(n);

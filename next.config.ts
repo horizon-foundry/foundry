@@ -70,6 +70,14 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
+  // Crawlers and old browsers ask for /favicon.ico whatever the page declares,
+  // and it answered 404. The company's icon set has no .ico (the retired one
+  // carried the mountain mark), so the request is answered with the pinned
+  // 48px PNG: a byte copy of the handoff, nothing generated, and no icon tag
+  // added to any page. Browsers read an image by its bytes, not its extension.
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/favicon-48.png" }];
+  },
   async headers() {
     return [
       {

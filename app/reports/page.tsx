@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import {
   listReportsFor,
@@ -8,7 +9,12 @@ import {
 import { getSessionEmail, isAdmin } from "@/lib/supabase";
 import { VERDICT_LABEL, type VerdictLevel } from "@/lib/report-types";
 
-export const metadata = { title: "Reports" };
+export const metadata = pageMetadata({
+  title: "Reports",
+  description:
+    "Example audit reports from /production-audit, including Foundry's audit of itself. Sign in to read the reports you own.",
+  path: "/reports",
+});
 
 const VERDICT_TEXT: Record<VerdictLevel, string> = {
   "safe-to-ship": "text-verdict-safe",
