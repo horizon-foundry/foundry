@@ -175,7 +175,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | sending-domain-authenticated | The sending domain passes SPF, DKIM and DMARC. | production-audit/reliability | the product sends email | config |
 | bounces-suppressed | Bounce and complaint events feed a suppression list that is checked before every send. | production-audit/reliability | the product sends email | code |
 | unsubscribe-honored | Bulk and marketing email carries an unsubscribe link and honors the same suppression list. | production-audit/reliability | the product sends marketing email | code |
-| email-links-reach-canonical-origin | Every link in a transactional email is built from the canonical origin that sign-in and the redirect allowlist use. | production-audit/reliability | the product sends transactional email | code |
+| email-links-reach-canonical-origin | Every link in a transactional email is built from the canonical origin that sign-in and the redirect allowlist use, never from the request's Host header. | production-audit/security | the product sends transactional email | code |
 | jobs-never-overlap | A scheduled job cannot overlap its previous run or run on two instances at once. | production-audit/concurrency | the product runs scheduled jobs | code |
 | caches-invalidate | Each cache names what invalidates it and how long it can serve stale data after a write, including after a permission change. | production-audit/concurrency | the product caches responses or data | code |
 | inbound-webhooks-deduped | Inbound webhooks are deduped on the provider's event ID, have a bounded replay window, and cannot move state backward when events arrive out of order. | production-audit/concurrency | the product receives webhooks | code |
