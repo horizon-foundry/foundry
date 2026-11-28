@@ -44,6 +44,10 @@ interface PageMetadataInput {
   description?: string;
   // The route's own path: the canonical link and og:url.
   path: string;
+  // A route robots.txt disallows and the sitemap omits. It serves noindex and
+  // no canonical link: a canonical names the address as the one to index,
+  // which contradicts the noindex beside it.
+  noindex?: boolean;
 }
 
 // The Open Graph and Twitter blocks, whole, for one address.
@@ -71,11 +75,11 @@ function social(path: string, title: string, description: string): Pick<Metadata
 // page that is not the home page.
 export const defaultSocial = social("/", DEFAULT_TITLE, DEFAULT_DESCRIPTION);
 
-export function pageMetadata({ title, description, path }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, noindex }: PageMetadataInput): Metadata {
   return {
     ...(title ? { title } : {}),
     ...(description ? { description } : {}),
-    alternates: { canonical: path },
+    ...(noindex ? { robots: { index: false, follow: true } } : { alternates: { canonical: path } }),
     ...social(
       path,
       title ? `${title} · ${TITLE_SUFFIX}` : DEFAULT_TITLE,

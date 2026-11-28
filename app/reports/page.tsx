@@ -14,6 +14,7 @@ export const metadata = pageMetadata({
   description:
     "Example audit reports written by /production-audit, a Foundry Claude Code skill, including the audit of Foundry itself. Sign in to read the reports you own.",
   path: "/reports",
+  noindex: true,
 });
 
 const VERDICT_TEXT: Record<VerdictLevel, string> = {

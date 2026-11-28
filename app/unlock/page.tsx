@@ -8,6 +8,7 @@ export const metadata = pageMetadata({
   title: "Reports access",
   description: "Sign in to the Foundry Claude Code skills site with an email link to read the audit reports you own.",
   path: "/unlock",
+  noindex: true,
 });
 
 const ERRORS: Record<string, string> = {
