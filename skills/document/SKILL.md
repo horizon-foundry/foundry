@@ -71,11 +71,11 @@ Run against the documentation and the externally-meaningful contracts a change t
 6. **Forever spec**, `PRODUCT.md` describes only what exists, so an unshipped feature is never described as present; unshipped work lives in `TODOS.md` and plan files. Roadmaps, proposals, and plan files are exempt because they are forward-looking by declaration.
 7. **Registry (only where one is claimed)**, if the docs maintain a file or component registry, every listed entry exists and every file is listed. Do not impose a filesystem-mirror registry on a project whose docs never claimed one.
 
-## Self-maintenance: NOTES.md, PROMPTS.md, and FRICTION.md
+## Self-maintenance: NOTES.md, and PROMPTS.md and FRICTION.md where kept
 
-This is an ongoing cadence during work, not a step of the procedure. For what each of `NOTES.md`, `PROMPTS.md`, and `FRICTION.md` records and in what shape, read `self-maintenance.md` in this skill's directory.
+This is an ongoing cadence during work, not a step of the procedure. `NOTES.md` is the default working doc. `PROMPTS.md` and `FRICTION.md` apply only where the project keeps them (an opt-in the project chose; an absent one is not a finding). For what each records and in what shape, read `self-maintenance.md` in this skill's directory.
 
-The cadence: a decision worth preserving updates `NOTES.md` before moving on; a finished unit of work appends a `PROMPTS.md` phase entry; observed friction lands in `FRICTION.md` when observed, not at session end; and finalizing any unit of work verifies all three are current (the truth-checklist run is the natural moment).
+The cadence: a decision worth preserving updates `NOTES.md` before moving on; where the project keeps `PROMPTS.md`, a finished unit of work appends a phase entry; where it keeps `FRICTION.md`, observed friction lands there when observed, not at session end; and finalizing any unit of work verifies every one of these that exists is current (the truth-checklist run is the natural moment).
 
 ## Reconcile: what a re-run checks
 
