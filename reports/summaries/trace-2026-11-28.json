@@ -27,6 +27,10 @@
     "release-safety": 7,
     "performance-capacity": 8
   },
+  "byKind": {
+    "risk": 26,
+    "improvement": 105
+  },
   "verification": {
     "confirmed": 32,
     "downgraded": 6,

@@ -43,6 +43,7 @@ const READ_PATHS = [
   /^meta\.date$/,
   /^meta\.skillVersion$/,
   /^meta\.scope\.dimensions\.\d+$/,
+  /^findings\.\d+\.kind$/,
   /^verdict\.level$/,
   /^shipGates\.\d+\.gate$/,
   /^shipGates\.\d+\.status$/,
@@ -110,6 +111,7 @@ test("an enum field that carries free text makes the extractor throw", () => {
     "verdict.level": (r) => { r.verdict.level = "CANARY-verdict"; },
     "gate status": (r) => { r.shipGates[0].status = "CANARY-status"; },
     "gate name": (r) => { r.shipGates[0].gate = "CANARY-gate"; },
+    "finding kind": (r) => { r.findings[0].kind = "CANARY-kind"; },
     "scope dimension": (r) => { r.meta.scope.dimensions[0] = "CANARY-dimension"; },
     "meta.date": (r) => { r.meta.date = "CANARY-date"; },
     "meta.skillVersion": (r) => { r.meta.skillVersion = "CANARY-version"; },
@@ -125,6 +127,20 @@ test("an enum field that carries free text makes the extractor throw", () => {
     assert.ok(!fs.existsSync(out), `${name}: a file was written`);
     assert.ok(!res.stdout.includes("CANARY") && !res.stderr.includes("CANARY"), `${name}: the error echoed the value`);
   }
+});
+
+test("a finding with no kind counts as a risk, and the kinds add up to the findings", () => {
+  const report = sampleReport();
+  assert.ok(report.findings.length > 0, "the sample has no findings");
+  delete report.findings[0].kind;
+  const dir = scratch();
+  const { res, out } = runSummarize(report, dir);
+  assert.equal(res.status, 0, res.stderr);
+  const s = JSON.parse(fs.readFileSync(out, "utf8"));
+  const risks = report.findings.filter((f) => (f.kind ?? "risk") === "risk").length;
+  assert.equal(s.byKind.risk, risks);
+  assert.equal(s.byKind.improvement, report.findings.length - risks);
+  assert.equal(s.byKind.risk + s.byKind.improvement, Object.values(s.bySeverity).reduce((a, b) => a + b, 0));
 });
 
 test("a flag that carries free text makes the extractor throw", () => {
@@ -156,6 +172,12 @@ test("check-summaries rejects an extra key and a free-text value", () => {
   dir = scratch();
   writeSummary(dir, nested);
   assert.notEqual(runCheck(dir).status, 0, "an extra nested key passed");
+
+  const kinds = validSummary();
+  kinds.byKind.risk += 1;
+  dir = scratch();
+  writeSummary(dir, kinds);
+  assert.notEqual(runCheck(dir).status, 0, "inconsistent byKind total passed");
 
   const gate = validSummary();
   gate.gates[0].status = "looks fine to me";

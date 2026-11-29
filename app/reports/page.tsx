@@ -1,18 +1,20 @@
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import {
+  exampleKind,
   listReportsFor,
   listPublicReports,
   getPublicReport,
   type ReportSummary,
 } from "@/lib/reports";
+import { listSummaries, type ListedSummary } from "@/lib/summaries";
 import { getSessionEmail, isAdmin } from "@/lib/supabase";
 import { VERDICT_LABEL, type VerdictLevel } from "@/lib/report-types";
 
 export const metadata = pageMetadata({
   title: "Reports",
   description:
-    "Example audit reports written by /production-audit, a Foundry Claude Code skill, including the audit of Foundry itself. Sign in to read the reports you own.",
+    "Example audit reports written by /production-audit, a Foundry Claude Code skill: the audit of Foundry itself, an illustrative sample, and a summary of a real audit whose findings stay private. Sign in to read the reports you own.",
   path: "/reports",
   noindex: true,
 });
@@ -69,39 +71,84 @@ function OwnedRow({ r }: { r: ReportSummary }) {
 
 // One public example: links to the ungated detail (/example/[slug]). Its
 // title sits one level under the section heading, which is the page h1 when
-// signed out and an h2 under the report history when signed in.
+// signed out and an h2 under the report history when signed in. An example is
+// a full report or a summary of a private one; exampleKind() says which of the
+// three kinds it is, and the label and the line under it follow from that.
+type Example =
+  | { entry: "report"; r: ReportSummary }
+  | { entry: "summary"; s: ListedSummary };
+
+const exampleDate = (e: Example) => (e.entry === "report" ? e.r.date : e.s.date);
+
 function ExampleCard({
-  r,
+  e,
   titleAs: Title,
 }: {
-  r: ReportSummary;
+  e: Example;
   titleAs: "h2" | "h3";
 }) {
-  const full = getPublicReport(r.slug);
-  const risks =
-    full?.findings.filter((f) => (f.kind ?? "risk") === "risk").length ?? 0;
-  const improvements = (full?.findings.length ?? 0) - risks;
-  const isSelfAudit = r.slug.startsWith("foundry-");
+  const view =
+    e.entry === "summary"
+      ? {
+          slug: e.s.slug,
+          project: e.s.project,
+          date: e.s.date,
+          verdictLevel: e.s.verdictLevel,
+          kind: exampleKind(e.s),
+          risks: e.s.byKind.risk,
+          improvements: e.s.byKind.improvement,
+        }
+      : (() => {
+          const full = getPublicReport(e.r.slug);
+          const risks =
+            full?.findings.filter((f) => (f.kind ?? "risk") === "risk")
+              .length ?? 0;
+          return {
+            slug: e.r.slug,
+            project: e.r.project,
+            date: e.r.date,
+            verdictLevel: e.r.verdictLevel,
+            kind: exampleKind(e.r),
+            risks,
+            improvements: (full?.findings.length ?? 0) - risks,
+          };
+        })();
+  const { kind } = view;
+  const label = {
+    "self-audit": "Our own audit",
+    illustrative: "Illustrative sample",
+    "private-summary": "Real product, private report",
+  }[kind];
   return (
     <li>
-      <Link href={`/example/${r.slug}`} className="rps-row">
+      <Link href={`/example/${view.slug}`} className="rps-row">
         <div className="rps-name">
-          <Title>{r.project}</Title>
-          <span className="label">
-            {isSelfAudit ? "Our own audit" : "Illustrative sample"}
-          </span>
+          <Title>{view.project}</Title>
+          <span className="label">{label}</span>
         </div>
-        <Verdict level={r.verdictLevel} />
+        <Verdict level={view.verdictLevel} />
         <p className="rps-facts">
-          {risks} {risks === 1 ? "risk" : "risks"} · {improvements} improvements
-          · audited <span className="whitespace-nowrap">{r.date}</span>
+          {view.risks} {view.risks === 1 ? "risk" : "risks"} ·{" "}
+          {view.improvements}{" "}
+          {view.improvements === 1 ? "improvement" : "improvements"} · audited{" "}
+          <span className="whitespace-nowrap">{view.date}</span>
         </p>
         <p className="rps-what">
-          {isSelfAudit
-            ? <>Foundry ran <span className="cmd">/production-audit</span> against its own code, and the repository is public so you can check the report against the source.</>
-            : "A fictional booking app audited in full, to show the method on a payments-and-concurrency product the self-audit's own surface cannot exercise."}
+          {kind === "self-audit" ? (
+            <>Foundry ran <span className="cmd">/production-audit</span> against its own code, and the repository is public so you can check the report against the source.</>
+          ) : kind === "private-summary" ? (
+            `Foundry's maintainer audited ${view.project}, a product still in progress. ${
+              view.verdictLevel === "do-not-ship"
+                ? "The verdict is no, and the findings"
+                : "The findings"
+            } stay private with the repository.`
+          ) : (
+            "A fictional booking app audited in full, to show the method on a payments-and-concurrency product the self-audit's own surface cannot exercise."
+          )}
         </p>
-        <span className="rp-link rps-go">Read the report</span>
+        <span className="rp-link rps-go">
+          {kind === "private-summary" ? "Read the summary" : "Read the report"}
+        </span>
       </Link>
     </li>
   );
@@ -114,14 +161,16 @@ export default async function ReportsIndex() {
   const email = await getSessionEmail();
   const admin = email ? isAdmin(email) : false;
   const owned = email ? listReportsFor({ email, admin }) : [];
-  const examples = listPublicReports();
+  const examples: Example[] = [
+    ...listPublicReports().map((r): Example => ({ entry: "report", r })),
+    ...listSummaries().map((s): Example => ({ entry: "summary", s })),
+  ].sort((a, b) => exampleDate(b).localeCompare(exampleDate(a)));
 
   const examplesLead = (
     <p className="t-lead">
-      Public examples, rendered by the same template every audit uses:
-      Foundry&apos;s own audit of this repository, and an illustrative sample
-      of a traditional SaaS product. Each ends in a scope-qualified verdict,
-      with risks separated from improvements.
+      Three examples: Foundry&apos;s own audit of this repository, a real
+      product whose report stays private, and an illustrative sample of a
+      SaaS product. Each ends in a scope-qualified verdict.
     </p>
   );
 
@@ -178,8 +227,12 @@ export default async function ReportsIndex() {
             </>
           )}
           <ul className="rps-list">
-            {examples.map((r) => (
-              <ExampleCard key={r.slug} r={r} titleAs={email ? "h3" : "h2"} />
+            {examples.map((e) => (
+              <ExampleCard
+                key={e.entry === "report" ? e.r.slug : e.s.slug}
+                e={e}
+                titleAs={email ? "h3" : "h2"}
+              />
             ))}
           </ul>
 
@@ -193,7 +246,7 @@ export default async function ReportsIndex() {
                   of{" "}
                   <span className="cmd">/production-audit</span> on your own
                   project leaves its report in your project&apos;s{" "}
-                  <span className="cmd">tmp/</span> folder and uploads nothing.
+                  <span className="cmd">tmp/</span> folder and does not send the report anywhere.
                 </p>
               </div>
               <Link href="/unlock" className="btn">

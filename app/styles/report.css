@@ -321,6 +321,48 @@ button.rp-score-cell:not([aria-disabled="true"]):hover .rp-k {
 .rp-gate-note .rp-k {
   color: inherit;
 }
+/* An audit summary: a label and its value on one line, a ledger line between
+   rows. The value is mono (a count, a model id, a duration); the label is
+   sans. */
+.rp-pairs {
+  max-width: 40rem;
+}
+.rp-pairs > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ledger);
+}
+.rp-pairs > div:last-child {
+  border-bottom: 0;
+}
+.rp-pairs dt {
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+.rp-pairs dd {
+  font: 400 var(--text-meta) / 1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* Paragraphs of plain explanation inside a block. */
+.rp-prose {
+  max-width: 40rem;
+  font-size: var(--text-small);
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+.rp-prose > p + p {
+  margin-top: 14px;
+}
+.rp-prose .rp-link {
+  font-size: var(--text-small);
+}
 .rp-left-out {
   margin-top: 16px;
 }

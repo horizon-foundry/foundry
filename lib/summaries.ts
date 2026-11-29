@@ -12,6 +12,10 @@ import type { AuditSummary } from "./report-types";
 // never surface as a full report. The Makefile's ajv glob reports/*.json does
 // not descend into it either; scripts/check-summaries.mjs owns its validation.
 
+// A listed summary carries its slug (the filename without extension), which is
+// its /example/<slug> URL segment. The file itself never states it.
+export type ListedSummary = AuditSummary & { slug: string };
+
 const SUMMARIES_DIR = path.join(process.cwd(), "reports", "summaries");
 
 // Read one summary defensively, as readReport does: a malformed file is logged
@@ -37,13 +41,14 @@ function readSummary(file: string): AuditSummary | null {
   }
 }
 
-export function listSummaries(): AuditSummary[] {
+export function listSummaries(): ListedSummary[] {
   if (!fs.existsSync(SUMMARIES_DIR)) return [];
   return fs
     .readdirSync(SUMMARIES_DIR)
     .filter((f) => f.endsWith(".json"))
-    .map((f) => readSummary(path.join(SUMMARIES_DIR, f)))
-    .filter((s): s is AuditSummary => s !== null)
+    .map((f) => ({ f, s: readSummary(path.join(SUMMARIES_DIR, f)) }))
+    .filter((x): x is { f: string; s: AuditSummary } => x.s !== null)
+    .map(({ f, s }) => ({ ...s, slug: f.replace(/\.json$/, "") }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 

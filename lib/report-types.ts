@@ -16,6 +16,21 @@ export type Dimension =
   | "release-safety"
   | "performance-capacity";
 
+// The name of each dimension as a page shows it.
+export const DIMENSION_LABEL: Record<Dimension, string> = {
+  security: "Security",
+  concurrency: "Concurrency",
+  reliability: "Reliability",
+  accessibility: "Accessibility",
+  ui: "UI",
+  infra: "Infrastructure",
+  operability: "Operability",
+  "testing-confidence": "Testing confidence",
+  "data-migration-safety": "Data migration safety",
+  "release-safety": "Release safety",
+  "performance-capacity": "Performance and capacity",
+};
+
 export type Severity = "critical" | "high" | "medium" | "low" | "informational";
 
 export type Confidence =
@@ -225,6 +240,8 @@ export interface AuditSummary {
   verdictLevel: VerdictLevel;
   bySeverity: Record<Severity, number>;
   byDimension: Record<Dimension, number>;
+  // Findings by kind; a finding with no kind counts as a risk.
+  byKind: { risk: number; improvement: number };
   verification: {
     confirmed: number;
     downgraded: number;

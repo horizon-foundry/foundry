@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import {
   DIMENSIONS,
   SEVERITIES,
+  KINDS,
   VERDICT_LEVELS,
   GATE_NAMES,
   GATE_STATUSES,
@@ -94,9 +95,13 @@ export function checkSummary(s, raw) {
 
   const sevTotal = countMap(s.bySeverity, SEVERITIES, "bySeverity", errors);
   const dimTotal = countMap(s.byDimension, DIMENSIONS, "byDimension", errors);
+  const kindTotal = countMap(s.byKind, KINDS, "byKind", errors);
   countMap(s.verification, VERIFICATION_KEYS, "verification", errors);
   if (sevTotal !== null && dimTotal !== null && sevTotal !== dimTotal) {
     errors.push(`bySeverity total (${sevTotal}) does not equal byDimension total (${dimTotal})`);
+  }
+  if (sevTotal !== null && kindTotal !== null && sevTotal !== kindTotal) {
+    errors.push(`bySeverity total (${sevTotal}) does not equal byKind total (${kindTotal})`);
   }
 
   if (!Array.isArray(s.gates)) errors.push("gates is not an array");

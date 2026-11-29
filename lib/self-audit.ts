@@ -1,4 +1,4 @@
-import { getPublicReport, listPublicReports } from "@/lib/reports";
+import { exampleKind, getPublicReport, listPublicReports } from "@/lib/reports";
 import type {
   AssessedScope,
   AuditReport,
@@ -15,7 +15,7 @@ import { VERDICT_LABEL } from "@/lib/report-types";
 
 export function selfAudit(): { slug: string; report: AuditReport } | null {
   const reports = listPublicReports();
-  const featured = reports.find((r) => r.slug.startsWith("foundry-")) ?? reports[0];
+  const featured = reports.find((r) => exampleKind(r) === "self-audit") ?? reports[0];
   if (!featured) return null;
   const report = getPublicReport(featured.slug);
   return report ? { slug: featured.slug, report } : null;

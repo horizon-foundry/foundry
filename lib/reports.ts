@@ -12,6 +12,7 @@ export interface ReportSummary {
   slug: string;
   project: string;
   date: string;
+  projectSlug?: string;
   owner?: string;
   verdictLevel: AuditReport["verdict"]["level"];
   bySeverity: AuditReport["stats"]["bySeverity"];
@@ -67,6 +68,7 @@ export function listReports(): ReportSummary[] {
       slug: slugFromFile(f),
       project: r.meta.project,
       date: r.meta.date,
+      projectSlug: r.meta.projectSlug,
       owner: r.meta.owner,
       verdictLevel: r.verdict.level,
       bySeverity: r.stats.bySeverity,
@@ -112,4 +114,29 @@ export function listPublicReports(): ReportSummary[] {
       .map(slugFromFile),
   );
   return listReports().filter((r) => publicSlugs.has(r.slug));
+}
+
+// The three kinds of public example, told apart in ONE place so no page keeps
+// its own test. A "private-summary" is an AuditSummary: a real audit whose full
+// report stays private (lib/summaries.ts). A "self-audit" is Foundry's audit of
+// its own repo. Everything else public is "illustrative". Pass a report's
+// `meta`, a ReportSummary or an AuditSummary.
+export type ExampleKind = "self-audit" | "illustrative" | "private-summary";
+
+export function exampleKind(e: {
+  kind?: string;
+  projectSlug?: string;
+}): ExampleKind {
+  if (e.kind === "private-summary") return "private-summary";
+  return e.projectSlug === "foundry" ? "self-audit" : "illustrative";
+}
+
+// The slug of the published self-audit, or null when none is published. The
+// link a summary page offers to a full report goes here, never to a date
+// written into a page.
+export function selfAuditSlug(): string | null {
+  return (
+    listPublicReports().find((r) => exampleKind(r) === "self-audit")?.slug ??
+    null
+  );
 }

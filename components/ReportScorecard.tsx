@@ -41,11 +41,15 @@ export function ReportScorecard({
   riskCount,
   improvementCount,
   verification,
+  inert = false,
 }: {
   bySeverity: AuditReport["stats"]["bySeverity"];
   riskCount: number;
   improvementCount: number;
   verification: AuditReport["stats"]["verification"];
+  // A scorecard with no report under it (an audit summary) has nothing to jump
+  // to, so its counts are plain text, not buttons that do nothing.
+  inert?: boolean;
 }) {
   const goSeverity = (sev: Severity) => {
     if (bySeverity[sev] === 0) return;
@@ -66,14 +70,8 @@ export function ReportScorecard({
       <div className="rp-score">
         {ORDER.map((sev) => {
           const n = bySeverity[sev];
-          return (
-            <button
-              key={sev}
-              type="button"
-              onClick={() => goSeverity(sev)}
-              aria-disabled={n === 0}
-              className="rp-score-cell"
-            >
+          const cell = (
+            <>
               <span className={`rp-score-n ${SEV_TEXT[sev]}`}>{n}</span>
               <span className="rp-k">
                 {SEV_SHORT[sev] ? (
@@ -85,19 +83,43 @@ export function ReportScorecard({
                   sev
                 )}
               </span>
+            </>
+          );
+          return inert ? (
+            <div key={sev} className="rp-score-cell">
+              {cell}
+            </div>
+          ) : (
+            <button
+              key={sev}
+              type="button"
+              onClick={() => goSeverity(sev)}
+              aria-disabled={n === 0}
+              className="rp-score-cell"
+            >
+              {cell}
             </button>
           );
         })}
       </div>
       <div className="rp-tally">
-        <button type="button" onClick={() => goSection("risks")}>
-          {riskCount} {riskCount === 1 ? "risk" : "risks"}
-        </button>
-        {improvementCount > 0 && (
-          <button type="button" onClick={() => goSection("improvements")}>
-            {improvementCount} improvements
+        {inert ? (
+          <span>
+            {riskCount} {riskCount === 1 ? "risk" : "risks"}
+          </span>
+        ) : (
+          <button type="button" onClick={() => goSection("risks")}>
+            {riskCount} {riskCount === 1 ? "risk" : "risks"}
           </button>
         )}
+        {improvementCount > 0 &&
+          (inert ? (
+            <span>{improvementCount} improvements</span>
+          ) : (
+            <button type="button" onClick={() => goSection("improvements")}>
+              {improvementCount} improvements
+            </button>
+          ))}
         <span>{verification.confirmed} verified</span>
         {verification.downgraded > 0 && (
           <span>{verification.downgraded} downgraded</span>

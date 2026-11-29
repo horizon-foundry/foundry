@@ -11,7 +11,7 @@
 // validated against a closed set or a strict pattern and throws on a miss, never
 // falls back to copying. `project`, `projectSlug` and `run.*` come from the
 // command line only, and are held to patterns too. The report's prose
-// (meta.project, findings, strengths text, notAssessed, verdict.justification
+// (meta.project, finding text, strengths text, notAssessed, verdict.justification
 // and posture) is never read.
 
 import fs from "node:fs";
@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import {
   DIMENSIONS,
   SEVERITIES,
+  KINDS,
   VERDICT_LEVELS,
   GATE_NAMES,
   GATE_STATUSES,
@@ -88,6 +89,18 @@ export function summarize(report, flags) {
     throw new Error("stats.bySeverity and stats.byDimension totals disagree");
   }
 
+  // Only each finding's `kind` is read, never any other field of a finding. A
+  // missing kind is a risk, as the site's ReportView reads it, so an older
+  // report never hides a finding under the softer heading.
+  if (!Array.isArray(report?.findings)) throw new Error("findings is not an array");
+  const byKind = { risk: 0, improvement: 0 };
+  for (const f of report.findings) {
+    byKind[oneOf(f?.kind ?? "risk", KINDS, "findings[].kind")] += 1;
+  }
+  if (sum(byKind) !== sum(bySeverity)) {
+    throw new Error("the findings and stats.bySeverity totals disagree");
+  }
+
   if (!Array.isArray(scope?.dimensions)) throw new Error("meta.scope.dimensions is not an array");
   for (const d of scope.dimensions) oneOf(d, DIMENSIONS, "meta.scope.dimensions entry");
   if (typeof scope.runtimePass !== "boolean") throw new Error("meta.scope.runtimePass is not a boolean");
@@ -113,6 +126,7 @@ export function summarize(report, flags) {
     verdictLevel: oneOf(report?.verdict?.level, VERDICT_LEVELS, "verdict.level"),
     bySeverity,
     byDimension,
+    byKind,
     verification,
     strengths: strengthsRaw === undefined ? 0 : strengthsRaw.length,
     dimensionsAssessed: scope.dimensions.length,

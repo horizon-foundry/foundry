@@ -22,6 +22,7 @@ export const DIMENSIONS = [
 ];
 export const SEVERITIES = ["critical", "high", "medium", "low", "informational"];
 export const VERDICT_LEVELS = ["safe-to-ship", "ship-with-known-risks", "do-not-ship"];
+export const KINDS = ["risk", "improvement"];
 export const GATE_NAMES = ["mobile", "instrumentation"];
 export const GATE_STATUSES = ["met", "at-risk", "not-met", "not-assessed", "not-applicable"];
 export const VERIFICATION_KEYS = ["confirmed", "downgraded", "upgraded", "inconclusive", "refuted"];
@@ -44,6 +45,7 @@ export const TOP_KEYS = [
   "verdictLevel",
   "bySeverity",
   "byDimension",
+  "byKind",
   "verification",
   "strengths",
   "dimensionsAssessed",
