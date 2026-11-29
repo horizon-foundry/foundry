@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import {
   exampleKind,
+  type ExampleKind,
   listReportsFor,
   listPublicReports,
   getPublicReport,
@@ -79,6 +80,16 @@ type Example =
   | { entry: "summary"; s: ListedSummary };
 
 const exampleDate = (e: Example) => (e.entry === "report" ? e.r.date : e.s.date);
+const exampleRef = (e: Example) => (e.entry === "report" ? e.r : e.s);
+
+// The examples list in a fixed order: the self-audit first, since its source
+// is public and checkable, then the illustrative sample, then summaries of
+// private reports. Date breaks a tie inside one kind, newest first.
+const KIND_ORDER: Record<ExampleKind, number> = {
+  "self-audit": 0,
+  illustrative: 1,
+  "private-summary": 2,
+};
 
 function ExampleCard({
   e,
@@ -164,13 +175,18 @@ export default async function ReportsIndex() {
   const examples: Example[] = [
     ...listPublicReports().map((r): Example => ({ entry: "report", r })),
     ...listSummaries().map((s): Example => ({ entry: "summary", s })),
-  ].sort((a, b) => exampleDate(b).localeCompare(exampleDate(a)));
+  ].sort(
+    (a, b) =>
+      KIND_ORDER[exampleKind(exampleRef(a))] -
+        KIND_ORDER[exampleKind(exampleRef(b))] ||
+      exampleDate(b).localeCompare(exampleDate(a)),
+  );
 
   const examplesLead = (
     <p className="t-lead">
-      Three examples: Foundry&apos;s own audit of this repository, a real
-      product whose report stays private, and an illustrative sample of a
-      SaaS product. Each ends in a scope-qualified verdict.
+      Three examples: Foundry&apos;s own audit of this repository, an
+      illustrative sample of a SaaS product, and a real product whose report
+      stays private. Each ends in a scope-qualified verdict.
     </p>
   );
 
