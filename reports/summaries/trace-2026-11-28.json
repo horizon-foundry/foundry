@@ -1,0 +1,56 @@
+{
+  "kind": "private-summary",
+  "project": "Trace",
+  "projectSlug": "trace",
+  "date": "2026-11-28",
+  "schemaVersion": 5,
+  "skillVersion": "0.2.1",
+  "loc": 21400,
+  "verdictLevel": "do-not-ship",
+  "bySeverity": {
+    "critical": 0,
+    "high": 4,
+    "medium": 28,
+    "low": 88,
+    "informational": 11
+  },
+  "byDimension": {
+    "security": 20,
+    "concurrency": 10,
+    "reliability": 9,
+    "accessibility": 15,
+    "ui": 23,
+    "infra": 13,
+    "operability": 7,
+    "testing-confidence": 11,
+    "data-migration-safety": 8,
+    "release-safety": 7,
+    "performance-capacity": 8
+  },
+  "verification": {
+    "confirmed": 32,
+    "downgraded": 6,
+    "upgraded": 0,
+    "inconclusive": 0,
+    "refuted": 0
+  },
+  "strengths": 126,
+  "dimensionsAssessed": 11,
+  "runtimePass": true,
+  "gates": [
+    {
+      "gate": "mobile",
+      "status": "at-risk"
+    },
+    {
+      "gate": "instrumentation",
+      "status": "not-met"
+    }
+  ],
+  "run": {
+    "model": "claude-opus-5-5",
+    "wallClock": "1h 40m 52s",
+    "agents": 67,
+    "subagentTokens": 9800000
+  }
+}

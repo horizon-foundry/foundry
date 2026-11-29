@@ -77,7 +77,9 @@ sync-version:
 # pin, and the BUILT output against the retired mark, the retired display
 # face and amber type (scripts/check-brand-assets.mjs,
 # scripts/check-built-mark.mjs). Then the schema example and any published
-# reports against the contract. Last, the version markers, so a stamped copy
+# reports against the contract, and every private-audit summary in
+# reports/summaries/ against its numbers-and-enums-only shape
+# (scripts/check-summaries.mjs). Last, the version markers, so a stamped copy
 # cannot drift from VERSION.
 #
 # The built-output sweep means `npm run build` has to precede this target, and
@@ -111,6 +113,7 @@ validate:
 	else \
 		echo "No reports/*.json yet; skipped."; \
 	fi
+	node scripts/check-summaries.mjs
 	@v=$$(tr -d '[:space:]' < VERSION); ok=1; \
 	[ -n "$$v" ] || { echo "ERROR: VERSION is empty."; exit 1; }; \
 	for f in skills/*/SKILL.md; do \

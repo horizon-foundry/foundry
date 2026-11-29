@@ -208,3 +208,38 @@ export const SHIP_GATE_STATUS_COLOR: Record<ShipGateStatus, string> = {
   "not-assessed": "text-fg-3",
   "not-applicable": "text-fg-3",
 };
+
+// A public summary of an audit whose full report stays private: numbers and
+// enums only, never finding text. Mirrors scripts/lib/summary-spec.mjs; the
+// extractor (scripts/summarize-report.mjs) writes it and the checker
+// (scripts/check-summaries.mjs) enforces the shape. `project`, `projectSlug`
+// and `run` come from the person running the extractor, never from the report.
+export interface AuditSummary {
+  kind: "private-summary";
+  project: string;
+  projectSlug: string;
+  date: string;
+  schemaVersion: number;
+  skillVersion: string;
+  loc: number;
+  verdictLevel: VerdictLevel;
+  bySeverity: Record<Severity, number>;
+  byDimension: Record<Dimension, number>;
+  verification: {
+    confirmed: number;
+    downgraded: number;
+    upgraded: number;
+    inconclusive: number;
+    refuted: number;
+  };
+  strengths: number;
+  dimensionsAssessed: number;
+  runtimePass: boolean;
+  gates: { gate: ShipGateName; status: ShipGateStatus }[];
+  run: {
+    model: string;
+    wallClock: string;
+    agents: number;
+    subagentTokens: number;
+  };
+}
