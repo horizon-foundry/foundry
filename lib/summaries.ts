@@ -29,6 +29,9 @@ function readSummary(file: string): AuditSummary | null {
       !parsed.project ||
       !parsed.verdictLevel ||
       !parsed.bySeverity ||
+      !parsed.bySeverityDimension ||
+      !parsed.followUps ||
+      !parsed.sweeps ||
       !parsed.run
     ) {
       console.error(`Skipping malformed summary ${file}: missing required fields`);

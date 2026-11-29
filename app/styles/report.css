@@ -350,6 +350,57 @@ button.rp-score-cell:not([aria-disabled="true"]):hover .rp-k {
   text-align: right;
   overflow-wrap: anywhere;
 }
+/* The dimension by severity table of an audit summary. The dimension is a
+   sans row heading; every count is mono. Severity hues are type on non-zero
+   counts only, and a zero is faint. Rules between rows, no fill. */
+.rp-matrix {
+  width: 100%;
+  max-width: 40rem;
+  border-collapse: collapse;
+}
+.rp-matrix th,
+.rp-matrix td {
+  padding: 10px 0 10px 12px;
+  border-bottom: 1px solid var(--ledger);
+  text-align: right;
+}
+.rp-matrix tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.rp-matrix thead th {
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg-2);
+  vertical-align: bottom;
+}
+.rp-matrix th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.rp-matrix tbody th {
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.rp-matrix td {
+  font: 400 var(--text-meta) / 1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.rp-matrix td.rp-zero {
+  color: var(--fg-3);
+}
+@media (max-width: 30rem) {
+  .rp-matrix th,
+  .rp-matrix td {
+    padding-left: 6px;
+  }
+  .rp-matrix thead th {
+    font-size: var(--text-meta);
+  }
+}
 /* Paragraphs of plain explanation inside a block. */
 .rp-prose {
   max-width: var(--container-measure);

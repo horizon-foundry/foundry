@@ -240,6 +240,9 @@ export interface AuditSummary {
   verdictLevel: VerdictLevel;
   bySeverity: Record<Severity, number>;
   byDimension: Record<Dimension, number>;
+  // Finding counts per dimension and severity. Its rows add up to byDimension
+  // and its columns to bySeverity.
+  bySeverityDimension: Record<Dimension, Record<Severity, number>>;
   // Findings by kind; a finding with no kind counts as a risk.
   byKind: { risk: number; improvement: number };
   verification: {
@@ -253,6 +256,17 @@ export interface AuditSummary {
   dimensionsAssessed: number;
   runtimePass: boolean;
   gates: { gate: ShipGateName; status: ShipGateStatus }[];
+  // How many entries each follow-up list of the report holds. A count of the
+  // list, never any of its text.
+  followUps: {
+    quickWins: number;
+    remediationSteps: number;
+    deeperInvestigations: number;
+    openQuestions: number;
+    notAssessed: number;
+  };
+  // Mechanical sweeps the run did, and how many came back clean.
+  sweeps: { run: number; clean: number };
   run: {
     model: string;
     wallClock: string;

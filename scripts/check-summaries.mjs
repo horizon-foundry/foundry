@@ -27,6 +27,8 @@ import {
   TOP_KEYS,
   RUN_KEYS,
   GATE_KEYS,
+  FOLLOW_UP_KEYS,
+  SWEEP_KEYS,
   isCount,
 } from "./lib/summary-spec.mjs";
 
@@ -102,6 +104,36 @@ export function checkSummary(s, raw) {
   }
   if (sevTotal !== null && kindTotal !== null && sevTotal !== kindTotal) {
     errors.push(`bySeverity total (${sevTotal}) does not equal byKind total (${kindTotal})`);
+  }
+
+  // The matrix: exact keys at both levels, and its rows and columns must add up
+  // to byDimension and bySeverity.
+  if (exactKeys(s.bySeverityDimension, DIMENSIONS, "bySeverityDimension", errors)) {
+    const colTotals = Object.fromEntries(SEVERITIES.map((k) => [k, 0]));
+    let wellFormed = true;
+    for (const d of DIMENSIONS) {
+      const rowTotal = countMap(s.bySeverityDimension[d], SEVERITIES, `bySeverityDimension.${d}`, errors);
+      if (rowTotal === null || !SEVERITIES.every((k) => isCount(s.bySeverityDimension[d][k]))) {
+        wellFormed = false;
+        continue;
+      }
+      if (isObj(s.byDimension) && isCount(s.byDimension[d]) && rowTotal !== s.byDimension[d]) {
+        errors.push(`bySeverityDimension.${d} total (${rowTotal}) does not equal byDimension.${d} (${s.byDimension[d]})`);
+      }
+      for (const k of SEVERITIES) colTotals[k] += s.bySeverityDimension[d][k];
+    }
+    if (wellFormed && isObj(s.bySeverity)) {
+      for (const k of SEVERITIES) {
+        if (isCount(s.bySeverity[k]) && colTotals[k] !== s.bySeverity[k]) {
+          errors.push(`bySeverityDimension ${k} total (${colTotals[k]}) does not equal bySeverity.${k} (${s.bySeverity[k]})`);
+        }
+      }
+    }
+  }
+
+  countMap(s.followUps, FOLLOW_UP_KEYS, "followUps", errors);
+  if (countMap(s.sweeps, SWEEP_KEYS, "sweeps", errors) !== null && isCount(s.sweeps.run) && isCount(s.sweeps.clean)) {
+    if (s.sweeps.clean > s.sweeps.run) errors.push("sweeps.clean is more than sweeps.run");
   }
 
   if (!Array.isArray(s.gates)) errors.push("gates is not an array");

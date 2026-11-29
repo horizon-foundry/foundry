@@ -25,6 +25,7 @@ export const VERDICT_LEVELS = ["safe-to-ship", "ship-with-known-risks", "do-not-
 export const KINDS = ["risk", "improvement"];
 export const GATE_NAMES = ["mobile", "instrumentation"];
 export const GATE_STATUSES = ["met", "at-risk", "not-met", "not-assessed", "not-applicable"];
+export const SWEEP_OUTCOMES = ["clean", "findings", "skipped", "failed"];
 export const VERIFICATION_KEYS = ["confirmed", "downgraded", "upgraded", "inconclusive", "refuted"];
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,15 +46,27 @@ export const TOP_KEYS = [
   "verdictLevel",
   "bySeverity",
   "byDimension",
+  "bySeverityDimension",
   "byKind",
   "verification",
   "strengths",
   "dimensionsAssessed",
   "runtimePass",
   "gates",
+  "followUps",
+  "sweeps",
   "run",
 ];
 export const RUN_KEYS = ["model", "wallClock", "agents", "subagentTokens"];
 export const GATE_KEYS = ["gate", "status"];
+// Each is the LENGTH of a report array, never an element of it.
+export const FOLLOW_UP_KEYS = [
+  "quickWins",
+  "remediationSteps",
+  "deeperInvestigations",
+  "openQuestions",
+  "notAssessed",
+];
+export const SWEEP_KEYS = ["run", "clean"];
 
 export const isCount = (n) => Number.isSafeInteger(n) && n >= 0;

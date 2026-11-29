@@ -10,9 +10,20 @@
 // report fields read are listed in `summarize` below; each string among them is
 // validated against a closed set or a strict pattern and throws on a miss, never
 // falls back to copying. `project`, `projectSlug` and `run.*` come from the
-// command line only, and are held to patterns too. The report's prose
-// (meta.project, finding text, strengths text, notAssessed, verdict.justification
-// and posture) is never read.
+// command line only, and are held to patterns too.
+//
+// Fields read, and how:
+//   - validated against a closed set: meta.date, meta.skillVersion,
+//     meta.scope.dimensions[], verdict.level, shipGates[].gate and .status,
+//     findings[].kind, findings[].dimension, findings[].severity,
+//     mechanicalSweeps[].outcome
+//   - read as a number: meta.schemaVersion, meta.loc, stats.*
+//   - read only for its LENGTH, never an element: strengths, quickWins,
+//     remediationPlan, deeperInvestigation, questions, notAssessed,
+//     mechanicalSweeps (its entries' `outcome` aside)
+// The report's prose (meta.project, finding text, strengths text, the follow-up
+// lists, sweep names, tools and summaries, verdict.justification and posture) is
+// never read.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +36,7 @@ import {
   GATE_NAMES,
   GATE_STATUSES,
   VERIFICATION_KEYS,
+  SWEEP_OUTCOMES,
   DATE_RE,
   SEMVER_RE,
   PROJECT_RE,
@@ -71,6 +83,14 @@ function countMap(obj, keys, what, optional = []) {
   return out;
 }
 
+// The length of an optional array in the report, 0 when absent. A non-array
+// throws. No element is read.
+function lengthOf(value, what) {
+  if (value === undefined) return 0;
+  if (!Array.isArray(value)) throw new Error(`${what} is not an array`);
+  return value.length;
+}
+
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 export function summarize(report, flags) {
@@ -89,16 +109,35 @@ export function summarize(report, flags) {
     throw new Error("stats.bySeverity and stats.byDimension totals disagree");
   }
 
-  // Only each finding's `kind` is read, never any other field of a finding. A
-  // missing kind is a risk, as the site's ReportView reads it, so an older
-  // report never hides a finding under the softer heading.
+  // Only each finding's `kind`, `dimension` and `severity` are read, never any
+  // other field of a finding. A missing kind is a risk, as the site's
+  // ReportView reads it, so an older report never hides a finding under the
+  // softer heading.
   if (!Array.isArray(report?.findings)) throw new Error("findings is not an array");
   const byKind = { risk: 0, improvement: 0 };
+  const bySeverityDimension = Object.fromEntries(
+    DIMENSIONS.map((d) => [d, Object.fromEntries(SEVERITIES.map((s) => [s, 0]))]),
+  );
   for (const f of report.findings) {
     byKind[oneOf(f?.kind ?? "risk", KINDS, "findings[].kind")] += 1;
+    const d = oneOf(f?.dimension, DIMENSIONS, "findings[].dimension");
+    const sev = oneOf(f?.severity, SEVERITIES, "findings[].severity");
+    bySeverityDimension[d][sev] += 1;
   }
   if (sum(byKind) !== sum(bySeverity)) {
     throw new Error("the findings and stats.bySeverity totals disagree");
+  }
+  // The matrix is counted from the findings, so it must agree with the stats
+  // the report states about the same findings, row by row and column by column.
+  for (const d of DIMENSIONS) {
+    if (sum(bySeverityDimension[d]) !== byDimension[d]) {
+      throw new Error("the findings and stats.byDimension disagree");
+    }
+  }
+  for (const sev of SEVERITIES) {
+    if (DIMENSIONS.reduce((a, d) => a + bySeverityDimension[d][sev], 0) !== bySeverity[sev]) {
+      throw new Error("the findings and stats.bySeverity disagree");
+    }
   }
 
   if (!Array.isArray(scope?.dimensions)) throw new Error("meta.scope.dimensions is not an array");
@@ -115,6 +154,27 @@ export function summarize(report, flags) {
   const strengthsRaw = report.strengths;
   if (strengthsRaw !== undefined && !Array.isArray(strengthsRaw)) throw new Error("strengths is not an array");
 
+  // Only each sweep's `outcome` is read, as a closed set. Its name, tool and
+  // summary are never read.
+  const sweepsRaw = report.mechanicalSweeps;
+  if (sweepsRaw !== undefined && !Array.isArray(sweepsRaw)) throw new Error("mechanicalSweeps is not an array");
+  const sweepList = sweepsRaw ?? [];
+  const sweeps = {
+    run: sweepList.length,
+    clean: sweepList.filter(
+      (w) => oneOf(w?.outcome, SWEEP_OUTCOMES, "mechanicalSweeps[].outcome") === "clean",
+    ).length,
+  };
+
+  // Only the length of each list is read, never an element.
+  const followUps = {
+    quickWins: lengthOf(report.quickWins, "quickWins"),
+    remediationSteps: lengthOf(report.remediationPlan, "remediationPlan"),
+    deeperInvestigations: lengthOf(report.deeperInvestigation, "deeperInvestigation"),
+    openQuestions: lengthOf(report.questions, "questions"),
+    notAssessed: lengthOf(report.notAssessed, "notAssessed"),
+  };
+
   return {
     kind: "private-summary",
     project: matching(flags.project, PROJECT_RE, "--project"),
@@ -126,12 +186,15 @@ export function summarize(report, flags) {
     verdictLevel: oneOf(report?.verdict?.level, VERDICT_LEVELS, "verdict.level"),
     bySeverity,
     byDimension,
+    bySeverityDimension,
     byKind,
     verification,
     strengths: strengthsRaw === undefined ? 0 : strengthsRaw.length,
     dimensionsAssessed: scope.dimensions.length,
     runtimePass: scope.runtimePass,
     gates,
+    followUps,
+    sweeps,
     run: {
       model: matching(flags.model, MODEL_RE, "--model"),
       wallClock: matching(flags.wallClock, DURATION_RE, "--wall-clock"),

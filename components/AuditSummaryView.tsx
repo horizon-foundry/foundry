@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { AuditSummary, Dimension } from "@/lib/report-types";
+import type { AuditSummary, Dimension, Severity } from "@/lib/report-types";
 import {
   DIMENSION_LABEL,
+  SEVERITY_ORDER,
   SHIP_GATE_LABEL,
   SHIP_GATE_STATUS_LABEL,
   SHIP_GATE_STATUS_COLOR,
@@ -83,6 +84,74 @@ function Pairs({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   );
 }
 
+const SEVERITY_HEAD: Record<Severity, string> = {
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  informational: "Info",
+};
+const SEVERITY_TEXT: Record<Severity, string> = {
+  critical: "text-critical",
+  high: "text-high",
+  medium: "text-medium",
+  low: "text-low",
+  informational: "text-informational",
+};
+
+// One row per dimension that produced a finding, the dimension with the most
+// severe findings first, then by total. A count is mono; a non-zero count takes
+// its severity's hue as type, and a zero is faint.
+function SeverityTable({ summary }: { summary: AuditSummary }) {
+  const rows = (Object.keys(summary.bySeverityDimension) as Dimension[])
+    .map((d) => {
+      const counts = summary.bySeverityDimension[d];
+      const total = SEVERITY_ORDER.reduce((a, sev) => a + counts[sev], 0);
+      return { d, counts, total };
+    })
+    .filter((r) => r.total > 0)
+    .sort((a, b) => {
+      for (const sev of SEVERITY_ORDER) {
+        if (a.counts[sev] !== b.counts[sev]) return b.counts[sev] - a.counts[sev];
+      }
+      return b.total - a.total;
+    });
+  return (
+    <table className="rp-matrix">
+      <caption className="sr-only">
+        Findings by dimension and severity
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Dimension</th>
+          {SEVERITY_ORDER.map((sev) => (
+            <th key={sev} scope="col">
+              {SEVERITY_HEAD[sev]}
+            </th>
+          ))}
+          <th scope="col">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ d, counts, total }) => (
+          <tr key={d}>
+            <th scope="row">{DIMENSION_LABEL[d]}</th>
+            {SEVERITY_ORDER.map((sev) => (
+              <td
+                key={sev}
+                className={counts[sev] > 0 ? SEVERITY_TEXT[sev] : "rp-zero"}
+              >
+                {counts[sev]}
+              </td>
+            ))}
+            <td>{total}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function AuditSummaryView({
   summary,
   back,
@@ -94,9 +163,8 @@ export function AuditSummaryView({
   // the link rather than pointing it somewhere that does not exist.
   selfAuditSlug: string | null;
 }) {
-  const { project, bySeverity, byKind, verification, run } = summary;
-  const dimensions = (Object.entries(summary.byDimension) as [Dimension, number][])
-    .sort((a, b) => b[1] - a[1]);
+  const { project, bySeverity, byKind, verification, run, followUps, sweeps } =
+    summary;
   const productLine = PRODUCT_LINE[summary.projectSlug] ?? DEFAULT_PRODUCT_LINE;
 
   return (
@@ -164,13 +232,33 @@ export function AuditSummaryView({
 
         <Block
           label="Findings by dimension"
-          intro="How many findings each dimension produced."
+          intro="How many findings each dimension produced, and how severe."
+        >
+          <SeverityTable summary={summary} />
+        </Block>
+
+        <Block
+          label="What the audit left open"
+          intro="The full report holds each of these. This page holds only how many."
         >
           <Pairs
-            rows={dimensions.map(([d, n]) => ({
-              label: DIMENSION_LABEL[d],
-              value: n,
-            }))}
+            rows={[
+              { label: "Quick wins", value: followUps.quickWins },
+              {
+                label: "Steps in the remediation plan",
+                value: followUps.remediationSteps,
+              },
+              {
+                label: "Deeper investigations",
+                value: followUps.deeperInvestigations,
+              },
+              { label: "Questions for the owner", value: followUps.openQuestions },
+              { label: "Checks not assessed", value: followUps.notAssessed },
+              {
+                label: "Mechanical sweeps",
+                value: `${sweeps.run} run, ${sweeps.clean} clean`,
+              },
+            ]}
           />
         </Block>
 
