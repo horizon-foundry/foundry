@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listPublicReports } from "@/lib/reports";
+import { listSummaries } from "@/lib/summaries";
 import { listSkills } from "@/lib/skills";
 import { SITE_URL } from "@/lib/page-metadata";
 
@@ -15,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...listSkills().map((s) => `/skills/${s.slug}`),
     "/readiness",
     ...listPublicReports().map((r) => `/example/${r.slug}`),
+    ...listSummaries().map((s) => `/example/${s.slug}`),
     "/design-system",
   ];
   return paths.map((path) => ({ url: `${SITE_URL}${path === "/" ? "" : path}` }));
