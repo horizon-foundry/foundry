@@ -18,16 +18,19 @@ import { Block } from "./ReportView";
 // scripts/summarize-report.mjs).
 
 // The one home of the claim about who holds a report. A run writes the report
-// to the project's tmp/ folder; nothing in the run sends that report to
-// Foundry, and a report goes public only when its owner publishes it. It says
-// nothing about the code itself, which the audit reads through the model API.
+// to the project's tmp/ folder, and the skills upload it nowhere. Foundry holds
+// a report only when its owner sends it (the gated /reports route,
+// skills/production-audit/SKILL.md), and a report goes public only when its
+// owner chooses. It says nothing about the code or the report's text passing
+// through the model API, which every Claude Code session does.
 export function ReportStaysWithOwner() {
   return (
     <>
       A run of <span className="cmd">/production-audit</span> writes its report
-      to your project&apos;s <span className="cmd">tmp/</span> folder and does
-      not send the report anywhere. Foundry never receives it. A report is
-      published only when its owner chooses to, as Foundry&apos;s own audit is.
+      to your project&apos;s <span className="cmd">tmp/</span> folder, and the
+      skills upload it nowhere. Foundry sees a report only if you send it, and
+      a report is published only when its owner chooses to, as Foundry&apos;s
+      own audit is.
     </>
   );
 }

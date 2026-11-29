@@ -246,7 +246,7 @@ export default async function ReportsIndex() {
                   of{" "}
                   <span className="cmd">/production-audit</span> on your own
                   project leaves its report in your project&apos;s{" "}
-                  <span className="cmd">tmp/</span> folder and does not send the report anywhere.
+                  <span className="cmd">tmp/</span> folder, and the skills upload it nowhere.
                 </p>
               </div>
               <Link href="/unlock" className="btn">

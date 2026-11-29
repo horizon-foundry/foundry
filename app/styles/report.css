@@ -352,7 +352,7 @@ button.rp-score-cell:not([aria-disabled="true"]):hover .rp-k {
 }
 /* Paragraphs of plain explanation inside a block. */
 .rp-prose {
-  max-width: 40rem;
+  max-width: var(--container-measure);
   font-size: var(--text-small);
   line-height: 1.55;
   color: var(--fg-2);
