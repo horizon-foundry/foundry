@@ -22,14 +22,32 @@ Desktop-designed UI does not degrade gracefully to a phone. It breaks in specifi
 
 ## Steps
 
-Two kinds of run reach this skill. A **bug run** starts from a reported defect: start at step 1, and end at step 6. A **gate-verification run** has no reported defect (this is how `foundry prepare` invokes it to close a mobile gate): start at step 5, and end at step 6. A matrix row that fails during a gate run is a defect: take it through steps 1 to 4, then return to step 5.
+Two kinds of run reach this skill. A **bug run** starts from a reported defect: start at step 1, read the screens the fix touched (step 5), and end at step 7. A **gate-verification run** has no reported defect (this is how `foundry prepare` invokes it to close a mobile gate): start at step 5, and end at step 7. A screen finding or a matrix row that fails is a defect: take it through steps 1 to 4, then return to the step that found it.
 
 1. **Reproduce the exact state, untouched, and instrument it before you change anything.** Load the surface at a real device width and look before you touch. If the report is "on first load X happens", capture first-load-untouched, not the state after you interact. Read the actual mechanism, not the symptom: `document.activeElement` (is something autofocused?), scroll position (did the page scroll to an input?), `getComputedStyle`, and `matchMedia('(pointer: coarse)').matches`. A white bar or a scrolled page has several possible causes. Confirm which one before fixing. Fixing the plausible cause instead of the real one is the biggest mobile time sink. Check: the observed mechanism is recorded before anything changes.
 2. **Diagnose against the candidate catalog** ("The usual suspects"), naming the confirmed cause. Check: the cause is stated with its probe evidence, not assumed.
 3. **Fix minimally at the confirmed cause.** Check: the change touches the confirmed mechanism, nothing speculative.
 4. **Re-verify the original probe on the fixed state, at a real device width.** 393px (a Pixel-class width) is the working verification width. Check **zero horizontal overflow** (`document.documentElement.scrollWidth <= innerWidth`) on every state, including any fullscreen/overlay. Headless Chromium cannot emulate a real soft keyboard or a coarse pointer. Force `matchMedia` to exercise the coarse branches in automation. But treat anything involving the software keyboard, autofill, or touch gestures as unverified until a real device confirms it. A real-device screenshot only confirms a captured layout state; it cannot confirm a gesture, the software keyboard's behavior, autofill, or a focus transition, which need a real interaction pass. Match the evidence to the claim: say what a screenshot actually proved, and say what still needs hands on a device, rather than claiming it works. Check: the probe that showed the failure now shows it resolved, and overflow is zero on every state.
-5. **Walk the verification matrix** through the core flows (see "The verification matrix"). Step 4's evidence rules bind every row, on a gate run too: zero overflow on every state including overlays, `matchMedia` forced for the coarse branches, a screenshot claimed only for the layout state it captured, and anything involving the software keyboard, autofill, or touch gestures unverified until a real device confirms it. Check: every matrix row has a result.
-6. **Emit the filled matrix as the run's artifact**: report it in the closing output and write it to `<project>/tmp/mobile-matrix-<date>.md`. Check: the file exists and every row reads pass, fail, or unverified with the exact check to run.
+5. **Have a fresh reader look at every state of the flow** (see "The screen read"). Check: every state in the list has a capture from the real product, and the findings came from a reader who did not build the screen.
+6. **Walk the verification matrix** through the core flows (see "The verification matrix"). Step 4's evidence rules bind every row, on a gate run too: zero overflow on every state including overlays, `matchMedia` forced for the coarse branches, a screenshot claimed only for the layout state it captured, and anything involving the software keyboard, autofill, or touch gestures unverified until a real device confirms it. Check: every matrix row has a result.
+7. **Emit the screen read and the filled matrix as the run's artifact**: report both in the closing output and write them to `<project>/tmp/mobile-matrix-<date>.md`, the screen findings first. Check: the file exists, every state has its findings or the word "none", and every matrix row reads pass, fail, or unverified with the exact check to run.
+
+## The screen read
+
+The catalog and the matrix only catch what someone looks at. A probe that measures overflow and targets never opens the screen where the problem is obvious.
+
+**List the states from the flow, not from the routes.** A route is several screens. For each core flow: first load; every field with the keyboard open, including a field inside an embedded frame; every wait, at its start and after a minute; the screen after each kind of change; every overlay; the failure; the finish; and the first screen after it.
+
+**Capture the real product with real output.** Run the real pipeline once and keep what it returned. A test fixture is short and regular, so it hides long text, clipped text and empty waits. Capture at the height a person has: the screen minus the browser's bars, and again with the keyboard's height removed.
+
+**Give the captures to a fresh reader**: a sub-agent that gets the images, the flow in one sentence, and this skill, and never the diff, the plan, or what changed. It reports what it would fix on each capture, using the catalog and the matrix's rows, and it also answers four questions that those do not ask:
+
+1. **What did the person come to this screen for, and how much of it do they get?** Estimate the share of the height, and judge the text at the size it renders after any scaling.
+2. **Can they change or refuse what they see, as easily as accept it?** The way back and the way to edit are in view.
+3. **Which of our own fixed rows does nothing for the person at this moment?** Ask it again while they type and while they wait.
+4. **What do the words promise?** A status that admits doubt or names an internal step is a finding. So is a label that does not say what will happen.
+
+When the last released version of a state exists, the author compares the two and lists what the person lost. The reader cannot do this, because it must not know what changed.
 
 ## Touch is not mouse
 
@@ -70,7 +88,9 @@ One width is a spot check, not verification. When mobile is a release gate, walk
 | Keyboard-only | The flow completes without touch (external keyboard users, switch access) |
 | Real devices | Follow the product's declared support matrix: for a product that supports both, one pass on real iOS Safari AND one on real Android Chrome; a product scoped to one managed platform verifies that one and records the scope. Emulators do not exercise the soft keyboard, autofill, or scroll physics |
 
-**The filled matrix is the run's artifact** (step 6). One row per case (three widths, landscape, text zoom, software keyboard, keyboard-only, iOS Safari, Android Chrome), marked pass, fail, or unverified with the exact check to run, per core flow. The file lets a later `foundry check` or audit cite a record instead of a claim. An unfilled matrix means the skill did not run.
+**The filled matrix is the run's artifact** (step 7). One row per case (three widths, landscape, text zoom, software keyboard, keyboard-only, iOS Safari, Android Chrome), marked pass, fail, or unverified with the exact check to run, per core flow. The file lets a later `foundry check` or audit cite a record instead of a claim. An unfilled matrix means the skill did not run.
+
+**A full matrix with no screen read is half a run.** Passing every row means the screens do not break; say that, and not that the product works on a phone.
 
 Anything the run could not cover is reported as unverified, with the check to run. This is the same honesty rule the audit uses. "Works on mobile" with an untested matrix row is a claim, not a result.
 
