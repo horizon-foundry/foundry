@@ -9,7 +9,7 @@ import { VerdictSheet } from "@/components/VerdictSheet";
 import { UnitBar } from "@/components/brand/UnitBar";
 import { auditFacts, selfAudit } from "@/lib/self-audit";
 import { SEVERITY_ORDER } from "@/lib/report-types";
-import { listSkills } from "@/lib/skills";
+import { countedSkills } from "@/lib/skills";
 import { readinessOwnership } from "@/lib/readiness-owners";
 import { RESUME_URL, REPO_URL } from "@/lib/site";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -51,7 +51,7 @@ export default function Home() {
   const example = audited?.report ?? null;
   const facts = example ? auditFacts(example) : null;
   const featured = audited ? { slug: audited.slug } : null;
-  const skillCount = listSkills().length;
+  const skillCount = countedSkills().length;
   const owned = readinessOwnership();
 
   return (
@@ -73,8 +73,8 @@ export default function Home() {
               </h1>
               {/* DRAFT body, for Craig. */}
               <p className="t-lead">
-                Eleven Claude Code skills for building with an AI in the
-                loop. The flagship reads your whole application and ends in
+                Ten Claude Code skills and one command for building with an AI
+                in the loop. The flagship reads your whole application and ends in
                 one verdict you can act on.
               </p>
               <HeroInstall />

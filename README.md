@@ -2,7 +2,7 @@
 
 **An open-source project from Horizon Foundry, created and maintained by [Craig Martin](https://github.com/cjmartin2).**
 
-Foundry is eleven Claude Code skills that turn fast, AI-built code into something you can ship. The flagship, `production-audit`, audits the whole application across eleven dimensions and ends in one verdict: safe to ship; ready to ship, risks noted; or do not ship. Every finding cites the code that motivated it, and a static run never claims a runtime result.
+Foundry is ten Claude Code skills and one command, `/foundry`, that turn fast, AI-built code into something you can ship. The flagship, `production-audit`, audits the whole application across eleven dimensions and ends in one verdict: safe to ship; ready to ship, risks noted; or do not ship. Every finding cites the code that motivated it, and a static run never claims a runtime result.
 
 The proof is public: Foundry was audited with Foundry, fixed what the report found, and published it. Read the [self-audit](https://foundry.thehorizonfoundry.com/reports) against this source.
 
@@ -16,7 +16,7 @@ Pick the skills you want; they install as top-level commands. Then run one:
 
 ```bash
 claude
-/foundry check          # preview your release gates, read-only
+/foundry                # runs the checks your project needs and ends in the verdict
 /production-audit       # the whole-application audit and verdict
 ```
 
@@ -34,28 +34,35 @@ Update from source with `git pull && make install`; remove with `make uninstall`
 
 Each skill carries its version in its frontmatter, and at most once a day a skill run asks `foundry.thehorizonfoundry.com/api/version` for the current released version, telling you to re-run the install command when yours is older. The whole contract is enforced in the check command itself, in every skill's "Version check" section, not just promised here: the `FOUNDRY_NO_VERSION_CHECK` opt-out (set it to any non-empty value and the command exits before any network call), the daily rate limit via a stamp file at `~/.claude/.foundry-version-checked` (the one file the skills write outside the skills directory; `make uninstall` does not remove it), a 10s timeout, and silence on any failure, so the check can never block a skill run. What the event records: the skill's name and its installed version, nothing else, with no user, machine, or install identity attached. Like any HTTPS request, the connection carries your IP address to the server; it is not recorded or attached to the event.
 
+## The command
+
+| Command | What it does |
+| --- | --- |
+| `foundry` | The front door to a release decision. Reads your declarations, runs the read-only checks your project needs, ends in the audit's verdict, and names each fix by its skill. It changes files only when you name the fixes to apply. In the read-only pass it runs `production-audit` and `document` (`--report-only`); after your go-ahead it runs `mobile`, `instrumentation` and, only when you name it, `brand-voice`. |
+
+It is the one command you need to remember. It is not counted among the ten skills: it calls them.
+
 ## The skills
 
-**User-invoked (orchestration you type):**
+**By name only (you type it; Claude does not start it):**
 
 | Skill | What it does |
 | --- | --- |
-| `foundry` | One pre-ship pass over the release gates your launch actually requires. `check` previews read-only, citing the records that exist; `prepare` closes the gaps; one independent audit delivers the verdict. |
-| `production-audit` | Audits the whole application, separates risks (which drive the verdict) from improvements (which never cap it), and ends in a verdict that names its evidence. |
 | `frame` | You declare the one-page product frame; the skill audits it like code. Blanks are findings, so a disciplined build cannot ship an unexamined idea. |
 | `feature-design` | You declare a feature's design; the skill audits it against the actual repository, file and line cited: behavior already built (or built and unreachable), call sites that do not exist, dependencies nothing produces. |
 | `scaffold` | Starts a project in the shape its profile needs, experiment through web product, and verifies no placeholder survives. |
+
+**By name, or started by Claude when the work fits:**
+
+| Skill | What it does |
+| --- | --- |
+| `production-audit` | Audits the whole application, separates risks (which drive the verdict) from improvements (which never cap it), and ends in a verdict that names its evidence. |
 | `document` | Keeps the docs true to the code: repairs drift, flags suspected regressions, and tests that a fresh session can resume from the docs alone. |
 | `mobile` | Reproduces the broken state before fixing anything, then walks a real device matrix and leaves the filled matrix as the record. |
 | `instrumentation` | Defines the funnel before the feature, keys every event on one identity model, and measures activation with a guardrail beside it. |
 | `readout` | Reviews the surfaces that display your numbers: pitched at a named reader with the detail one click down, a window and a population on every face, a failed read that never renders as a zero, and a rendered review by someone who did not build it. |
-
-**Model-invoked (disciplines the agent applies itself):**
-
-| Skill | What it does |
-| --- | --- |
 | `phase-plan` | Writes the next unit's plan while context is warm and indexes it, so the next session resumes instead of reconstructing. |
-| `brand-voice` | One voice from one approved source across every surface. Clarity outranks it. |
+| `brand-voice` | One voice from one approved source across every surface. Clarity outranks it. Its Define path (drafting `BRAND.md`) runs only when you ask for it. |
 
 Shared references: [`reference/doc-set-spec.md`](reference/doc-set-spec.md) (the documentation architecture the skills enforce) [`reference/skill-authoring.md`](reference/skill-authoring.md) (how the skills are written to resist being ignored), and [`reference/readiness-map.md`](reference/readiness-map.md) (every concern that decides whether a product is ready for real users, who owns it, and what evidence settles it; rendered at `/readiness`). A named skill is invoked and followed, never hand-reproduced.
 
@@ -123,7 +130,7 @@ fly secrets set SUPABASE_ANON_KEY="<anon key>"
 fly secrets set ADMIN_EMAILS="you@example.com"
 ```
 
-Publishing a new audit: run `/production-audit`, copy the emitted JSON into `reports/<project>-<date>.json`, and deploy.
+Publishing a new audit: run `/production-audit`, set `meta.owner` to the owner's email (the report's owner and the admins are the only people who can open it at `/reports`), copy the emitted JSON into `reports/<project>-<date>.json`, and deploy. The skill never writes `meta.owner`: it is a maintainer step in this repo.
 
 Site analytics (PostHog) are optional and off by default: without a key every capture no-ops. The browser key is a build arg (`fly.toml [build.args] NEXT_PUBLIC_POSTHOG_KEY`, public by design); the server reads `POSTHOG_KEY` at runtime. The event plan lives in CLAUDE.md.
 
