@@ -88,7 +88,7 @@ function ExampleCard({
         <div className="rps-name">
           <Title>{r.project}</Title>
           <span className="label">
-            {isSelfAudit ? "Our own audit" : "Illustrative sample"}
+            {isSelfAudit ? "Foundry's own audit" : "Illustrative sample"}
           </span>
         </div>
         <Verdict level={r.verdictLevel} />

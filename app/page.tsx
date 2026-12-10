@@ -285,7 +285,7 @@ export default function Home() {
             </h2>
             <div>
               <p className="t-lead">
-                Foundry is made by Horizon Foundry, the studio of{" "}
+                Foundry is made by Horizon Foundry, a product and engineering company founded by{" "}
                 <a href={RESUME_URL} target="_blank" rel="noreferrer" className={LINK}>
                   Craig Martin
                 </a>
