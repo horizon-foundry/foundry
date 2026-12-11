@@ -16,6 +16,7 @@ import {
   MAX_LINES_PER_MINUTE,
   createErrorReportHandler,
   sanitize,
+  sendErrorReport,
 } from "../../lib/error-report.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -190,32 +191,105 @@ const sources = ["app", "components"]
   .flatMap((d) => walk(path.join(ROOT, d)))
   .filter((p) => /\.(tsx?|mdx?)$/.test(p));
 
-test("the route exists, exports only POST, and writes to the server log", () => {
-  const file = path.join(ROOT, "app/api/error-report/route.ts");
-  const source = fs.readFileSync(file, "utf8");
-  assert.match(source, /export const POST = createErrorReportHandler\(\{ log: console\.error \}\)/);
-  assert.doesNotMatch(source, /export (const|async function|function) (GET|PUT|PATCH|DELETE)\b/);
+// A match on raw source passes on a commented-out line, so every source check
+// below reads the code with its comments removed.
+const code = (file) =>
+  fs
+    .readFileSync(file, "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+
+test("the route exports POST and nothing else, and writes to the server log", () => {
+  const source = code(path.join(ROOT, "app/api/error-report/route.ts"));
+  assert.match(
+    source,
+    /^export const POST = createErrorReportHandler\(\{ log: console\.error \}\);$/m,
+  );
+  assert.equal((source.match(/^\s*export\b/gm) ?? []).length, 1, "the route has a second export");
   assert.equal(ERROR_REPORT_PATH, "/api/error-report");
 });
+
+// The two ends together: what the page's sender sends is what the handler
+// logs. The fake fetch builds a real Request from the sender's own arguments,
+// so the method, the body and each field are held by behavior, not by text.
+function wired() {
+  const lines = [];
+  const handle = createErrorReportHandler({ log: (l) => lines.push(l) });
+  const responses = [];
+  const sent = [];
+  const fetchImpl = async (url, init) => {
+    sent.push(JSON.parse(init.body));
+    const res = await handle(new Request(`http://localhost${url}`, init));
+    responses.push(res);
+    return res;
+  };
+  const logged = () => lines.map((l) => JSON.parse(l.slice("[client-error] ".length)));
+  return { fetchImpl, responses, sent, logged };
+}
+
+test("the page's sender reaches the handler: one line with the error's message, digest and pathname", async () => {
+  const { fetchImpl, responses, logged } = wired();
+  const error = Object.assign(new Error("render failed"), { digest: "abc123" });
+  await sendErrorReport(error, "/skills/frame", fetchImpl);
+  assert.equal(responses.length, 1);
+  assert.equal(responses[0].status, 204);
+  assert.deepEqual(logged(), [{ message: "render failed", digest: "abc123", path: "/skills/frame" }]);
+});
+
+test("the sender sends the pathname only, and an error with no digest still logs", async () => {
+  const { fetchImpl, responses, sent, logged } = wired();
+  await sendErrorReport(new Error("x"), "/auth/confirm?token_hash=SECRET#access_token=SECRET", fetchImpl);
+  await sendErrorReport(new Error("y"), "/auth/confirm#access_token=SECRET", fetchImpl);
+  assert.deepEqual(responses.map((r) => r.status), [204, 204]);
+  // Cut before it leaves the browser, not only by the server.
+  assert.deepEqual(sent.map((b) => b.path), ["/auth/confirm", "/auth/confirm"]);
+  assert.deepEqual(logged(), [
+    { message: "x", digest: "", path: "/auth/confirm" },
+    { message: "y", digest: "", path: "/auth/confirm" },
+  ]);
+});
+
+test("a failed send never raises a second error", async () => {
+  await sendErrorReport(new Error("x"), "/", async () => {
+    throw new Error("offline");
+  });
+  await sendErrorReport(new Error("x"), "/", () => {
+    throw new Error("sync throw");
+  });
+});
+
+test("a body that is cut off mid-read is refused and writes nothing", async () => {
+  const lines = [];
+  const handle = createErrorReportHandler({ log: (l) => lines.push(l) });
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.error(new Error("aborted"));
+    },
+  });
+  const res = await handle(
+    new Request(`http://localhost${ERROR_REPORT_PATH}`, { method: "POST", body, duplex: "half" }),
+  );
+  assert.equal(res.status, 400);
+  assert.equal(lines.length, 0);
+});
+
+// The one line that sends the report from a page. It must be a statement of
+// its own inside the file, not a string somewhere in it.
+const SENDS = /^\s*sendErrorReport\(error, window\.location\.pathname\);$/m;
 
 test("every error boundary under app/ sends its error to the route", () => {
   const boundaries = sources.filter((p) => /(^|\/)(global-)?error\.tsx$/.test(p));
   assert.ok(boundaries.some((p) => p.endsWith("app/error.tsx")), "app/error.tsx is missing");
   for (const file of boundaries) {
-    const source = fs.readFileSync(file, "utf8");
-    assert.match(source, /fetch\(ERROR_REPORT_PATH/, `${rel(file)} shows an error page and does not report`);
+    assert.match(code(file), SENDS, `${rel(file)} shows an error page and does not report`);
   }
 });
 
 test("no file says an error was logged unless it sends the error to the route", () => {
   const claim = /\b(was|been|is|are) logged\b/i;
-  const claimants = sources.filter((p) => claim.test(fs.readFileSync(p, "utf8")));
+  const claimants = sources.filter((p) => claim.test(code(p)));
   assert.ok(claimants.length > 0, "the claim is gone: this test now guards nothing, so delete it");
   for (const file of claimants) {
-    assert.match(
-      fs.readFileSync(file, "utf8"),
-      /fetch\(ERROR_REPORT_PATH/,
-      `${rel(file)} claims a log that no code path writes`,
-    );
+    assert.match(code(file), SENDS, `${rel(file)} claims a log that no code path writes`);
   }
 });

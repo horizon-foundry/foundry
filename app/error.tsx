@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
-import { ERROR_REPORT_PATH, FIELD_LIMITS } from "@/lib/error-report.mjs";
+import { sendErrorReport } from "@/lib/error-report.mjs";
 
 // Root error boundary. An unexpected server or render error degrades to a
 // recoverable page (retry + a link home) instead of an unstyled 500. The report
@@ -21,18 +21,9 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error("Unhandled error rendering a page:", error);
-    // Three fixed fields, the pathname only (a query can carry a token). The
-    // server bounds and cleans them again; this cut keeps the body small.
-    fetch(ERROR_REPORT_PATH, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: String(error.message).slice(0, FIELD_LIMITS.message),
-        digest: error.digest,
-        path: window.location.pathname.slice(0, FIELD_LIMITS.path),
-      }),
-      keepalive: true,
-    }).catch(() => {});
+    // Three fixed fields, the pathname only (lib/error-report.mjs builds the
+    // request, and the server bounds and cleans the fields again).
+    sendErrorReport(error, window.location.pathname);
   }, [error]);
 
   // The header is here because an error replaces the whole page, header
