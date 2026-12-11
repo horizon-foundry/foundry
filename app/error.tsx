@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { sendErrorReport } from "@/lib/error-report.mjs";
 
 // Root error boundary. An unexpected server or render error degrades to a
 // recoverable page (retry + a link home) instead of an unstyled 500. The report
 // readers already skip a malformed file (lib/reports.ts), so this is the
-// defense-in-depth backstop for anything else that throws.
+// defense-in-depth backstop for anything else that throws. The sentence "The
+// error was logged." is true because of the POST below: the server writes the
+// line (app/api/error-report/route.ts), and the browser console alone would
+// reach nobody.
 export default function Error({
   error,
   reset,
@@ -17,6 +21,9 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error("Unhandled error rendering a page:", error);
+    // Three fixed fields, the pathname only (lib/error-report.mjs builds the
+    // request, and the server bounds and cleans the fields again).
+    sendErrorReport(error, window.location.pathname);
   }, [error]);
 
   // The header is here because an error replaces the whole page, header
