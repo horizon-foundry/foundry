@@ -84,6 +84,9 @@ Reordering is an edit to lines, never a rewrite of the file.
 | Queue N | Move the selected items to the top of Up Next, in the chosen order |
 | Reorder | Move an item to another position within Up Next |
 | Promote or demote | Move an item between Backlog and Up Next |
+| Remove | Delete the selected items from Up Next or Backlog (`removeItems`) |
+
+A remove deletes each named item's whole line span, plus one separator blank when its list is blank-separated, and changes no other line. It carries the same hash guard and typed conflicts as a move (`hash-required`, `hash-mismatch`, `bad-request`, `item-not-found`, `item-ambiguous`, `source-not-removable`); every ref is checked before any line is cut, so one failing ref removes nothing. Only Up Next and Backlog items can be removed. A caller that checks the result with the preservation check below uses `preservedExcept(before, after, removedRefs)`, which accepts the loss of exactly the named items and reports every other.
 
 A move removes the item's whole line span (the item line plus its continuation and children) and
 inserts that span at the target position. No other line changes. Moves address items by identity and

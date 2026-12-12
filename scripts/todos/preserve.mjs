@@ -1,5 +1,6 @@
 // Content-preservation check for rewrites (migrations). preserve(before, after) -> Missing[].
 // Reports; never repairs.
+import { parse, items, section, normalizeTitle } from './parse.mjs'
 
 const BOX = /^(\s*(?:>\s*)*)(?:[-*+]|\d+[.)])[ \t]+\[( |x|X)\](?:[ \t]+([\s\S]*))?$/
 const FENCE = /^\s*(`{3,}|~{3,})([\s\S]*)$/
@@ -111,4 +112,26 @@ export function preserve(before, after) {
     }
   }
   return missing.sort((x, y) => x.line - y.line)
+}
+
+// preservedExcept(before, after, removedRefs) -> Missing[]. Like preserve, but the items named by
+// `removedRefs` ({section, date, title}) are allowed to be gone: their whole spans are cut from
+// `before` first, so everything else must survive. A ref that names no item, or more than one, is
+// reported as `removed-ref-unresolved` (a request that cannot be matched to the file is never accepted).
+export function preservedExcept(before, after, removedRefs) {
+  const doc = parse(before)
+  const problems = []
+  const gone = new Set()
+  for (const ref of removedRefs) {
+    const sec = section(doc, ref.section)
+    const key = normalizeTitle(ref.title)
+    const hits = sec ? items(sec).filter((it) => it.date === ref.date && it.key === key) : []
+    if (hits.length !== 1) {
+      problems.push({ kind: 'removed-ref-unresolved', line: 0, text: ref.title, detail: hits.length ? 'matches more than one item' : 'matches no item' })
+      continue
+    }
+    for (let i = hits[0].start; i <= hits[0].end; i++) gone.add(i)
+  }
+  const kept = doc.lines.filter((_, i) => !gone.has(i)).join('\n')
+  return [...problems, ...preserve(kept, after)].sort((x, y) => x.line - y.line)
 }

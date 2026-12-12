@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { preserve } from '../preserve.mjs'
+import { preserve, preservedExcept } from '../preserve.mjs'
 
 const BEFORE = `# T
 
@@ -141,4 +141,35 @@ test('hostile punctuation runs stay linear in preserve too', () => {
   const x = '- [ ] a -> ' + '!'.repeat(80000) + 'x\n'
   preserve(x, x)
   assert.ok(Date.now() - t0 < 1000)
+})
+
+test('preservedExcept accepts exactly the removed refs and reports every other loss', () => {
+  const doc = '# T\n\n## Up Next\n\n- [ ] 2026-01-01 alpha -> `~/.claude/plans/a.md`\n  - [ ] child\n- [ ] 2026-01-02 beta -> `~/.claude/plans/b.md`\n- [ ] 2026-01-03 gamma\n'
+  const ref = (title, date) => ({ section: 'Up Next', date, title })
+  const noAlpha = '# T\n\n## Up Next\n\n- [ ] 2026-01-02 beta -> `~/.claude/plans/b.md`\n- [ ] 2026-01-03 gamma\n'
+  // The plain check refuses the loss; the guarded one accepts it, including its child and plan link.
+  assert.ok(preserve(doc, noAlpha).length > 0)
+  assert.deepEqual(preservedExcept(doc, noAlpha, [ref('alpha', '2026-01-01')]), [])
+  // Losing a second item is still reported.
+  const noBeta = '# T\n\n## Up Next\n\n- [ ] 2026-01-03 gamma\n'
+  assert.deepEqual(preservedExcept(doc, noBeta, [ref('alpha', '2026-01-01')]).map((m) => m.kind).includes('item-missing'), true)
+  // Losing the other plan link alone is still reported.
+  const noLink = '# T\n\n## Up Next\n\n- [ ] 2026-01-02 beta\n- [ ] 2026-01-03 gamma\n'
+  assert.deepEqual(kinds(doc, noLink).includes('plan-link-missing'), true)
+  assert.deepEqual(preservedExcept(doc, noLink, [ref('alpha', '2026-01-01')]).map((m) => m.kind), ['plan-link-missing'])
+  // A ref that matches nothing, or an unrelated loss, is never waved through.
+  assert.deepEqual(preservedExcept(doc, doc, [ref('nope', '2026-01-01')]).map((m) => m.kind), ['removed-ref-unresolved'])
+  assert.equal(preservedExcept(doc, doc, []).length, 0)
+})
+
+test('preservedExcept passes the real output of removeItems', async () => {
+  const { removeItems } = await import('../ops.mjs')
+  const { parse } = await import('../parse.mjs')
+  const { GOOD } = await import('./base.mjs')
+  const d = parse(GOOD)
+  const refs = [{ section: 'Up Next', date: '2026-03-01', title: 'Alpha item' }, { section: 'Backlog', date: '2026-03-04', title: 'Delta item' }]
+  const r = removeItems(d, refs, d.hash)
+  assert.ok(r.ok)
+  assert.deepEqual(preservedExcept(GOOD, r.text, refs), [])
+  assert.ok(preserve(GOOD, r.text).length > 0)
 })
