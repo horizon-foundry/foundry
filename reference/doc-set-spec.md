@@ -8,11 +8,11 @@ Software built with an AI in the loop has a failure mode nothing else in the too
 
 The set covers three tenses:
 
-- **Past**, how the code got here, and why. `NOTES.md` (decisions, with the alternatives that were rejected) and `PROMPTS.md` (what happened, in order).
+- **Past**, how the code got here, and why. `NOTES.md` (decisions, with the alternatives that were rejected). A project may also keep `PROMPTS.md` (what happened, in order), an opt-in working doc (see "Opt-in working docs").
 - **Present**, what is true right now. `PRODUCT.md` (the product), `ARCHITECTURE.md` (the technical shape), `DESIGN.md` (the visual system), `BRAND.md` (the identity and voice). These are always current or they are broken.
 - **Next**, what happens after this. `TODOS.md` (the plan index and backlog) plus the plan files it points at.
 
-`CLAUDE.md` sits outside the tenses: it is how to work in the repo, procedure not content. `FRICTION.md` records where the process itself hurt.
+`CLAUDE.md` sits outside the tenses: it is how to work in the repo, procedure not content. A project that opts in to `FRICTION.md` records there where the process itself hurt.
 
 ## The files, and the one thing each owns
 
@@ -26,12 +26,19 @@ Each file owns exactly one responsibility. Duplication between any two is drift 
 | `ARCHITECTURE.md` | Technical truth: stack, topology, data model, decisions | Design or product framing |
 | `CLAUDE.md` | How to work in this repo: procedure and conventions | Content copied from the others |
 | `NOTES.md` | Why: decisions and the alternatives rejected | Routine change logs (that is git) |
-| `PROMPTS.md` | What happened, in order: summary, phases, and (optionally) a raw log | Curated narrative masquerading as history |
-| `FRICTION.md` | Where the process hurt: friction and candidate fixes | Product bugs |
 | `SECURITY.md` | How to report a vulnerability: the disclosure contact | Internal security detail or secrets |
 | `TODOS.md` | The plan index, what is in flight, the priority queue, the backlog, and closed units; shape owned by `todos-spec.md` | Vague wishes without an owner |
 
 Smaller projects can omit `ARCHITECTURE.md` (fold the data model into `PRODUCT.md` or `CLAUDE.md`) and `BRAND.md` (only if the project genuinely has no outward voice). Everything else is load-bearing for a shipping product. **The full set is the web-product shape, not a universal mandate:** `scaffold`'s profiles (experiment, internal-tool, web-product, service, library) each select the subset that project kind actually needs; an experiment carries a README and NOTES, a library's README is its product surface and it has no DESIGN. The ownership rules above apply to whichever files exist.
+
+### Opt-in working docs
+
+`PROMPTS.md` and `FRICTION.md` are not in the default doc set. A project adds either one only by choice, and no profile requires them. Once a project keeps one, the self-maintenance cadence below applies to it, and the file owns one responsibility:
+
+- `PROMPTS.md` owns what happened, in order: summary, phases, and (optionally) a raw log. It is never curated narrative masquerading as history.
+- `FRICTION.md` owns where the process hurt: friction and candidate fixes. It is never a home for product bugs.
+
+A project that does not keep one is not drifting: `document` reports nothing missing for an absent opt-in doc, and `scaffold` creates one only when the builder opts in.
 
 ## CLAUDE.md is gotchas, not inventory
 
@@ -42,7 +49,7 @@ Two corollaries:
 - **Guardrails earn their residency.** A rule lives in `CLAUDE.md` when it is backed by an incident or enforces a real product constraint. A preference, or a rule a machine check already enforces, shrinks to one line naming the why.
 - **No status-bearing content.** Phase history, "not yet wired" snapshots, machine identifiers, and embedded to-do items rot in a file nobody re-reads critically. `TODOS.md` and `NOTES.md` own state and history; relocating a status fact requires the destination to be current for it, and a stale destination is repaired first.
 
-The self-maintenance cadence for `NOTES.md`, `PROMPTS.md`, and `FRICTION.md` is likewise owned elsewhere (the `document` skill; see below): a project `CLAUDE.md` points there instead of inlining the protocol.
+The self-maintenance cadence for `NOTES.md`, and for `PROMPTS.md` and `FRICTION.md` where the project keeps them (see "Opt-in working docs"), is likewise owned elsewhere (the `document` skill; see below): a project `CLAUDE.md` points there instead of inlining the protocol.
 
 ## Source-of-truth rules
 
@@ -60,7 +67,7 @@ Living specifications have always failed for one reason: humans would not keep t
 
 - Never aspirational. A feature that is planned but not built lives in `TODOS.md` and the plan files, not in `PRODUCT.md`. When it ships, it moves into `PRODUCT.md` in the same commit, and out of the backlog.
 - Never stale. If code and spec disagree, that is a drift violation `document` must resolve (repair the doc to match observed behavior, or flag a suspected regression when a test or an intent claim says the code, not the doc, is what changed).
-- The always-current north star. A person or an agent reads `PRODUCT.md` first to understand what the product is now; the history of how it got there lives in `NOTES.md` and `PROMPTS.md`.
+- The always-current north star. A person or an agent reads `PRODUCT.md` first to understand what the product is now; the history of how it got there lives in `NOTES.md`, and in `PROMPTS.md` where the project keeps it.
 
 This is what lets one spec survive from greenfield exploration to a new feature two years later: it is always present-tense truth, and the logs behind it carry the timeline.
 
@@ -86,7 +93,7 @@ The resume rule (a standing instruction in a scaffolded `CLAUDE.md`: read the in
 
 ## Lesson promotion (how a recurring lesson becomes enforcement)
 
-A lesson that recurs, two or more `FRICTION.md` entries, or one entry plus a repeat in the wild, has outgrown the file it was logged in. Promote it:
+A lesson that recurs, two or more `FRICTION.md` entries (where the project keeps one, see "Opt-in working docs"), or one entry plus a repeat in the wild, has outgrown the file it was logged in. Promote it:
 
 1. **Sweep the siblings.** Before fixing the one instance, find every place the same class of mistake can occur, so the fix covers the class, not the anecdote.
 2. **Classify to the earliest durable owner that can enforce it.** The ladder, weakest to strongest: a prose rule in the relevant doc; a rule in the owning skill's text; a review-checklist item; a schema constraint or validation script that fails the build. Climb only as high as the lesson's cost justifies; a hard rule that only exists as prose is a hope.
@@ -96,12 +103,12 @@ To make promotion decidable, a `FRICTION.md` entry may carry an optional maturit
 
 ## Self-maintenance cadence
 
-The working docs are maintained as work happens, never in an end-of-session cleanup: a decision worth preserving lands in `NOTES.md` in the same turn, a finished unit of work gets its `PROMPTS.md` phase entry and its next plan (the plan chain), a product change updates `PRODUCT.md` in the same commit (the forever-spec invariant), observed friction lands in `FRICTION.md`, and finalizing a unit of work verifies all of the above are current before the change lands.
+The working docs are maintained as work happens, never in an end-of-session cleanup: a decision worth preserving lands in `NOTES.md` in the same turn, a finished unit of work gets its next plan (the plan chain) and, where the project keeps `PROMPTS.md`, its phase entry, a product change updates `PRODUCT.md` in the same commit (the forever-spec invariant), observed friction lands in `FRICTION.md` where the project keeps one, and finalizing a unit of work verifies all of the above that exist are current before the change lands.
 
-The mechanics (what each of `NOTES.md`, `PROMPTS.md`, and `FRICTION.md` records, in what shape, and exactly when) are owned by the `document` skill's self-maintenance section; this spec states the invariant and defers the procedure there, per its own one-owner rule, and a project's `CLAUDE.md` points at that skill rather than restating the protocol.
+The mechanics (what each of `NOTES.md` and, where kept, `PROMPTS.md` and `FRICTION.md` records, in what shape, and exactly when) are owned by the `document` skill's self-maintenance section; this spec states the invariant and defers the procedure there, per its own one-owner rule, and a project's `CLAUDE.md` points at that skill rather than restating the protocol.
 
 ## A check keeps the docs maintained
 
 Self-documentation needs a forcing function, or the docs quietly rot. The forcing function is a check that runs. The `document` skill's truth checklist reconciles the docs against the code before a unit of work closes: it repairs the plain mismatches and flags a suspected regression, and its cold-start drill proves that a fresh session can resume from the docs alone. Where a script can check a fact (a count, a list, a path), put that check in the project's own gate, so a stale doc fails the build.
 
-Rendering the repo's docs as a product surface is an option, not the forcing function. A rendered page shows staleness only to a reader who already knows the truth, so it never replaces the check. Build one when an external audience has a reason to read it; the `document` skill's `public` and `internal` modes own how.
+Rendering the repo's docs as a product surface is an option, not the forcing function. A rendered page shows staleness only to a reader who already knows the truth, so it never replaces the check. Build one when an external audience has a reason to read it; the builder owns that surface, and `document reconcile` pulls an existing one current.

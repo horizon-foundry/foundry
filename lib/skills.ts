@@ -22,7 +22,7 @@ export const STAGES: { id: Stage; label: string; caption: string; line: string }
 
 // DRAFT copy for Craig: what each stage passes on, and the line under the
 // stages. Every mechanism is one a SKILL.md states: frame declares the product
-// and security frame, foundry check cites the event plan, the brand approval
+// and security frame, foundry reads the event plan, the brand approval
 // and the docs reconcile, and production-audit reads those declarations, where
 // a blank one is a finding. Approved copy replaces this block in place.
 export const HANDOFF: Record<Stage, { to: string; what: string }> = {
@@ -59,9 +59,24 @@ const SKILL_STAGE: Record<string, Stage> = {
   mobile: "forge",
   "brand-voice": "forge",
   readout: "forge",
-  foundry: "deliver",
   "production-audit": "deliver",
 };
+
+// The front door is a command, not a stage: foundry reads the project's
+// declarations, runs the read-only checks and calls the skills below it. It
+// stays out of SKILL_STAGE and out of every "N skills" count, and keeps an
+// ORDER entry and a SKILL_COPY entry because its page still renders. The
+// suite's count claims are the directories minus this one
+// (scripts/check-skill-surfaces.mjs reads the line below).
+export const FRONT_DOOR = "foundry";
+
+// The skills the front door invokes: production-audit and document
+// --report-only in its read-only pass, and mobile, instrumentation and
+// brand-voice as fixes after a go-ahead. None of them, and not the front door
+// itself, may carry `disable-model-invocation`: a flagged skill has no
+// description in context and Claude Code blocks a call the user did not type,
+// so foundry could not call it (scripts/check-skill-surfaces.mjs enforces it).
+export const FRONT_DOOR_RUNS = ["production-audit", "document", "mobile", "instrumentation", "brand-voice"];
 
 // Display order: by stage, in the order the work happens.
 const ORDER = [
@@ -320,7 +335,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
   document: {
     "tagline": "Keeps your docs true to the code, and flags a suspected regression instead of documenting the bug.",
     "headline": "A wrong doc is worse than no doc.",
-    "sub": "document checks your docs against what the code does and repairs the plain mismatches. Where the project has an outside audience, it keeps the public pages current too.",
+    "sub": "document checks your docs against what the code does and repairs the plain mismatches. Where the project already renders its docs, it pulls those pages current too.",
     "highlights": [
       {
         "title": "It tells drift from regression",
@@ -340,7 +355,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
       },
       {
         "title": "It tests the handoff",
-        "line": "In reconcile mode, a fresh agent given only the repo must find the plan, name the next step, and start the app."
+        "line": "When it reconciles, a fresh agent given only the repo must find the plan, name the next step, and start the app."
       }
     ],
     "moments": [
@@ -757,33 +772,31 @@ const SKILL_COPY: Record<string, SkillCopy> = {
     }
   },
   foundry: {
-    "tagline": "One pass over the release checks your project needs, then a hand-off to production-audit for the verdict.",
+    "tagline": "One pass over the release checks your project needs, ending in production-audit's verdict.",
     "headline": "Every release check, in one pass, before you ship.",
-    "sub": "foundry works out which checks this release needs: a CLI is not a public web product. foundry check previews where each stands. foundry prepare runs the skills that close gaps.",
+    "sub": "foundry works out which checks this release needs: a CLI is not a public web product. It runs the read-only ones, says what a full audit costs before it runs one, and ends in the audit's verdict. A fix runs only when you name it.",
     "highlights": [
       {
         "title": "Your release, your checks",
         "line": "Its gates, the checks a release must pass, come from your project's type, risk, and launch audience."
       },
       {
-        "title": "Preview first, change on request",
-        "line": "foundry check is read-only and cites records that already exist. Only foundry prepare changes anything, and only when you run it.",
+        "title": "Read first, change on your word",
+        "line": "foundry reads your declarations and runs only read-only checks. It changes files when your next message names the fixes to apply.",
         "figure": {
           "kind": "states",
           "items": [
             "met",
+            "at-risk",
             "not-met",
-            "not-applicable",
-            "waived",
             "not-assessed",
-            "blocked",
-            "accepted-risk"
+            "not-applicable"
           ]
         }
       },
       {
         "title": "It never judges its own work",
-        "line": "After prepare, it hands off to a fresh production-audit run for the verdict, because the work that fixed things cannot judge itself."
+        "line": "After a fix, it says what the earlier verdict no longer covers and points to a fresh production-audit run, because the work that fixed things cannot judge itself."
       }
     ],
     "moments": [
@@ -796,12 +809,12 @@ const SKILL_COPY: Record<string, SkillCopy> = {
       "skill": "production-audit"
     },
     "specimen": {
-      "title": "foundry check scorecard",
+      "title": "foundry gate table",
       "provenance": "illustrative",
       "columns": [
         "gate",
         "policy",
-        "state",
+        "status",
         "record cited"
       ],
       "rows": [
@@ -810,7 +823,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
             "document",
             "required",
             "met",
-            "last reconcile outcome, current"
+            "reconcile --report-only, nothing to repair"
           ]
         },
         {
@@ -868,7 +881,7 @@ const SKILL_COPY: Record<string, SkillCopy> = {
       "You want to accept risks on purpose, not meet them in production."
     ],
     "notFor": {
-      "text": "Not for previewing your release checks. foundry check does that.",
+      "text": "Not for one pass over every release check. foundry does that.",
       "skill": "foundry"
     },
     "specimen": {
@@ -982,6 +995,12 @@ export function listSkills(): SkillMeta[] {
       (ORDER.indexOf(a.slug) + 1 || 99) - (ORDER.indexOf(b.slug) + 1 || 99),
   );
 }
+
+// The skills the count claims cover: every skill except the front door.
+export const countedSkills = (): SkillMeta[] =>
+  listSkills().filter((s) => s.slug !== FRONT_DOOR);
+
+export const frontDoor = () => getSkill(FRONT_DOOR);
 
 export function getSkill(
   slug: string,

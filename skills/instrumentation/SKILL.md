@@ -10,7 +10,7 @@ description: Use when adding analytics or event tracking, instrumenting a funnel
 
 ## Overview
 
-This is a ship gate, and its weight follows the project's declared release policy. The `foundry` skill owns what required, optional, and waived each do to a release; this skill produces the record they are scored against.
+This is a ship gate, and its weight follows the project's declared release policy. `release-policy.md` in production-audit owns what required, optional, and waived each do to a release; this skill produces the record they are scored against.
 
 Most instrumentation is added after the fact, as scattered `capture()` calls that never answer a real question. The discipline: decide what you need to learn first, instrument the whole path to it on one identity, make the capture reliable. Analytics that silently drops events or splits a user across two identities is worse than none: it produces confident, wrong funnels.
 
@@ -19,7 +19,7 @@ Most instrumentation is added after the fact, as scattered `capture()` calls tha
 - System observability (errors, latency, saturation, alerting): a different question with its own discipline, assessed by `production-audit`'s operability dimension; never folded into the event plan (see "Product analytics is not observability").
 - Choosing the product's success measure: the frame declares it; this skill derives activation from it and instruments the path.
 - Building or reviewing the surface that DISPLAYS the numbers (a dashboard, a report, an experiment read-out): `readout`. This skill ends when reliable events exist; whether a reader can act on them without being misled is a separate discipline with its own failure mode.
-- Scoring the instrumentation gate or issuing a ship verdict: `foundry check` cites the records; `production-audit` judges.
+- Scoring the instrumentation gate or issuing a ship verdict: `foundry` cites the records; `production-audit` judges.
 
 ## Steps
 
@@ -91,7 +91,7 @@ The gate is "you can answer whether it is working and you decided how", not "eve
 
 One shape earns a narrow exception: a version or update check that exists for the user's benefit. It qualifies only when it clears every bar at once: the check does something for the user (tells them they are behind), the disclosure is part of the feature (what is sent, when, where it is written down), the opt-out is enforced in the command that runs the check rather than promised in prose, no user, machine, or install identity is ever attached, and a failed check never blocks or degrades the product. The byproduct counts are the only telemetry such a tool should carry.
 
-**The waiver has a fixed home**: the release policy block in the project's PRODUCT.md, as the instrumentation gate's entry, `instrumentation: waived (<reason>, <owner>, <revisit date>)`. That is exactly where `foundry check` cites it. A waiver written there is the gate answered until its revisit date; a waiver stated nowhere is not a waiver, it is an undocumented gap, and the gate fails.
+**The waiver has a fixed home**: the release policy block in the project's PRODUCT.md, as the instrumentation gate's entry, `instrumentation: waived (<reason>, <owner>, <revisit date>)`. That is exactly where `production-audit` reads it. A waiver written there is the gate answered until its revisit date; a waiver stated nowhere is not a waiver, it is an undocumented gap, and the gate fails.
 
 ## Version check
 

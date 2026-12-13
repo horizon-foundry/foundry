@@ -1,6 +1,7 @@
 ---
 name: scaffold
 version: 0.2.1
+disable-model-invocation: true
 description: Use when starting a new project, or when an existing project still has placeholder markers in its docs. Declares the project's profile (experiment, internal-tool, web-product, service, or library) and stands up what it needs. Not for maintaining docs on an already-scaffolded project (that is document) or deciding whether the idea is worth building (that is frame).
 ---
 
@@ -33,7 +34,7 @@ The sections after "When NOT to use" are the reference each step points at.
 
    This is the reading half of the plan chain that `phase-plan` writes. It lives as an instruction (and, where the harness supports it, a session-start hook) rather than a skill, because "read the plan first" is an invariant, not a judgment call.
 7. **First commit.** On a fresh repo, this lands on its default branch: "Fill scaffold placeholders for <name>", and after this one commit you switch to feature branches. In an existing repo, follow its branch policy instead (if it protects the default branch, open the scaffold as a branch and PR, do not push straight to it). Respecting an existing team's rules (see "Respect what already exists") outranks this default.
-8. **Hand off to `document`.** Tell the builder that `document reconcile` keeps this doc set true to the code from here, and that a rendered docs surface is their choice: `document public` builds a public hub for an external audience, `document internal` a gated portal. Build neither unless the builder asks.
+8. **Hand off to `document`.** Tell the builder that `document reconcile` keeps this doc set true to the code from here, and that a rendered docs surface is the builder's own: `document` pulls an existing one current and never builds one.
 9. **Verify the scaffold.** Run `grep -r "{placeholder}"` across the created doc set and confirm zero markers remain, or list the deliberate remainders and why each stays. Run the TODOS linter on `TODOS.md` and fix every error before finishing: `node <foundry checkout>/scripts/todos/cli.mjs lint TODOS.md` (the reference linter in this suite's repo; it has no dependencies, so any machine with node and a Foundry checkout can run it). An install ships only this skill's directory, so where there is no Foundry checkout, say plainly that the linter was not run and check the five sections against the conformance table in the standard by hand. Confirm `TODOS.md` has the five sections in order, `CLAUDE.md` carries the resume rule and a `Profile:` line matching step 1. Leftover placeholders are this skill's own trigger condition, so it checks its defining failure before finishing. End by reporting the list of files created.
 
 ## When NOT to use
@@ -50,10 +51,10 @@ One question decides most of the rest: **what is this?**
 | Profile | It exists to | Doc set | License posture | Ship shape |
 |---|---|---|---|---|
 | experiment | Answer a question | README (the question, how to run, what was learned) + NOTES; TODOS if it runs more than a week | None yet; decided at graduation | None required |
-| internal-tool | Serve teammates | CLAUDE, README, PRODUCT (short), NOTES, PROMPTS, FRICTION, TODOS; DESIGN/BRAND only if it has a real UI surface | Usually none (org-owned); ask, never assume | Wherever the team runs internal things; respect what exists |
-| web-product | Serve users | Core docs (CLAUDE, README, PRODUCT, ARCHITECTURE, DESIGN, BRAND, NOTES, TODOS, SECURITY) + a LICENSE or ownership declaration as appropriate; PROMPTS/FRICTION as optional workflow conventions | Per the interview; never silently defaulted | Real build + deploy config, security headers, env validation, a testing + CI baseline, from the first commit |
+| internal-tool | Serve teammates | CLAUDE, README, PRODUCT (short), NOTES, TODOS; DESIGN/BRAND only if it has a real UI surface | Usually none (org-owned); ask, never assume | Wherever the team runs internal things; respect what exists |
+| web-product | Serve users | Core docs (CLAUDE, README, PRODUCT, ARCHITECTURE, DESIGN, BRAND, NOTES, TODOS, SECURITY) + a LICENSE or ownership declaration as appropriate; PROMPTS and FRICTION: opt-in | Per the interview; never silently defaulted | Real build + deploy config, security headers, env validation, a testing + CI baseline, from the first commit |
 | service | Serve callers (API, backend, job) | Full set including ARCHITECTURE, minus DESIGN/BRAND (unless it ships a console or has an outward voice) | Per the interview | Container or host of choice; a health endpoint and log story are part of the shape |
-| library | Be consumed as code | README **is** the product surface (install, API, examples) + CLAUDE, NOTES, PROMPTS, TODOS, SECURITY, LICENSE; no DESIGN | Load-bearing: consumers need one; always ask | No deploy config; a publish path instead (registry, semver, changelog) |
+| library | Be consumed as code | README **is** the product surface (install, API, examples) + CLAUDE, NOTES, TODOS, SECURITY, LICENSE; no DESIGN | Load-bearing: consumers need one; always ask | No deploy config; a publish path instead (registry, semver, changelog) |
 
 **The rigor is "never accidentally promote a prototype", not "never prototype."** An experiment is allowed to be light. What it is not allowed to do is quietly gain users and features while still shaped like an experiment. Its README says what it is. Graduation is explicit: re-run scaffold with the real profile. That is when the license, the deploy path, and the full doc set arrive.
 
@@ -71,7 +72,7 @@ When you scaffold into an existing team, org, or repo context, the existing stan
 
 When no template repo exists, create each file with these sections. The one-line ownership rule per file comes from the doc-set spec (linked in the Overview). These skeletons are the minimum viable shape, not a ceiling. Use `{placeholder}` markers for anything the interview has not answered yet.
 
-- **`CLAUDE.md`**: project heading; Additional Context pointer ("Read README.md and TODOS.md for backlog and planned work"); brief Project Overview that opens with a `Profile: <experiment|internal-tool|web-product|service|library>` line (the recorded answer to step 1; without it a later check cannot tell a missing `BRAND.md` from one the profile never needed); the project's gotchas, conventions, and source-of-truth rules (grown as they are earned; see the doc-set spec's "CLAUDE.md is gotchas, not inventory"); the resume rule (step 6 above); Commit Workflow overrides. Anything derivable by inspecting the repo (file trees, stack tables, command inventories) stays out; the README owns the human-facing versions of those. The self-maintenance cadence for NOTES/PROMPTS/FRICTION is a one-line pointer to the `document` skill, never an inlined protocol.
+- **`CLAUDE.md`**: project heading; Additional Context pointer ("Read README.md and TODOS.md for backlog and planned work"); brief Project Overview that opens with a `Profile: <experiment|internal-tool|web-product|service|library>` line (the recorded answer to step 1; without it a later check cannot tell a missing `BRAND.md` from one the profile never needed); the project's gotchas, conventions, and source-of-truth rules (grown as they are earned; see the doc-set spec's "CLAUDE.md is gotchas, not inventory"); the resume rule (step 6 above); Commit Workflow overrides. Anything derivable by inspecting the repo (file trees, stack tables, command inventories) stays out; the README owns the human-facing versions of those. The self-maintenance cadence for NOTES, plus any opt-in working docs the project keeps (PROMPTS, FRICTION), is a one-line pointer to the `document` skill, never an inlined protocol.
 - **`README.md`**: heading + one-line description; Tech Stack table; Requirements; Local Development commands; Building and Deployment (or Publishing); Project Structure; License line.
 - **`PRODUCT.md`**: what the product is (present tense), who it serves, why it exists; the security frame (step 4); core flows; explicit non-goals. Opens with the frame if `frame` has run.
 - **`SECURITY.md`** (web-product, service, and library profiles): how to report a vulnerability, with the disclosure contact from the interview.
@@ -79,8 +80,8 @@ When no template repo exists, create each file with these sections. The one-line
 - **`DESIGN.md`**: token table (color, type, spacing), component inventory, motion rules. Only if the project has a visual surface.
 - **`BRAND.md`**: purpose, positioning, personality, voice and tone, glossary, copy rules. Only if the project has an outward voice.
 - **`NOTES.md`**: dated decision entries: the decision, the reasoning, the rejected alternative(s).
-- **`PROMPTS.md`** (this suite's session-narrative convention, not a universal requirement; a team with its own history log can drop it): Summary paragraph; Phases (chronological narrative); Origin and direction.
-- **`FRICTION.md`** (same status: the suite's process-friction convention, optional where a team logs friction elsewhere): dated entries with three fields: What happened, Likely cause, Candidate improvement.
+- **`PROMPTS.md`** (only when the builder opts in; this suite's session-narrative convention, never part of a profile's default set): Summary paragraph; Phases (chronological narrative); Origin and direction.
+- **`FRICTION.md`** (only when the builder opts in; the suite's process-friction convention, never part of a profile's default set): dated entries with three fields: What happened, Likely cause, Candidate improvement.
 - **`TODOS.md`**: the five sections of the Foundry TODOS standard (https://raw.githubusercontent.com/horizon-foundry/foundry/main/reference/todos-spec.md), in order: `## Master Plan` (a pointer to the master plan file and a `### Phase Plans` checklist index), `## Now`, `## Up Next`, `## Backlog`, `## Done`. Empty sections stay, so a later tool finds every list where the standard says it is.
 - **`LICENSE`**: per the interview answer (see step 3; never silently defaulted).
 

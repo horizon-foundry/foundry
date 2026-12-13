@@ -154,6 +154,10 @@ The ask was to hold a widely shared production readiness checklist against the s
 
 The ask came from using the suite on a real client project: scaffold sent the work to frame, and frame drafted from history without ever asking for the product detail the builder was holding. Craig asked whether the skill had gone wrong, and it had: the step never said how to obtain the declaration. The fix went through a coherence review, a sibling sweep that found the same gap in two more skills, a second review pass, and the rendered critic, which also caught that numbered lists on the skill pages showed no numbers.
 
+### Ten skills and one command, Unit 3 (2026-11-28)
+
+The ask was to make `foundry` the front door to a release decision and to keep the suite's counts honest: ten skills and one command. The unit ran in steps on `feat/ten-skills`. The front door was rebuilt to read the declarations, resolve a run plan, state its cost, run `document reconcile --report-only` and then `production-audit`, and end in the audit's verdict with a gate table and fixes by skill, changing files only on a go-ahead. `lib/skills.ts` gained `FRONT_DOOR`, `countedSkills()` and `FRONT_DOOR_RUNS`, and the surface gate reads them. The release policy text moved into `production-audit`. The last step reordered `production-audit/SKILL.md` so the hard rules, the gate rules and the report step sit in the first 12,500 characters, because Claude Code re-attaches only the first 5,000 tokens of an invoked skill after a compaction; the gate fails when they leave it. The step moves whole blocks, so it is redone mechanically after any rebase onto the other units.
+
 ## Origin and direction
 
 This section records the decisions that shaped the build, in the project's own voice.

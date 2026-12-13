@@ -37,7 +37,7 @@ export function UnlockForm({ initialError }: { initialError?: string }) {
         <h1 className="d-h2">Sign-in link sent.</h1>
         <div className="ul-body">
           <p className="t-lead">
-            We emailed a one-time sign-in link to{" "}
+            A one-time sign-in link went to{" "}
             <span className="ul-sent">{state.email}</span>. Open it on this
             device to view your reports. The link expires after a short window;
             if it lapses, request a fresh one.
@@ -58,7 +58,7 @@ export function UnlockForm({ initialError }: { initialError?: string }) {
         <p className="t-lead">
           The skills never require an account. Signing in exists for one thing
           only: viewing your audit reports, which carry findings and are never
-          public. Enter your email and we send a one-time sign-in link.
+          public. Enter your email to get a one-time sign-in link.
         </p>
 
         <form action={formAction} className="ul-form">

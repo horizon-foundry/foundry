@@ -12,10 +12,10 @@ A row carries no status: status comes from running its owner, or from an outside
 | security-frame-declared | Security posture is declared before building: the data classes held, the trust boundaries, the sign-in model, and where secrets live. | frame | always | record |
 | sign-in-model-declared | The declared sign-in model names the factors and the account recovery path, or states that there are no accounts. | frame | always | record |
 | regulated-regime-named | A regulated class of data names the regime that governs it. | frame | the product holds regulated data | record |
-| release-policy-declared | The release policy states the project type, the risk tier and the audience, and lists which gates it requires. | foundry | always | record |
-| commitments-declared | Each buyer or contract requirement in force is listed with the record that proves it. | foundry | a buyer or contract sets a requirement | record |
+| release-policy-declared | The release policy states the project type, the risk tier and the audience, and lists which gates it requires. | production-audit | always | record |
+| commitments-declared | Each buyer or contract requirement in force is listed with the record that proves it. | production-audit | a buyer or contract sets a requirement | record |
 | recovery-targets-declared | The release policy states the longest recovery time and the largest data loss the product accepts. | production-audit/data-migration-safety | the product has a datastore | record |
-| gate-exceptions-owned | Each waived gate names a reason, an owner and a revisit date, and past that date the gate is scored as required. | foundry | a gate is waived | record |
+| gate-exceptions-owned | Each waived gate names a reason, an owner and a revisit date, and past that date the gate is scored as required. | production-audit | a gate is waived | record |
 | feature-intent-declared | A substantial feature states what it must do and what observation would show the design wrong, before any plan is written. | feature-design | a substantial feature is being designed | record |
 | acceptance-source-recorded | The design record names the customer who supplied the acceptance criteria. | feature-design | a named customer supplies acceptance criteria | record |
 | disclosure-contact-published | The repository says where to send a report of a vulnerability. | scaffold | the project is a web product, a service, or a library | record |

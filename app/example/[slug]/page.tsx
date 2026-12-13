@@ -105,8 +105,8 @@ export default async function ExampleReport({
               note={
                 exampleKind(report.meta) === "self-audit" ? (
                   <>
-                    <strong>Our own audit.</strong> We ran{" "}
-                    <span className="cmd">/production-audit</span> on
+                    <strong>Foundry&apos;s own audit.</strong> Horizon Foundry
+                    ran <span className="cmd">/production-audit</span> on
                     Foundry&apos;s own public repo. Check it against the
                     source.
                   </>

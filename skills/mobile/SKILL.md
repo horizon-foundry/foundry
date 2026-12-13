@@ -10,7 +10,7 @@ description: Use when building or fixing a mobile, touch, or small-screen experi
 
 ## Overview
 
-This is a ship gate where a mobile surface exists, and its weight follows the project's declared release policy (the `foundry` skill owns the required/optional/waived semantics). Absent a declared policy, required is the default for any real audience: a core flow that breaks on a phone holds the release.
+This is a ship gate where a mobile surface exists, and its weight follows the project's declared release policy (`release-policy.md` in production-audit owns the required/optional/waived semantics). Absent a declared policy, required is the default for any real audience: a core flow that breaks on a phone holds the release.
 
 Desktop-designed UI does not degrade gracefully to a phone. It breaks in specific, repeatable ways. The core discipline is not a list of CSS fixes. It is a loop (steps 1 to 4): **reproduce the exact reported state and instrument it before you change anything.** The most common mobile failure is not the bug itself. It is misdiagnosing the bug and fixing the wrong mechanism. Everything after the steps is a catalog of **diagnostic candidates**: the usual suspects the probe confirms or clears, never fixes to apply blind.
 
@@ -22,7 +22,7 @@ Desktop-designed UI does not degrade gracefully to a phone. It breaks in specifi
 
 ## Steps
 
-Two kinds of run reach this skill. A **bug run** starts from a reported defect: start at step 1, and end at step 6. A **gate-verification run** has no reported defect (this is how `foundry prepare` invokes it to close a mobile gate): start at step 5, and end at step 6. A matrix row that fails during a gate run is a defect: take it through steps 1 to 4, then return to step 5.
+Two kinds of run reach this skill. A **bug run** starts from a reported defect: start at step 1, and end at step 6. A **gate-verification run** has no reported defect (this is how `foundry` invokes it after a go-ahead, to close a mobile gate): start at step 5, and end at step 6. A matrix row that fails during a gate run is a defect: take it through steps 1 to 4, then return to step 5.
 
 1. **Reproduce the exact state, untouched, and instrument it before you change anything.** Load the surface at a real device width and look before you touch. If the report is "on first load X happens", capture first-load-untouched, not the state after you interact. Read the actual mechanism, not the symptom: `document.activeElement` (is something autofocused?), scroll position (did the page scroll to an input?), `getComputedStyle`, and `matchMedia('(pointer: coarse)').matches`. A white bar or a scrolled page has several possible causes. Confirm which one before fixing. Fixing the plausible cause instead of the real one is the biggest mobile time sink. Check: the observed mechanism is recorded before anything changes.
 2. **Diagnose against the candidate catalog** ("The usual suspects"), naming the confirmed cause. Check: the cause is stated with its probe evidence, not assumed.
@@ -70,7 +70,7 @@ One width is a spot check, not verification. When mobile is a release gate, walk
 | Keyboard-only | The flow completes without touch (external keyboard users, switch access) |
 | Real devices | Follow the product's declared support matrix: for a product that supports both, one pass on real iOS Safari AND one on real Android Chrome; a product scoped to one managed platform verifies that one and records the scope. Emulators do not exercise the soft keyboard, autofill, or scroll physics |
 
-**The filled matrix is the run's artifact** (step 6). One row per case (three widths, landscape, text zoom, software keyboard, keyboard-only, iOS Safari, Android Chrome), marked pass, fail, or unverified with the exact check to run, per core flow. The file lets a later `foundry check` or audit cite a record instead of a claim. An unfilled matrix means the skill did not run.
+**The filled matrix is the run's artifact** (step 6). One row per case (three widths, landscape, text zoom, software keyboard, keyboard-only, iOS Safari, Android Chrome), marked pass, fail, or unverified with the exact check to run, per core flow. The file lets a later `foundry` run or audit cite a record instead of a claim. An unfilled matrix means the skill did not run.
 
 Anything the run could not cover is reported as unverified, with the check to run. This is the same honesty rule the audit uses. "Works on mobile" with an untested matrix row is a claim, not a result.
 

@@ -126,7 +126,7 @@ function ExampleCard({
         })();
   const { kind } = view;
   const label = {
-    "self-audit": "Our own audit",
+    "self-audit": "Foundry's own audit",
     illustrative: "Illustrative sample",
     "private-summary": "Real product, private report",
   }[kind];

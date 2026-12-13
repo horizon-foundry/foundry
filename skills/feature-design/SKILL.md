@@ -1,6 +1,7 @@
 ---
 name: feature-design
 version: 0.2.1
+disable-model-invocation: true
 description: Use when a substantial feature is being designed inside an existing codebase, before any implementation plan is written. The builder declares the feature; the skill audits the declaration against the repository. Not an interview, not the implementation plan (phase-plan), not a verdict (production-audit).
 ---
 

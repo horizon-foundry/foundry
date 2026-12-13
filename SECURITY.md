@@ -13,7 +13,7 @@ is fixed.
 Please do not open a public issue for a security problem.
 
 Include what you found, where (a file and line, or a URL), and how to reproduce
-it. We aim to acknowledge within a few days.
+it. Horizon Foundry aims to acknowledge within a few days.
 
 ## Scope
 
@@ -22,7 +22,7 @@ it. We aim to acknowledge within a few days.
   disclosed, rate-limited version check: at most daily, the skill name and its
   installed version, nothing else, opt out with `FOUNDRY_NO_VERSION_CHECK`
   (the README's "Version check" section is the full contract). Like any HTTPS
-  request, the connection itself carries your IP address to our server; we do
+  request, the connection itself carries your IP address to Foundry's server, which does
   not record it or attach it to the event.
 - **The site** hosts published audit reports. A report is private to its owner
   behind Supabase magic-link sign-in; only the public example reports are

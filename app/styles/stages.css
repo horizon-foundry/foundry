@@ -4,6 +4,21 @@
    stage. Always on Ink. Shared by the homepage and /skills (components/StageRail.tsx).
    Imported by globals.css. Colors are ground-relative. */
 
+/* The front door: one plain row above the stages, ruled like them. On a phone
+   the command sits over its tagline; from the split the two share the rail's
+   own columns. */
+.home-door {
+  --cmd-fs: 1.125rem;
+  padding: 28px 0 36px;
+  border-top: 2px solid var(--rule);
+}
+.home-door .home-cmd-tag {
+  max-inline-size: 60ch;
+}
+.home-door-link {
+  padding: 0;
+}
+
 /* The list closes with the rule it opens with. */
 .home-stages {
   margin-top: 56px;
@@ -173,6 +188,12 @@
   .home-handoff {
     grid-column: 2;
   }
+  .home-door-link {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    column-gap: 52px;
+    align-items: baseline;
+  }
   .home-handoff {
     grid-template-columns: minmax(0, 1fr);
     align-self: start;
@@ -214,8 +235,11 @@
   .home-stage {
     padding: 28px 0 44px;
   }
-  .home-cmds {
+  .home-cmds,
+  .home-door {
     --cmd-fs: 1rem;
+  }
+  .home-cmds {
     --cmd-gap: 16px;
   }
 }
@@ -238,11 +262,12 @@
   padding: 0 0 var(--section-y);
 }
 /* The Slate head already ends where the list begins, so the list does not
-   open with a rule of its own. */
+   open with a rule of its own: the front door row opens it, and the first
+   stage's rule closes the door. */
 .skills-list .home-stages {
   margin-top: 0;
 }
-.skills-list .home-stage:first-child {
+.skills-list .home-door {
   border-top: 0;
   padding-top: 48px;
 }
