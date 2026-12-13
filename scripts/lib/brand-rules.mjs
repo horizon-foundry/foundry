@@ -11,6 +11,8 @@
 // geometry. Both sweeps exempt it by path, and the test file imports the
 // literals from here, so nothing else has a reason to quote them.
 
+import { buildCellMark, cellMarkShapes, cellMarkSize, AMBER } from "../../lib/cell-mark.mjs";
+
 // Every mark this site has retired. A literal is a prefix of the old path or
 // the old viewBox, which a copy of the old file carries and a new drawing
 // never does.
@@ -120,4 +122,71 @@ export function amberFills(html) {
     out.push(m[1].toLowerCase() === "path" ? (m[0].match(/\sd="([^"]+)"/)?.[1] ?? "") : "");
   }
   return out;
+}
+
+// The cell mark (lib/cell-mark.mjs, a second rendering of the HF mark at 64px
+// and above) is the one place amber fills more than the mark's bar and the
+// unit bar: its bar is 12 amber shapes, 9 whole cells and 3 half cells. They
+// are accepted as ONE thing, the whole generated svg, never one shape at a
+// time. A shape-by-shape rule would pass a lone amber 9 by 9 square on any
+// other svg, a cropped copy of the bar, or an extra cell beside the mark. The
+// expectation is built from the generator, so the rule and the drawing cannot
+// drift apart.
+const CELL_BODY_FILLS = ["var(--color-bone)", "var(--color-ink)"];
+
+function cellMarkExpectation() {
+  const grid = buildCellMark();
+  const { width, height } = cellMarkSize(grid);
+  return {
+    viewBox: `0 0 ${width} ${height}`,
+    // In reading order, as components/brand/CellMark.tsx emits them.
+    shapes: cellMarkShapes(grid).map((s) =>
+      s.kind === "rect"
+        ? { tag: "rect", attrs: { x: String(s.x), y: String(s.y), width: String(s.size), height: String(s.size) }, bar: s.fill === "bar" }
+        : { tag: "path", attrs: { d: s.d }, bar: s.fill === "bar" },
+    ),
+  };
+}
+const CELL_EXPECTED = cellMarkExpectation();
+
+const attrsOf = (text) => {
+  const out = {};
+  for (const m of text.matchAll(/([\w:-]+)="([^"]*)"/g)) out[m[1]] = m[2];
+  return out;
+};
+
+// Whether an svg is the generated cell mark, whole: its own viewBox, no fill
+// on the svg itself, every shape of the drawing in order with exactly the
+// drawing's attributes, the 12 bar shapes in the literal amber, and every other
+// shape in one body color (Bone on a dark ground, Ink on a light one).
+function isGeneratedCellMark(svgAttrs, inner) {
+  const a = attrsOf(svgAttrs);
+  if (a.viewBox !== CELL_EXPECTED.viewBox || "fill" in a) return false;
+  const tags = [...inner.matchAll(/<(rect|path)\b([^>]*)>/g)];
+  const rest = inner.replace(/<(rect|path)\b[^>]*>/g, "").replace(/<\/(?:rect|path)>/g, "");
+  if (rest.trim() !== "" || tags.length !== CELL_EXPECTED.shapes.length) return false;
+  const bodyFills = new Set();
+  for (const [i, shape] of CELL_EXPECTED.shapes.entries()) {
+    const [, tag, raw] = tags[i];
+    const { fill, ...geometry } = attrsOf(raw);
+    if (tag !== shape.tag || JSON.stringify(geometry) !== JSON.stringify(shape.attrs)) return false;
+    if (shape.bar) {
+      if (fill?.toLowerCase() !== AMBER.toLowerCase()) return false;
+    } else {
+      if (!CELL_BODY_FILLS.includes(fill)) return false;
+      bodyFills.add(fill);
+    }
+  }
+  return bodyFills.size === 1;
+}
+
+// The amber fills on a page that are NOT a sanctioned bar: the paths (or "" for
+// a filled element that is not a path) that neither sit in `bars` (the pinned
+// mark bar and unit bar) nor belong to a whole generated cell mark. The caller
+// fails on any entry.
+export function strayAmberFills(html, bars) {
+  const bare = html.replace(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi, (block, svgAttrs, inner) =>
+    isGeneratedCellMark(svgAttrs, inner) ? "" : block,
+  );
+  return amberFills(bare).filter((d) => !bars.has(d));
 }

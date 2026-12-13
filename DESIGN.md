@@ -122,7 +122,7 @@ Seven values and two product scales. Nothing else is a color on this site.
 | Ink | `#14191F` | A ground. The header and the footer on every page. Every command well. Type on the sheet |
 | Slate | `#334455` | The second ground. The rule on Ink. A page opens on it |
 | Bone | `#E8ECF0` | Headings and text on both grounds. The rule on Slate. A filled button |
-| Amber | `#D99A2E` | Fills a bar: the mark's bar, and the unit bar. Never text, never a border, never an outline, never a wash, never a glow |
+| Amber | `#D99A2E` | Fills a bar: the mark's bar, the unit bar, and the bar of the cell mark (The mark and the lockup). Never text, never a border, never an outline, never a wash, never a glow |
 | White | `#FFFFFF` | The verdict sheet, and nothing else. A button's hover |
 | Mist | `#C9D0D8` | Body text on Ink and on Slate |
 | Fog | `#9AA4B0` | Secondary text on Ink only |
@@ -215,7 +215,14 @@ Square corners everywhere. Every radius token resolves to zero. The one rounded 
 
 ### The mark and the lockup
 
-The mark is the HF monogram (`components/brand/Mark.tsx`): viewBox `0 0 128 100`, the amber bar's path drawn first, then the body's. The body is Bone on a dark ground and Ink on a light one. The amber bar is a literal and is never recolored. The mark is never cropped and never redrawn. The paths in `components/brand/paths.ts` are copies of the company's, held by `reference/brand-kit.json`.
+The mark is the HF monogram (`components/brand/Mark.tsx`): viewBox `0 0 128 100`, the amber bar's path drawn first, then the body's. The body is Bone on a dark ground and Ink on a light one. The amber bar is a literal and is never recolored. The mark is never cropped and never redrawn, with one exception, the cell mark below. The paths in `components/brand/paths.ts` are copies of the company's, held by `reference/brand-kit.json`.
+
+**The cell mark is the one exception to "Never crop, recolor or redraw the mark"** (Anti-goals). It is a second sanctioned rendering of the HF mark, drawn in the same square cell as the audit's figures (Craig Martin, 2026-12-13, render A, "a first version": a later revision comes from him). It is 16 by 12 cells, and each of its three cuts (the F's arm, the H's crossbar, the amber bar) is one half cell per row, stepping one cell a row, so each cut is one straight 45 degree line. A half cell is the triangle that keeps its top-left corner. It is built on the grid and is not sampled from the drawn mark, and two differences from the drawn mark stay as approved: the crossbar's cut stops one cell short of the F's stem, and the bar's top row is one cell shorter than the arm above it. The drawing is `lib/cell-mark.mjs`, and `scripts/build-cell-mark.mjs` writes the committed files `scripts/og/cell-mark-on-dark.svg` and `scripts/og/cell-mark-on-light.svg` from it. Four rules bound it:
+
+- **64px of mark height and above, and no smaller.** At 72px the cells read as cells and at 48px they turn to dots. `CellMark` owns the floor and draws the drawn mark below it.
+- **The word is always FOUNDRY in the drawn face.** It is never set in cells.
+- **The drawn mark is unchanged.** It is still the mark in the header, the footer and the icons.
+- **Its amber is its bar and nothing else.** The bar is 12 shapes, nine whole cells and three half cells, in the literal amber. The gates accept amber on exactly those shapes, as one whole generated drawing (Gates, below).
 
 The product lockup (`components/brand/ProductLockup.tsx`) is the untouched mark, then FOUNDRY in Zalando Sans Black capitals. It follows the company's one-line lockup: the capitals are 0.4 of the mark's height, the gap is 0.4 of it, the tracking is `0.05em`. It is live text, because its words are this product's. The header sets it with a 34px mark from 1024 wide and a 26px mark below; the footer uses 26px.
 
@@ -285,6 +292,7 @@ Shared primitives live at the end of `app/globals.css` ("The dark instrument: sh
 - **Install block** (`components/InstallBlock.tsx`): the heading on the left and the instrument on the right. The command well, the line that says what to run next, and one fold (a drawn plus mark) that holds the from-source commands in the same well, the requirements, and what an install touches.
 - **Skill page** (`app/skills/[slug]/page.tsx`, `app/styles/skill.css`): a Slate hero that holds the command as the h1 behind its amber unit bar, the claim, and the skill's specimen in a frame; then bands that turn Ink and Slate. Two tabs stand on the hero's foot, and the current one is Ink like the panel under it. The SKILL.md panel is the `.doc-prose` base with its own look under `.sk-md`.
 - **Report view** (`components/ReportView.tsx`, `components/report-ui.tsx`, `app/styles/report.css`): a report opens on Slate with its name, its mono meta and the verdict sheet (`VerdictStamp` draws the sheet). Everything under it is on Ink, because three severity hues fail as type on Slate: each section's name in a 420px column and its rows beside it. `/reports` and `/unlock` share the sheet's file. The sign-in field is the command well's own: Ink, a 2px Bone edge, mono.
+- **Cell mark** (`components/brand/CellMark.tsx`, `lib/cell-mark.mjs`): the HF mark drawn in cells, the one exception to the mark's one drawing (The mark and the lockup). It takes the ground and a height in px. From 64px up it is one SVG, a square or a triangle per cell, the body in Bone on a dark ground and Ink on a light one and the bar in the literal amber. Below 64px it renders the drawn `Mark`, so no caller can show cells too small. It is decorative like `Mark` and carries no word: the lockup's word is set beside it in the drawn face.
 - **Cells** (`components/Cells.tsx`, `.c`): the figures' one atom, a square that is filled, hollow or hatched. Hue appears on a cell only for a severity; an owner or a map state is told by luminance and outline.
 - **Frame** (`components/Frame.tsx`, `.frame`): a bordered excerpt with a caption at each end of its head. The edge is the ground's 2px rule and the field is Ink.
 - **Design-system page** (`app/design-system/page.tsx`, `app/styles/design-system.css`): a Slate head with the h1, then the system in its own parts, each a section on its own ground, Ink and Slate in turn. Every specimen is the shipped component or the shipped token. A swatch is laid across half Ink and half Slate, so a dark value shows against one of them. Amber's swatch is a bar, because amber has no other form.
@@ -303,8 +311,9 @@ The audit report is read by a detail-oriented but time-poor senior or principal 
 The identity is held by two scripts that `make validate` runs, and by the tests that prove they fail on the identity this site retired.
 
 - `scripts/check-brand-assets.mjs` reads source: the copied files against `reference/brand-kit.json` byte for byte, `public/` as a set, the mark's and the unit bar's paths by exact equality, the lockup's words and ratios, the faces, the share card's source (the mark, the lockup, the home page's h1, and the published self-audit's own verdict) and its render's digest, the manifest and the declared icons.
-- `scripts/check-built-mark.mjs` reads what the site serves: every prerendered page carries the HF mark whole inside the lockup and the company's icon tags; nothing the build emits carries the retired mountain mark or the retired display face; and amber is the fill of a bar and nothing else, in every stylesheet, chunk and page.
-- `scripts/lib/brand-rules.mjs` holds the rules both share, and `scripts/test/brand-rules.test.mjs` feeds each rule the retired identity by every route it could take.
+- `scripts/check-built-mark.mjs` reads what the site serves: every prerendered page carries the HF mark whole inside the lockup and the company's icon tags; nothing the build emits carries the retired mountain mark or the retired display face; and amber is the fill of a bar and nothing else, in every stylesheet, chunk and page. On a page, an amber fill is the mark's bar path, the unit bar's path, or a bar shape of a whole generated cell mark. A lone amber cell, a cropped copy of the bar and a half cell facing the wrong way fail.
+- `scripts/lib/brand-rules.mjs` holds the rules both share, and `scripts/test/brand-rules.test.mjs` feeds each rule the retired identity by every route it could take. The cell mark's allowed drawing is built there from `lib/cell-mark.mjs`, so the rule and the drawing cannot drift apart, and the tests prove the generated mark passes and an extra amber cell, a cell at another position and a half cell facing the wrong way fail.
+- The two committed cell mark files under `scripts/og/` are held byte for byte to the generator by `scripts/test/cell-mark.test.mjs`. No brand gate reads amber fills in an SVG file there.
 
 `make check-kit KIT=<path to the company repo>` checks the pin itself against the company's files. The share card (`public/og.png`) is a render of `scripts/og/card.html`: change the source and run `make og-card`, never touch up the PNG.
 
@@ -316,7 +325,7 @@ The identity is held by two scripts that `make validate` runs, and by the tests 
 - No shadow, glow, gradient, film grain, radius or tint of a color.
 - No face but Zalando Sans and IBM Plex Mono. No italic. No wide, condensed or lighter display type.
 - Never set a heading, a label or a sentence in mono, and never set a command, a path, a date, a commit or a count in the sans.
-- Never crop, recolor or redraw the mark. Never show the retired mountain mark.
+- Never crop, recolor or redraw the mark. The one exception is the cell mark, a second sanctioned rendering at 64px of mark height and above, with the word always in the drawn face (The mark and the lockup). Never show the retired mountain mark.
 - No decorative bar. A unit bar marks a stage or a command to run.
 - No color that is not one of the seven values, a severity or a verdict. A severity or verdict hue never sits on plain marketing chrome (a label, a badge, a heading), only inside a report view or a framed excerpt.
 - No label used as a kicker above a heading.

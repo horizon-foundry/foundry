@@ -15,7 +15,8 @@
 //     font file name, no chunk and no page;
 //   * amber only ever fills a bar: no rule, utility or inline style sets it
 //     on type, a border, an outline or a wash, and every amber fill on a page
-//     is the mark's bar or the unit bar.
+//     is the mark's bar, the unit bar, or a bar shape of a whole generated
+//     cell mark (lib/cell-mark.mjs; DESIGN.md, "The mark and the lockup").
 //
 // The rules themselves live in scripts/lib/brand-rules.mjs, and
 // scripts/test/brand-rules.test.mjs proves each one fails on the retired
@@ -60,7 +61,7 @@ import {
   archivoHits,
   amberMisuseInCss,
   amberMisuseInMarkup,
-  amberFills,
+  strayAmberFills,
 } from "./lib/brand-rules.mjs";
 
 const ROOT = process.cwd();
@@ -547,7 +548,8 @@ check(
 //    type, a border, an outline, a decoration or a shadow, in a mix, or
 //    behind an alias. In pages and chunks no utility and no inline style does
 //    either. On every prerendered page each amber fill is the mark's bar or
-//    the unit bar, by its path.
+//    the unit bar, by its path, or a bar shape inside a whole generated cell
+//    mark (a lone amber cell, or a cropped copy of the bar, is not one).
 {
   const skipBuildDir = (p, name) =>
     name === "node_modules" || name === "cache" || name === "dev";
@@ -597,10 +599,10 @@ check(
   const BARS = new Set([pin.geometry.mark.bar, pin.geometry.unitBar.d]);
   for (const f of htmlPages) {
     const rel = f.replace(`${ROOT}/`, "");
-    const stray = amberFills(readFileSync(f, "utf8")).filter((d) => !BARS.has(d));
+    const stray = strayAmberFills(readFileSync(f, "utf8"), BARS);
     check(
       stray.length === 0,
-      `${rel} fills something other than a bar in amber (${stray.map((d) => d || "not a path").join(", ")}). Amber fills the mark's bar and the unit bar, and nothing else.`,
+      `${rel} fills something other than a bar in amber (${stray.map((d) => d || "not a path").join(", ")}). Amber fills the mark's bar, the unit bar and the bar of a whole cell mark, and nothing else.`,
     );
   }
 }

@@ -15,7 +15,9 @@ import {
   amberMisuseInCss,
   amberMisuseInMarkup,
   amberFills,
+  strayAmberFills,
 } from "../lib/brand-rules.mjs";
+import { buildCellMark, cellMarkShapes, AMBER } from "../../lib/cell-mark.mjs";
 
 const MARK_BAR = "M81 40H116L99.5 62H81Z";
 const MARK_BODY = "M0 0H24V40H58V0H128L111.5 22H82V100H58V40L41.5 62H24V100H0Z";
@@ -133,4 +135,151 @@ test("the shipped markup passes: an amber fill, a filled bar, Bone commands", ()
 test("an amber fill is listed with the path it fills, so the caller can hold it to a bar", () => {
   const html = `<svg><path d="${MARK_BAR}" fill="#D99A2E"></path><path d="${MARK_BODY}" fill="var(--color-bone)"></path></svg><svg><path d="${UNIT_BAR}" fill="#D99A2E"></path></svg><rect width="9" fill="#d99a2e"></rect><path fill="#D99A2E" d="M0 0H9V9Z"></path>`;
   assert.deepEqual(amberFills(html), [MARK_BAR, UNIT_BAR, "", "M0 0H9V9Z"]);
+});
+
+// The cell mark (lib/cell-mark.mjs) is the one place amber fills more than the
+// mark's bar and the unit bar: 12 shapes, 9 whole cells and 3 half cells. The
+// invariant is that amber is accepted nowhere except the mark's bar, the unit
+// bar and those generated shapes, whole. Amber can reach the site by four
+// paths, and each is held below or named as held elsewhere:
+//
+//   * built HTML (scripts/check-built-mark.mjs, `strayAmberFills`): the tests
+//     here. The fixture's form was checked against a real build: a CellMark on
+//     /readiness passed the gate, and the same page failed it before the rule
+//     was widened;
+//   * source markup (scripts/check-brand-assets.mjs, `amberMisuseInMarkup`):
+//     the cell mark does not widen it, tested below;
+//   * CSS (both gates, `amberMisuseInCss`): the cell mark does not widen it,
+//     tested below;
+//   * an SVG file under scripts/og/: scripts/test/cell-mark.test.mjs holds the
+//     two committed files byte for byte to the generator. NO brand gate reads
+//     amber fills in a scripts/og/ SVG, so a new SVG there with stray amber is
+//     not caught by anything.
+const BARS = new Set([MARK_BAR, UNIT_BAR]);
+const BODY = "var(--color-bone)";
+const CELLS = cellMarkShapes(buildCellMark());
+const BAR_CELLS = CELLS.filter((s) => s.fill === "bar");
+
+// The mark as components/brand/CellMark.tsx emits it, from the generator.
+function cellMarkHtml({ body = BODY, shapes = CELLS, viewBox = "0 0 174 130", svgAttrs = "" } = {}) {
+  const inner = shapes
+    .map((s) => {
+      const fill = s.fill === "bar" ? AMBER : body;
+      return s.kind === "rect"
+        ? `<rect x="${s.x}" y="${s.y}" width="${s.size}" height="${s.size}" fill="${fill}"></rect>`
+        : `<path d="${s.d}" fill="${fill}"></path>`;
+    })
+    .join("");
+  return `<svg viewBox="${viewBox}"${svgAttrs} style="width:128px;height:96px" aria-hidden="true" focusable="false">${inner}</svg>`;
+}
+const stray = (html) => strayAmberFills(html, BARS);
+
+test("the cell mark has 12 amber shapes: 9 whole cells and 3 half cells", () => {
+  assert.equal(BAR_CELLS.length, 12);
+  assert.equal(BAR_CELLS.filter((s) => s.kind === "rect").length, 9);
+  assert.equal(BAR_CELLS.filter((s) => s.kind === "tri").length, 3);
+});
+
+test("the cell mark as generated passes, on a dark ground and on a light one", () => {
+  assert.deepEqual(stray(cellMarkHtml()), []);
+  assert.deepEqual(stray(cellMarkHtml({ body: "var(--color-ink)" })), []);
+});
+
+test("the cell mark passes beside the drawn mark and the unit bar, and they still pass", () => {
+  const page = `<svg><path d="${MARK_BAR}" fill="#D99A2E"></path></svg>${cellMarkHtml()}<svg><path d="${UNIT_BAR}" fill="#D99A2E"></path></svg>${cellMarkHtml({ body: "var(--color-ink)" })}`;
+  assert.deepEqual(stray(page), []);
+});
+
+test("the rule is only widened for the cell mark: every other amber fill still fails", () => {
+  const routes = {
+    "a lone amber square": '<rect width="9" height="9" fill="#D99A2E"></rect>',
+    "an amber path that is not a bar": '<path d="M0 0H9V9Z" fill="#D99A2E"></path>',
+    "a div": '<div fill="#D99A2E"></div>',
+    "an amber mark body": `<path d="${MARK_BODY}" fill="#D99A2E"></path>`,
+  };
+  for (const [name, html] of Object.entries(routes)) {
+    assert.equal(stray(html).length, 1, `amber as ${name} got past: ${html}`);
+  }
+});
+
+test("one extra amber cell outside the bar fails, beside the mark and inside it", () => {
+  const extra = '<rect x="0" y="0" width="9" height="9" fill="#D99A2E"></rect>';
+  assert.deepEqual(stray(cellMarkHtml() + extra), [""], "beside the mark");
+  const inside = cellMarkHtml().replace("</svg>", `${extra}</svg>`);
+  assert.equal(stray(inside).length, 13, "inside the mark's own svg: all 12 bar shapes and the extra are strays");
+});
+
+test("an amber cell-sized square at a position that is not one of the 12 fails", () => {
+  for (const [x, y] of [[0, 55], [154, 55], [110, 44], [111, 55], [165, 66]]) {
+    const html = cellMarkHtml().replace(
+      '<rect x="110" y="55" width="9" height="9" fill="#D99A2E"></rect>',
+      `<rect x="${x}" y="${y}" width="9" height="9" fill="#D99A2E"></rect>`,
+    );
+    assert.notEqual(html, cellMarkHtml(), "the fixture should have moved one bar cell");
+    assert.ok(stray(html).length > 0, `a bar cell moved to ${x},${y} got past`);
+  }
+  assert.ok(
+    stray('<rect x="110" y="55" width="9" height="9" fill="#D99A2E"></rect>').length > 0,
+    "a lone square at a bar position, in no cell mark",
+  );
+});
+
+test("an amber half cell facing the wrong way fails", () => {
+  const good = BAR_CELLS.find((s) => s.kind === "tri");
+  const [, x, y] = good.d.match(/^M(\d+) (\d+)H/).map(Number);
+  assert.equal(good.d, `M${x} ${y}H${x + 9}L${x} ${y + 9}Z`, "a half cell keeps its top-left corner");
+  const flips = [
+    `M${x} ${y}H${x + 9}L${x + 9} ${y + 9}Z`, // keeps the top-right corner
+    `M${x + 9} ${y}L${x} ${y + 9}H${x + 9}Z`, // keeps the bottom-right corner
+    `M${x} ${y}L${x} ${y + 9}H${x + 9}Z`, // keeps the bottom-left corner
+    `M${x} ${y}H${x + 9}L${x} ${y + 9}`, // the right triangle, left open
+  ];
+  for (const d of flips) {
+    const html = cellMarkHtml().replace(`d="${good.d}"`, `d="${d}"`);
+    assert.notEqual(html, cellMarkHtml());
+    assert.ok(stray(html).length > 0, `a half cell drawn as ${d} got past`);
+  }
+});
+
+test("a bar cell copied into another svg, or the bar cropped out of the mark, fails", () => {
+  assert.equal(stray(cellMarkHtml({ shapes: BAR_CELLS })).length, 12, "the bar alone, in the mark's own viewBox");
+  assert.equal(stray(cellMarkHtml({ viewBox: "0 0 128 100" })).length, 12, "the whole drawing under another viewBox");
+  const oneCell = '<svg viewBox="0 0 9 9"><rect x="110" y="55" width="9" height="9" fill="#D99A2E"></rect></svg>';
+  assert.equal(stray(oneCell).length, 1);
+});
+
+test("a cell mark missing a shape, recolored, reordered or carrying extra markup fails", () => {
+  const drop = (s) => cellMarkHtml({ shapes: CELLS.filter((c) => c !== s) });
+  assert.ok(stray(drop(BAR_CELLS[0])).length > 0, "a bar cell missing");
+  assert.ok(stray(drop(CELLS.find((s) => s.fill === "body"))).length > 0, "a body cell missing");
+  assert.ok(stray(cellMarkHtml().replaceAll(BODY, "#E8ECF0")).length > 0, "a body in a literal, not a token");
+  assert.ok(stray(cellMarkHtml().replaceAll(BODY, "#D99A2E")).length > 0, "the body in amber");
+  assert.ok(stray(cellMarkHtml({ svgAttrs: ' fill="#D99A2E"' })).length > 0, "amber on the svg itself");
+  assert.ok(stray(cellMarkHtml({ shapes: [...CELLS].reverse() })).length > 0, "the shapes in another order");
+  assert.ok(stray(cellMarkHtml().replace("</svg>", '<circle r="3"></circle></svg>')).length > 0, "a foreign element inside");
+  assert.ok(
+    stray(cellMarkHtml().replace('height="9" fill="#D99A2E"', 'height="9" stroke="x" fill="#D99A2E"')).length > 0,
+    "an extra attribute",
+  );
+});
+
+test("the cell mark does not widen the markup or stylesheet rules", () => {
+  // Its markup carries the amber hex as a fill and nothing the rules read.
+  assert.deepEqual(amberMisuseInMarkup(cellMarkHtml()), []);
+  // Amber on a cell as anything but a fill still fails, by every route.
+  const markup = [
+    `<rect x="110" y="55" width="9" height="9" stroke="${AMBER}"/>`,
+    '<rect class="stroke-amber"/>',
+    '<rect class="border-command"/>',
+    '<rect style="outline-color:#D99A2E"/>',
+  ];
+  for (const text of markup) assert.ok(amberMisuseInMarkup(text).length > 0, text);
+  assert.deepEqual(amberMisuseInCss("svg rect.bar { fill: #D99A2E; }"), []);
+  for (const css of [
+    "svg rect.bar { stroke: #D99A2E; }",
+    "svg rect.bar { color: var(--color-amber); }",
+    ".cell { box-shadow: 0 0 6px #D99A2E; }",
+  ]) {
+    assert.equal(amberMisuseInCss(css).length, 1, css);
+  }
 });
