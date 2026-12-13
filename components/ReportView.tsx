@@ -8,6 +8,8 @@ import {
 } from "@/lib/report-types";
 import { SeverityChip, VerdictStamp } from "./report-ui";
 import { ReportScorecard } from "./ReportScorecard";
+import { FindingsFigure } from "@/components/FindingsFigure";
+import { figureInput } from "@/lib/findings-figure.mjs";
 
 const SEV_TEXT: Record<Severity, string> = {
   critical: "text-critical",
@@ -267,8 +269,8 @@ export function ReportView({
             is detail the reader drills into; this is the part they must be
             able to read in seconds. Gate notes appear only when a gate is
             at-risk or not-met, because only those move the decision. */}
-        <section className="rp-block">
-          <div>
+        <section className="rp-block rp-block-score">
+          <div className="rp-sc">
             <h2 className="sr-only">Scorecard</h2>
             <ReportScorecard
               bySeverity={stats.bySeverity}
@@ -277,8 +279,11 @@ export function ReportView({
               verification={stats.verification}
             />
           </div>
+          <div className="rp-fig">
+            <FindingsFigure size="lg" {...figureInput(report)} />
+          </div>
           {hasGates && (
-            <div>
+            <div className="rp-gt">
               {report.shipGates.length > 0 && (
                 <details className="rp-gatefold">
                   <summary className="rp-toggle">

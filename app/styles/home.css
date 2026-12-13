@@ -94,6 +94,19 @@
   --cs: 13px;
   min-width: 0;
 }
+/* The findings figure sits beside the rows on a wide frame and under them on
+   a narrow one. It brings its own Ink ground and its own verdict. */
+.home-run-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.home-run-rows {
+  min-width: 0;
+}
+.home-run-fig {
+  padding: 8px 8px 8px 0;
+}
 .home-run-row {
   padding: 20px 20px 20px;
   border-bottom: 1px solid var(--ledger);
@@ -422,6 +435,12 @@
   }
   .home-run {
     --cs: 11px;
+  }
+  .home-run-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-run-fig {
+    padding: 0 8px 12px 8px;
   }
   .home-run .cells {
     gap: 3px;

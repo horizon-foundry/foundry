@@ -10,6 +10,8 @@ import {
 } from "@/lib/report-types";
 import { VerdictStamp } from "./report-ui";
 import { ReportScorecard } from "./ReportScorecard";
+import { FindingsFigure } from "@/components/FindingsFigure";
+import { figureInput } from "@/lib/findings-figure.mjs";
 import { Block } from "./ReportView";
 
 // The page for an audit whose full report stays private: the same instrument
@@ -202,8 +204,8 @@ export function AuditSummaryView({
       </header>
 
       <div className="wrap rp-body">
-        <section className="rp-block">
-          <div>
+        <section className="rp-block rp-block-score">
+          <div className="rp-sc">
             <h2 className="sr-only">Scorecard</h2>
             <ReportScorecard
               inert
@@ -213,8 +215,11 @@ export function AuditSummaryView({
               verification={verification}
             />
           </div>
+          <div className="rp-fig">
+            <FindingsFigure size="lg" {...figureInput(summary)} />
+          </div>
           {summary.gates.length > 0 && (
-            <div>
+            <div className="rp-gt">
               <p className="rp-k">Ship gates</p>
               <p className="rp-gates">
                 {summary.gates.map((g) => (

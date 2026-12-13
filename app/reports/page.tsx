@@ -10,7 +10,8 @@ import {
 } from "@/lib/reports";
 import { listSummaries, type ListedSummary } from "@/lib/summaries";
 import { getSessionEmail, isAdmin } from "@/lib/supabase";
-import { Verdict } from "@/components/Verdict";
+import { FindingsFigure } from "@/components/FindingsFigure";
+import { figureInput } from "@/lib/findings-figure.mjs";
 
 export const metadata = pageMetadata({
   title: "Reports",
@@ -41,7 +42,7 @@ function OwnedRow({ r }: { r: ReportSummary }) {
               {r.bySeverity.informational}i
             </span>
           </div>
-          <Verdict level={r.verdictLevel} />
+          <FindingsFigure size="sm" {...figureInput(r)} />
         </div>
       </Link>
     </li>
@@ -83,6 +84,7 @@ function ExampleCard({
           project: e.s.project,
           date: e.s.date,
           verdictLevel: e.s.verdictLevel,
+          bySeverity: e.s.bySeverity,
           kind: exampleKind(e.s),
           risks: e.s.byKind.risk,
           improvements: e.s.byKind.improvement,
@@ -97,6 +99,7 @@ function ExampleCard({
             project: e.r.project,
             date: e.r.date,
             verdictLevel: e.r.verdictLevel,
+            bySeverity: e.r.bySeverity,
             kind: exampleKind(e.r),
             risks,
             improvements: (full?.findings.length ?? 0) - risks,
@@ -115,7 +118,9 @@ function ExampleCard({
           <Title>{view.project}</Title>
           <span className="label">{label}</span>
         </div>
-        <Verdict level={view.verdictLevel} />
+        <div className="rps-fig">
+          <FindingsFigure size="sm" {...figureInput(view)} />
+        </div>
         <p className="rps-facts">
           {view.risks} {view.risks === 1 ? "risk" : "risks"} ·{" "}
           {view.improvements}{" "}

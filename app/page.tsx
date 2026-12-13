@@ -4,11 +4,13 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { HeroInstall, InstallBlock } from "@/components/InstallBlock";
 import { Cells, type CellVariant } from "@/components/Cells";
 import { Frame } from "@/components/Frame";
+import { FindingsFigure } from "@/components/FindingsFigure";
 import { StageRail } from "@/components/StageRail";
 import { VerdictSheet } from "@/components/VerdictSheet";
 import { UnitBar } from "@/components/brand/UnitBar";
 import { auditFacts, selfAudit } from "@/lib/self-audit";
 import { SEVERITY_ORDER } from "@/lib/report-types";
+import { figureInput } from "@/lib/findings-figure.mjs";
 import { countedSkills } from "@/lib/skills";
 import { readinessOwnership } from "@/lib/readiness-owners";
 import { RESUME_URL, REPO_URL } from "@/lib/site";
@@ -169,6 +171,8 @@ export default function Home() {
                 }
                 right={facts.commit ? `${facts.date} · ${facts.commit}` : facts.date}
               >
+                <div className="home-run-body">
+                <div className="home-run-rows">
                 <div className="home-run-row">
                   <div className="home-run-lab">
                     <b>{facts.findings}</b> findings
@@ -215,6 +219,11 @@ export default function Home() {
                     stagger={30}
                     label={`${facts.notAssessed.count} checks not assessed`}
                   />
+                </div>
+                </div>
+                <div className="home-run-fig">
+                  <FindingsFigure size="md" {...figureInput(example)} />
+                </div>
                 </div>
               </Frame>
             )}

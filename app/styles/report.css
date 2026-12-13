@@ -228,6 +228,33 @@ details[open] > .rp-toggle::after {
   }
 }
 
+/* The findings figure inside the scorecard block (ReportView, AuditSummaryView).
+   From 68.75rem the counts sit in the first column and the figure beside them
+   in the second, with the ship gates under the counts. Below that the block is
+   one column in source order (counts, figure, gates), so the counts stay first
+   and the figure can never push them down; on a phone the figure also draws at
+   8px squares, not 11, so it costs less of the first screen. */
+@media (width >= 68.75rem) {
+  .rp-block-score .rp-sc {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .rp-block-score .rp-fig {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .rp-block-score .rp-gt {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (width < 40rem) {
+  .rp-fig .ff-lg {
+    --cs: 8px;
+  }
+}
+
 /* The scorecard: five counts, each in its severity hue, and a jump table
    into the report. */
 .rp-score {
@@ -788,21 +815,29 @@ button.rp-score-cell:not([aria-disabled="true"]):hover .rp-k {
   text-decoration-line: underline;
 }
 .rps-facts {
-  grid-column: 1 / -1;
+  grid-column: 1;
   font: 400 var(--text-meta) / 1.4 var(--font-mono);
   color: var(--fg-2);
 }
 .rps-what {
-  grid-column: 1 / -1;
+  grid-column: 1;
   max-width: 40rem;
   color: var(--fg-2);
 }
 .rps-go {
-  grid-column: 1 / -1;
+  grid-column: 1;
   justify-self: start;
 }
 .rps-row:hover .rps-go {
   text-decoration-thickness: 3px;
+}
+/* The findings figure on a card (ExampleCard): in the second column beside
+   the name, the facts, the line and the link, which keep the first. It takes
+   the place of the card's own verdict line, because the figure carries one. */
+.rps-fig {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: start;
 }
 /* An owned report: the project and its date, then its counts and verdict. */
 .rps-owned {
@@ -851,6 +886,11 @@ button.rp-score-cell:not([aria-disabled="true"]):hover .rp-k {
 @media (width < 40rem) {
   .rps-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .rps-fig {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
   }
   .rps-own .btn {
     width: 100%;
