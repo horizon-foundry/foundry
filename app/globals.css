@@ -592,6 +592,11 @@ body {
 .c-off {
   border-color: var(--ledger);
 }
+/* The findings figure's thumbs up: the squares that no finding colors take the
+   safe-verdict fill, the one verdict hue that fills a cell. */
+.c-safe {
+  background: var(--color-verdict-safe);
+}
 /* A hue on a light ground is a fill with an Ink edge, never text: yellow on
    White is 1.5 to 1, and the edge is what makes the cell a cell. */
 .c[class*=" s-"] {
@@ -634,6 +639,43 @@ body {
 .v-na {
   border-color: var(--fg-2);
   border-style: dashed;
+}
+
+/* The findings figure (components/FindingsFigure.tsx, DESIGN.md, Components):
+   the verdict, then a 14 x 14 grid of cells, then a mono caption. It states its
+   own ground, Ink, because the verdict's hue is text and clears 4.5 to 1 on Ink
+   only. A null cell is a bare .c, so every square keeps its place. Squares are
+   px, not rem: a target with no text must not push a phone row sideways when
+   the text zooms. */
+.ff {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 100%;
+  padding: 12px;
+  background: var(--color-ink);
+}
+.ff-sm {
+  --cs: 6px;
+  --ff-gap: 1px;
+}
+.ff-md {
+  --cs: 8px;
+  --ff-gap: 2px;
+}
+.ff-lg {
+  --cs: 11px;
+  --ff-gap: 2px;
+}
+.ff-grid {
+  display: grid;
+  grid-template-columns: repeat(14, var(--cs));
+  gap: var(--ff-gap);
+}
+.ff-cap {
+  font: 400 var(--text-meta) / 1.4 var(--font-mono);
+  color: var(--fg-2);
 }
 
 /* The frame: a bordered excerpt with a caption at each end of its head. */
