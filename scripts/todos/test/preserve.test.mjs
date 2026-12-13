@@ -162,6 +162,28 @@ test('preservedExcept accepts exactly the removed refs and reports every other l
   assert.equal(preservedExcept(doc, doc, []).length, 0)
 })
 
+test('preservedExcept never waves through a different item that shares the removed one\'s title', () => {
+  // An item's identity is its section, date and title: naming 2026-01-01 foo must not excuse losing 2026-02-02 foo.
+  const head = '# T\n\n## Up Next\n\n'
+  const ref = { section: 'Up Next', date: '2026-01-01', title: 'foo' }
+  const both = head + '- [ ] 2026-01-01 foo\n- [ ] 2026-02-02 foo\n'
+  const keptNamed = head + '- [ ] 2026-01-01 foo\n'
+  assert.deepEqual(preservedExcept(both, keptNamed, [ref]).map((m) => m.kind), ['item-missing'])
+  // The same title in another section is another item too.
+  const across = head + '- [ ] 2026-01-01 foo\n\n## Backlog\n\n- [ ] 2026-01-01 foo\n'
+  const lostBacklog = head + '- [ ] 2026-01-01 foo\n\n## Backlog\n\n'
+  assert.deepEqual(preservedExcept(across, lostBacklog, [ref]).map((m) => m.kind), ['item-missing'])
+  // The honest removal of the named one still passes.
+  assert.deepEqual(preservedExcept(both, head + '- [ ] 2026-02-02 foo\n', [ref]), [])
+  // Every checkbox shape preserve() counts is an item here too: nested, dated nested, numbered, quoted.
+  for (const other of ['- [ ] 2026-01-05 host\n  - [ ] foo\n', '- [ ] 2026-01-05 host\n  - [ ] 2026-03-03 foo\n', '1. [ ] 2026-02-02 foo\n', '> - [ ] 2026-02-02 foo\n']) {
+    const withOther = head + '- [ ] 2026-01-01 foo\n' + other
+    const lostOther = head + '- [ ] 2026-01-01 foo\n' + (other.startsWith('- [ ] 2026-01-05 host') ? '- [ ] 2026-01-05 host\n' : '')
+    assert.deepEqual(preservedExcept(withOther, lostOther, [ref]).map((m) => m.kind), ['item-missing'], JSON.stringify(other))
+    assert.deepEqual(preservedExcept(withOther, head + other, [ref]), [], 'removing only the named one passes: ' + JSON.stringify(other))
+  }
+})
+
 test('preservedExcept passes the real output of removeItems', async () => {
   const { removeItems } = await import('../ops.mjs')
   const { parse } = await import('../parse.mjs')
