@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { preserve } from '../preserve.mjs'
+import { preserve, preservedExcept } from '../preserve.mjs'
 
 const BEFORE = `# T
 
@@ -141,4 +141,57 @@ test('hostile punctuation runs stay linear in preserve too', () => {
   const x = '- [ ] a -> ' + '!'.repeat(80000) + 'x\n'
   preserve(x, x)
   assert.ok(Date.now() - t0 < 1000)
+})
+
+test('preservedExcept accepts exactly the removed refs and reports every other loss', () => {
+  const doc = '# T\n\n## Up Next\n\n- [ ] 2026-01-01 alpha -> `~/.claude/plans/a.md`\n  - [ ] child\n- [ ] 2026-01-02 beta -> `~/.claude/plans/b.md`\n- [ ] 2026-01-03 gamma\n'
+  const ref = (title, date) => ({ section: 'Up Next', date, title })
+  const noAlpha = '# T\n\n## Up Next\n\n- [ ] 2026-01-02 beta -> `~/.claude/plans/b.md`\n- [ ] 2026-01-03 gamma\n'
+  // The plain check refuses the loss; the guarded one accepts it, including its child and plan link.
+  assert.ok(preserve(doc, noAlpha).length > 0)
+  assert.deepEqual(preservedExcept(doc, noAlpha, [ref('alpha', '2026-01-01')]), [])
+  // Losing a second item is still reported.
+  const noBeta = '# T\n\n## Up Next\n\n- [ ] 2026-01-03 gamma\n'
+  assert.deepEqual(preservedExcept(doc, noBeta, [ref('alpha', '2026-01-01')]).map((m) => m.kind).includes('item-missing'), true)
+  // Losing the other plan link alone is still reported.
+  const noLink = '# T\n\n## Up Next\n\n- [ ] 2026-01-02 beta\n- [ ] 2026-01-03 gamma\n'
+  assert.deepEqual(kinds(doc, noLink).includes('plan-link-missing'), true)
+  assert.deepEqual(preservedExcept(doc, noLink, [ref('alpha', '2026-01-01')]).map((m) => m.kind), ['plan-link-missing'])
+  // A ref that matches nothing, or an unrelated loss, is never waved through.
+  assert.deepEqual(preservedExcept(doc, doc, [ref('nope', '2026-01-01')]).map((m) => m.kind), ['removed-ref-unresolved'])
+  assert.equal(preservedExcept(doc, doc, []).length, 0)
+})
+
+test('preservedExcept never waves through a different item that shares the removed one\'s title', () => {
+  // An item's identity is its section, date and title: naming 2026-01-01 foo must not excuse losing 2026-02-02 foo.
+  const head = '# T\n\n## Up Next\n\n'
+  const ref = { section: 'Up Next', date: '2026-01-01', title: 'foo' }
+  const both = head + '- [ ] 2026-01-01 foo\n- [ ] 2026-02-02 foo\n'
+  const keptNamed = head + '- [ ] 2026-01-01 foo\n'
+  assert.deepEqual(preservedExcept(both, keptNamed, [ref]).map((m) => m.kind), ['item-missing'])
+  // The same title in another section is another item too.
+  const across = head + '- [ ] 2026-01-01 foo\n\n## Backlog\n\n- [ ] 2026-01-01 foo\n'
+  const lostBacklog = head + '- [ ] 2026-01-01 foo\n\n## Backlog\n\n'
+  assert.deepEqual(preservedExcept(across, lostBacklog, [ref]).map((m) => m.kind), ['item-missing'])
+  // The honest removal of the named one still passes.
+  assert.deepEqual(preservedExcept(both, head + '- [ ] 2026-02-02 foo\n', [ref]), [])
+  // Every checkbox shape preserve() counts is an item here too: nested, dated nested, numbered, quoted.
+  for (const other of ['- [ ] 2026-01-05 host\n  - [ ] foo\n', '- [ ] 2026-01-05 host\n  - [ ] 2026-03-03 foo\n', '1. [ ] 2026-02-02 foo\n', '> - [ ] 2026-02-02 foo\n']) {
+    const withOther = head + '- [ ] 2026-01-01 foo\n' + other
+    const lostOther = head + '- [ ] 2026-01-01 foo\n' + (other.startsWith('- [ ] 2026-01-05 host') ? '- [ ] 2026-01-05 host\n' : '')
+    assert.deepEqual(preservedExcept(withOther, lostOther, [ref]).map((m) => m.kind), ['item-missing'], JSON.stringify(other))
+    assert.deepEqual(preservedExcept(withOther, head + other, [ref]), [], 'removing only the named one passes: ' + JSON.stringify(other))
+  }
+})
+
+test('preservedExcept passes the real output of removeItems', async () => {
+  const { removeItems } = await import('../ops.mjs')
+  const { parse } = await import('../parse.mjs')
+  const { GOOD } = await import('./base.mjs')
+  const d = parse(GOOD)
+  const refs = [{ section: 'Up Next', date: '2026-03-01', title: 'Alpha item' }, { section: 'Backlog', date: '2026-03-04', title: 'Delta item' }]
+  const r = removeItems(d, refs, d.hash)
+  assert.ok(r.ok)
+  assert.deepEqual(preservedExcept(GOOD, r.text, refs), [])
+  assert.ok(preserve(GOOD, r.text).length > 0)
 })

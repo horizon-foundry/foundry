@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parse, items, section } from '../parse.mjs'
-import { moveItem as rawMove, queueToTop } from '../ops.mjs'
+import { moveItem as rawMove, queueToTop, removeItems } from '../ops.mjs'
 const moveItem = (d, r, t, h = d.hash) => rawMove(d, r, t, h)
+const rawRemove = (d, refs) => removeItems(d, refs)
 import { lint, errors } from '../lint.mjs'
 import { GOOD } from './base.mjs'
 
@@ -154,4 +155,121 @@ test('removing the only item of a group leaves one blank line, and it can be ref
   const back = moveItem(parse(out.text), ref('Up Next', 'b', '2026-01-02'), { section: 'Backlog', group: 'G', index: 0 })
   assert.ok(back.ok)
   assert.equal(back.text, src.replace('- [ ] 2026-01-01 a\n\n', '- [ ] 2026-01-01 a\n\n'))
+})
+
+// removeItems
+const lines = (t) => t.split('\n')
+
+test('removing one item leaves every other line byte-identical', () => {
+  const r = removeItems(doc, [ref('Up Next', 'Beta item', '2026-03-02')], doc.hash)
+  assert.ok(r.ok)
+  assert.deepEqual(lines(r.text), lines(GOOD).filter((l) => l !== '- [ ] 2026-03-02 Beta item'))
+  assert.deepEqual(r.removed, [ref('Up Next', 'Beta item', '2026-03-02')])
+  assert.equal(r.hash, parse(r.text).hash)
+  assert.deepEqual(errors(lint(r.text)), [])
+})
+
+test('removing a multi-line item takes its children and nothing else', () => {
+  const r = removeItems(doc, [ref('Up Next', 'Alpha item', '2026-03-01')], doc.hash)
+  assert.ok(r.ok)
+  assert.deepEqual(titles(r.text, 'Up Next'), ['Beta item', 'Gamma item'])
+  assert.equal(r.text.includes('child bullet'), false)
+  assert.equal(r.text.includes('nested checkbox'), false)
+  assert.equal(r.text.includes('step two'), true)
+  assert.equal(lines(GOOD).length - lines(r.text).length, 3)
+})
+
+test('removing from a Backlog group leaves the rest of the group alone', () => {
+  const r = removeItems(doc, [ref('Backlog', 'Delta item', '2026-03-04')], doc.hash)
+  assert.ok(r.ok)
+  assert.deepEqual(titles(r.text, 'Backlog'), ['Epsilon item'])
+  assert.deepEqual(lines(r.text), lines(GOOD).filter((l) => !l.includes('Delta item')))
+})
+
+test('blank-separated lists stay blank-separated after a removal', () => {
+  const src = '# T\n\n## Up Next\n\n- [ ] 2026-01-01 a\n\n- [ ] 2026-01-02 b\n\n- [ ] 2026-01-03 c\n\n## Backlog\n'
+  const d = parse(src)
+  const cases = {
+    a: '# T\n\n## Up Next\n\n- [ ] 2026-01-02 b\n\n- [ ] 2026-01-03 c\n\n## Backlog\n',
+    b: '# T\n\n## Up Next\n\n- [ ] 2026-01-01 a\n\n- [ ] 2026-01-03 c\n\n## Backlog\n',
+    c: '# T\n\n## Up Next\n\n- [ ] 2026-01-01 a\n\n- [ ] 2026-01-02 b\n\n## Backlog\n',
+  }
+  for (const [t, want] of Object.entries(cases)) {
+    const date = items(section(d, 'Up Next')).find((i) => i.title === t).date
+    assert.equal(removeItems(d, [ref('Up Next', t, date)], d.hash).text, want)
+  }
+})
+
+test('removing the last item of a section leaves the section lint-clean', () => {
+  for (const src of [
+    '# T\n\n## Up Next\n\n- [ ] 2026-01-01 only\n\n## Backlog\n',
+    '# T\n\n## Backlog\n\n- [ ] 2026-01-01 only\n',
+    '# T\n\n## Backlog\n\n### G\n\n- [ ] 2026-01-01 only\n',
+  ]) {
+    const d = parse(src)
+    const sec = d.sections.find((s) => s.name === 'Up Next' || s.name === 'Backlog')
+    const r = removeItems(d, [ref(sec.name, 'only', '2026-01-01')], d.hash)
+    assert.ok(r.ok)
+    assert.equal(r.text.includes('only'), false)
+    assert.equal(r.text.includes('\n\n\n'), false)
+    assert.equal(r.text.endsWith('\n'), true)
+    const rules = (t) => errors(lint(t)).map((f) => f.rule).sort()
+    assert.deepEqual(rules(r.text), rules(src)) // the fixture is partial; the removal adds no finding
+  }
+  // A full conforming file stays lint-clean with both lists emptied.
+  const all = [ref('Up Next', 'Alpha item', '2026-03-01'), ref('Up Next', 'Beta item', '2026-03-02'), ref('Up Next', 'Gamma item', '2026-03-03'), ref('Backlog', 'Delta item', '2026-03-04'), ref('Backlog', 'Epsilon item', '2026-03-05')]
+  const e = removeItems(doc, all, doc.hash)
+  assert.ok(e.ok)
+  assert.deepEqual(errors(lint(GOOD)), [])
+  assert.deepEqual(errors(lint(e.text)), [])
+  assert.equal(e.text.includes('\n\n\n'), false)
+})
+
+test('removing two refs at once, including the whole tail of a loose list', () => {
+  const r = removeItems(doc, [ref('Up Next', 'Gamma item', '2026-03-03'), ref('Backlog', 'Epsilon item', '2026-03-05')], doc.hash)
+  assert.ok(r.ok)
+  assert.deepEqual(titles(r.text, 'Up Next'), ['Alpha item', 'Beta item'])
+  assert.deepEqual(titles(r.text, 'Backlog'), ['Delta item'])
+  assert.deepEqual(lines(r.text), lines(GOOD).filter((l) => !l.includes('Gamma item') && !l.includes('Epsilon item')))
+  const src = '# T\n\n## Up Next\n\n- [ ] 2026-01-01 a\n\n- [ ] 2026-01-02 b\n\n- [ ] 2026-01-03 c\n\n## Backlog\n'
+  const d = parse(src)
+  const t = removeItems(d, [ref('Up Next', 'b', '2026-01-02'), ref('Up Next', 'c', '2026-01-03')], d.hash)
+  assert.equal(t.text, '# T\n\n## Up Next\n\n- [ ] 2026-01-01 a\n\n## Backlog\n')
+})
+
+test('a failing ref conflicts and removes nothing, even when the others are valid', () => {
+  const good = ref('Up Next', 'Beta item', '2026-03-02')
+  const dup = parse('# T\n\n## Up Next\n\n- [ ] 2026-01-01 a\n- [ ] 2026-01-01 A\n- [ ] 2026-01-02 b\n')
+  const cases = [
+    [removeItems(doc, [good], 'stale'), 'hash-mismatch'],
+    [rawRemove(doc, [good]), 'hash-required'],
+    [removeItems(doc, [good, ref('Up Next', 'Nope', '2026-03-02')], doc.hash), 'item-not-found'],
+    [removeItems(doc, [good, ref('Up Next', 'Beta item', '2020-01-01')], doc.hash), 'item-not-found'],
+    [removeItems(dup, [ref('Up Next', 'b', '2026-01-02'), ref('Up Next', 'a', '2026-01-01')], dup.hash), 'item-ambiguous'],
+    [removeItems(doc, [good, ref('Done', 'did a thing', null)], doc.hash), 'source-not-removable'],
+    [removeItems(doc, [good, ref('Now', 'step one', null)], doc.hash), 'source-not-removable'],
+    [removeItems(doc, [good, good], doc.hash), 'bad-request'],
+    [removeItems(doc, 'x', doc.hash), 'bad-request'],
+    [removeItems(doc, [good, null], doc.hash), 'bad-request'],
+    [removeItems(doc, [{ section: 'Up Next', date: null, title: 5 }], doc.hash), 'bad-request'],
+  ]
+  for (const [r, kind] of cases) {
+    assert.equal(r.ok, false)
+    assert.equal(r.conflict.kind, kind)
+    assert.equal('text' in r, false)
+  }
+})
+
+test('CRLF files stay CRLF after a removal', () => {
+  const crlf = parse(GOOD.replace(/\n/g, '\r\n'))
+  const r = removeItems(crlf, [ref('Up Next', 'Gamma item', '2026-03-03')], crlf.hash)
+  assert.ok(r.ok)
+  assert.equal(r.text.replace(/\r\n/g, '').includes('\n'), false)
+  assert.equal(r.text, GOOD.replace(/\n/g, '\r\n').replace('- [ ] 2026-03-03 Gamma item\r\n', ''))
+})
+
+test('removing and re-adding by move is not a thing: the removed item is gone from every section', () => {
+  const r = removeItems(doc, [ref('Up Next', 'Alpha item', '2026-03-01')], doc.hash)
+  assert.equal(items(section(parse(r.text), 'Up Next')).some((i) => i.title === 'Alpha item'), false)
+  assert.equal(r.text.includes('alpha.md'), false)
 })
