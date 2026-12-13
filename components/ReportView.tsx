@@ -156,7 +156,7 @@ function FindingList({
 
 // A section of the report: its name (and the line under it) in the left
 // column, its rows in the right, under one 2px rule.
-function Block({
+export function Block({
   label,
   intro,
   children,
