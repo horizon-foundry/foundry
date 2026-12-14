@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   AMBER,
+  BONE,
   CELL_MARK_FILES,
   buildCellMark,
   cellMarkRows,
@@ -113,4 +114,13 @@ test("5. each committed SVG file equals the generator's output", () => {
       `${path} differs from the generator: run \`node scripts/build-cell-mark.mjs\``,
     );
   }
+});
+
+test("6. the share card's lockup carries the generator's output, exactly once", () => {
+  const card = readFileSync(join(ROOT, "scripts/og/card.html"), "utf8");
+  const svg = cellMarkSvg({ body: BONE }).trim();
+  assert.equal(card.split(svg).length - 1, 1, "scripts/og/card.html must inline the Bone cell mark once, as the generator writes it");
+  // No other amber svg shape on the card besides the unit bar in the well.
+  const strays = [...card.matchAll(/<(?:svg|g|path|rect)\b[^>]*fill="#D99A2E"[^>]*>/gi)].length;
+  assert.equal(strays, 1 + 1, "amber on the card: the cell mark's bar group and the unit bar, nothing else");
 });

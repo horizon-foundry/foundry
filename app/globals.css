@@ -1238,6 +1238,26 @@ footer[data-ground="ink"] {
   color: var(--fg);
   text-decoration-line: underline;
 }
+/* The attribution links to the parent site. At rest it is the same quiet label
+   as before (the link inherits its type and color); on hover it takes the
+   footer links' treatment. The tap target matches .ftr-nav a. */
+.ftr-parent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1.5px;
+}
+.ftr-parent:hover {
+  color: var(--fg);
+  text-decoration-line: underline;
+}
+.ftr-parent:active {
+  color: var(--fg-3);
+  text-decoration-line: underline;
+}
 @media (width < 48rem) {
   .ftr-nav {
     margin-left: 0;

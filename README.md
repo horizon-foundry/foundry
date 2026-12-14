@@ -1,6 +1,11 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="scripts/og/cell-mark-on-dark.svg">
+  <img src="scripts/og/cell-mark-on-light.svg" alt="Foundry" height="96">
+</picture>
+
 # Foundry
 
-**An open-source project from Horizon Foundry, created and maintained by [Craig Martin](https://github.com/cjmartin2).**
+**An open-source project from [Horizon Foundry](https://thehorizonfoundry.com), created and maintained by [Craig Martin](https://github.com/cjmartin2).**
 
 Foundry is ten Claude Code skills and one command, `/foundry`, that turn fast, AI-built code into something you can ship. The flagship, `production-audit`, audits the whole application across eleven dimensions and ends in one verdict: safe to ship; ready to ship, risks noted; or do not ship. Every finding cites the code that motivated it, and a static run never claims a runtime result.
 

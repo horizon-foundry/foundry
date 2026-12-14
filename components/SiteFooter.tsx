@@ -6,6 +6,8 @@ import { suiteVersion } from "@/lib/version";
 // Secondary navigation lives here (issue 5): the design system and the
 // private reports are for people who already care, not the first thing a new
 // visitor needs. "Reports" is renamed "Private reports" so the gate is not a surprise.
+const PARENT_URL = "https://thehorizonfoundry.com";
+
 const SECONDARY = [
   { href: "/design-system", label: "Design system", external: false },
   { href: "/reports", label: "Private reports", external: false },
@@ -14,13 +16,19 @@ const SECONDARY = [
 ];
 
 // Ink on every page, like the header. The attribution is the parent's line
-// for a suite, word for word (Horizon Foundry BRAND.md, Attribution).
+// for a suite, word for word (Horizon Foundry BRAND.md, Attribution). It links
+// to the parent site, so a reader who has never heard of Horizon Foundry can
+// find it.
 export function SiteFooter() {
   return (
     <footer data-ground="ink">
       <div className="wrap ftr-row">
         <Wordmark size="footer" />
-        <p className="label">A Horizon Foundry suite.</p>
+        <p className="label">
+          <a className="ftr-parent" href={PARENT_URL} target="_blank" rel="noreferrer">
+            A Horizon Foundry suite.
+          </a>
+        </p>
         <p className="meta">v{suiteVersion()}</p>
         <nav aria-label="Secondary" className="ftr-nav">
           {SECONDARY.map((item) =>

@@ -26,7 +26,7 @@
 //      display face at the parent's ratios.
 //   5. The faces: Zalando Sans from the pinned file, IBM Plex Mono, and
 //      nothing of the retired display face.
-//   6. The share card's source: the pinned mark and unit bar, the lockup, the
+//   6. The share card's source: the cell mark, the pinned unit bar, the lockup, the
 //      h1, and the published self-audit's own verdict.
 //   7. The share card's render and its URL token.
 //   8. The web manifest and the icon tags the layout declares.
@@ -40,6 +40,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { repoFiles } from "./lib/repo-files.mjs";
+import { cellMarkSvg, BONE } from "../lib/cell-mark.mjs";
 import {
   retiredMarkHits,
   archivoHits,
@@ -377,15 +378,12 @@ const pinnedPublic = pin.files
 //    verdict there survives every other check in this repo.
 {
   const card = read("scripts/og/card.html");
-  const markSvg = card.match(/<svg viewBox="0 0 128 100"[\s\S]*?<\/svg>/)?.[0] ?? "";
+  // The lockup carries the cell mark (a second rendering of the HF mark, big
+  // enough here at 116px; lib/cell-mark.mjs), inlined as the generator's own
+  // text on the Bone body, so the card cannot drift from the drawing.
   check(
-    JSON.stringify(dAttrs(markSvg)) === JSON.stringify([G.mark.bar, G.mark.body]),
-    "scripts/og/card.html does not carry the pinned mark: the bar's path first, then the body's, in viewBox 0 0 128 100.",
-  );
-  const fills = [...markSvg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1].toUpperCase());
-  check(
-    JSON.stringify(fills) === JSON.stringify([AMBER, "#E8ECF0"]),
-    "scripts/og/card.html: the mark is an amber bar and a Bone body, on a dark ground.",
+    card.includes(cellMarkSvg({ body: BONE }).trim()),
+    "scripts/og/card.html does not carry the cell mark: the lockup's svg must be exactly cellMarkSvg({ body: BONE }) from lib/cell-mark.mjs (node scripts/build-cell-mark.mjs writes the same text to scripts/og/cell-mark-on-dark.svg).",
   );
   const unitSvg = card.match(/<svg viewBox="0 0 34 22"[\s\S]*?<\/svg>/)?.[0] ?? "";
   check(
