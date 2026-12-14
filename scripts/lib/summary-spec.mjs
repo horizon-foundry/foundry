@@ -57,6 +57,10 @@ export const TOP_KEYS = [
   "sweeps",
   "run",
 ];
+// Keys a summary may carry or omit. A summary written before the key existed
+// is still valid; the extractor always writes it. Move a key into TOP_KEYS once
+// every published summary has been regenerated.
+export const OPTIONAL_TOP_KEYS = ["bySeverityKind"];
 export const RUN_KEYS = ["model", "wallClock", "agents", "subagentTokens"];
 export const GATE_KEYS = ["gate", "status"];
 // Each is the LENGTH of a report array, never an element of it.

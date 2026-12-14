@@ -7,7 +7,7 @@ import {
   SHIP_GATE_STATUS_COLOR,
 } from "@/lib/report-types";
 import { SeverityChip, VerdictStamp } from "./report-ui";
-import { ReportScorecard } from "./ReportScorecard";
+import { ReportScorecard, type ByKindSeverity } from "./ReportScorecard";
 import { FindingsFigure } from "@/components/FindingsFigure";
 import { figureInput } from "@/lib/findings-figure.mjs";
 
@@ -54,6 +54,7 @@ function FindingRow({ f }: { f: Finding }) {
     <details
       id={`finding-${f.id}`}
       data-severity={f.severity}
+      data-kind={f.kind ?? "risk"}
       className="rp-finding"
     >
       {/* Wide, the ID, the severity and the issue are three columns that hold
@@ -203,6 +204,13 @@ export function ReportView({
   const improvementFindings = SEVERITY_ORDER.flatMap((sev) =>
     findings.filter((f) => f.kind === "improvement" && f.severity === sev),
   );
+  // The scorecard's grid: counts per kind and severity, from the findings, so
+  // a missing kind is a risk here exactly as it is in the sections above.
+  const byKindSeverity: ByKindSeverity = {
+    risk: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 },
+    improvement: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 },
+  };
+  for (const f of findings) byKindSeverity[f.kind ?? "risk"][f.severity] += 1;
   const gatesNeedingNotes = report.shipGates.filter(
     (g) => g.status === "not-met" || g.status === "at-risk",
   );
@@ -273,9 +281,7 @@ export function ReportView({
           <div className="rp-sc">
             <h2 className="sr-only">Scorecard</h2>
             <ReportScorecard
-              bySeverity={stats.bySeverity}
-              riskCount={riskFindings.length}
-              improvementCount={improvementFindings.length}
+              byKindSeverity={byKindSeverity}
               verification={stats.verification}
             />
           </div>

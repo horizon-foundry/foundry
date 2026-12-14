@@ -209,6 +209,7 @@ export function AuditSummaryView({
             <h2 className="sr-only">Scorecard</h2>
             <ReportScorecard
               inert
+              byKindSeverity={summary.bySeverityKind ?? null}
               bySeverity={bySeverity}
               riskCount={byKind.risk}
               improvementCount={byKind.improvement}

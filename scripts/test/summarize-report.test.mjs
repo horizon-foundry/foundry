@@ -281,6 +281,52 @@ test("a finding with no kind counts as a risk, and the kinds add up to the findi
   assert.equal(s.byKind.risk + s.byKind.improvement, Object.values(s.bySeverity).reduce((a, b) => a + b, 0));
 });
 
+test("the kind split adds up to byKind by row and to bySeverity by column", () => {
+  const report = sampleReport();
+  delete report.findings[0].kind;
+  const dir = scratch();
+  const { res, out } = runSummarize(report, dir);
+  assert.equal(res.status, 0, res.stderr);
+  const s = JSON.parse(fs.readFileSync(out, "utf8"));
+  assert.deepEqual(Object.keys(s.bySeverityKind), ["risk", "improvement"]);
+  for (const kind of ["risk", "improvement"]) {
+    assert.deepEqual(Object.keys(s.bySeverityKind[kind]), SEVERITIES);
+    assert.equal(Object.values(s.bySeverityKind[kind]).reduce((a, b) => a + b, 0), s.byKind[kind]);
+  }
+  for (const sev of SEVERITIES) {
+    assert.equal(s.bySeverityKind.risk[sev] + s.bySeverityKind.improvement[sev], s.bySeverity[sev]);
+  }
+});
+
+test("check-summaries accepts a summary without bySeverityKind and rejects an inconsistent one", () => {
+  const without = validSummary();
+  delete without.bySeverityKind;
+  let dir = scratch();
+  writeSummary(dir, without);
+  assert.equal(runCheck(dir).status, 0, "a summary written before bySeverityKind was rejected");
+
+  const row = validSummary();
+  row.bySeverityKind.risk.high += 1;
+  dir = scratch();
+  writeSummary(dir, row);
+  assert.notEqual(runCheck(dir).status, 0, "a kind row that disagrees with byKind passed");
+
+  const moved = validSummary();
+  const from = SEVERITIES.find((k) => moved.bySeverityKind.risk[k] > 0);
+  const to = SEVERITIES.find((k) => k !== from);
+  moved.bySeverityKind.risk[from] -= 1;
+  moved.bySeverityKind.risk[to] += 1;
+  dir = scratch();
+  writeSummary(dir, moved);
+  assert.notEqual(runCheck(dir).status, 0, "kind columns that disagree with bySeverity passed");
+
+  const extraKey = validSummary();
+  extraKey.bySeverityKind.note = { critical: 0, high: 0, medium: 0, low: 0, informational: 0 };
+  dir = scratch();
+  writeSummary(dir, extraKey);
+  assert.notEqual(runCheck(dir).status, 0, "an extra kind key passed");
+});
+
 test("a flag that carries free text makes the extractor throw", () => {
   const bad = [
     ["--project", "Trace\nsecret finding text, in prose"],

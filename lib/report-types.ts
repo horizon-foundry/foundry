@@ -184,12 +184,12 @@ export const VERDICT_LABEL: Record<VerdictLevel, string> = {
   "do-not-ship": "Do not ship",
 };
 
-// Short visual labels for the five-column severity strip. They show at every
-// width so the report's strip and the home page's narrow specimen read the
-// same: the specimen's cells cannot fit the full word at 11px until well past
-// tablet width. The full name stays available to screen readers beside it.
+// Short visual labels for the five severity columns of the report scorecard.
+// They show at every width so five heads fit a phone. The full name stays
+// available to screen readers beside it.
 export const SEV_SHORT: Partial<Record<Severity, string>> = {
   critical: "crit",
+  medium: "med",
   informational: "info",
 };
 
@@ -245,6 +245,10 @@ export interface AuditSummary {
   bySeverityDimension: Record<Dimension, Record<Severity, number>>;
   // Findings by kind; a finding with no kind counts as a risk.
   byKind: { risk: number; improvement: number };
+  // Finding counts per kind and severity: each row adds up to byKind and the
+  // columns to bySeverity. Absent in a summary written before it existed; the
+  // scorecard then falls back to one severity row.
+  bySeverityKind?: Record<FindingKind, Record<Severity, number>>;
   verification: {
     confirmed: number;
     downgraded: number;

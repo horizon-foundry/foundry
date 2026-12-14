@@ -25,6 +25,7 @@ import {
   MODEL_RE,
   DURATION_RE,
   TOP_KEYS,
+  OPTIONAL_TOP_KEYS,
   RUN_KEYS,
   GATE_KEYS,
   FOLLOW_UP_KEYS,
@@ -38,13 +39,13 @@ const EM_DASH = "\u2014";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-function exactKeys(obj, keys, where, errors) {
+function exactKeys(obj, keys, where, errors, optional = []) {
   if (!isObj(obj)) {
     errors.push(`${where} is not an object`);
     return false;
   }
   for (const k of Object.keys(obj)) {
-    if (!keys.includes(k)) errors.push(`${where} has an unexpected key "${k}"`);
+    if (!keys.includes(k) && !optional.includes(k)) errors.push(`${where} has an unexpected key "${k}"`);
   }
   for (const k of keys) {
     if (!(k in obj)) errors.push(`${where} is missing "${k}"`);
@@ -82,7 +83,7 @@ export function checkSummary(s, raw) {
   if (raw.includes("/Users/")) errors.push('contains a "/Users/" path');
   if (raw.toLowerCase().includes(BANNED_WORD)) errors.push("contains a banned word");
 
-  if (!exactKeys(s, TOP_KEYS, "summary", errors)) return errors;
+  if (!exactKeys(s, TOP_KEYS, "summary", errors, OPTIONAL_TOP_KEYS)) return errors;
 
   if (s.kind !== "private-summary") errors.push('kind is not "private-summary"');
   patternField(s.project, PROJECT_RE, "project", errors);
@@ -126,6 +127,32 @@ export function checkSummary(s, raw) {
       for (const k of SEVERITIES) {
         if (isCount(s.bySeverity[k]) && colTotals[k] !== s.bySeverity[k]) {
           errors.push(`bySeverityDimension ${k} total (${colTotals[k]}) does not equal bySeverity.${k} (${s.bySeverity[k]})`);
+        }
+      }
+    }
+  }
+
+  // The kind split is optional (a summary written before it existed has none),
+  // but when present its rows must add up to byKind and its columns to
+  // bySeverity.
+  if ("bySeverityKind" in s && exactKeys(s.bySeverityKind, KINDS, "bySeverityKind", errors)) {
+    const colTotals = Object.fromEntries(SEVERITIES.map((k) => [k, 0]));
+    let wellFormed = true;
+    for (const kind of KINDS) {
+      const rowTotal = countMap(s.bySeverityKind[kind], SEVERITIES, `bySeverityKind.${kind}`, errors);
+      if (rowTotal === null || !SEVERITIES.every((k) => isCount(s.bySeverityKind[kind][k]))) {
+        wellFormed = false;
+        continue;
+      }
+      if (isObj(s.byKind) && isCount(s.byKind[kind]) && rowTotal !== s.byKind[kind]) {
+        errors.push(`bySeverityKind.${kind} total (${rowTotal}) does not equal byKind.${kind} (${s.byKind[kind]})`);
+      }
+      for (const k of SEVERITIES) colTotals[k] += s.bySeverityKind[kind][k];
+    }
+    if (wellFormed && isObj(s.bySeverity)) {
+      for (const k of SEVERITIES) {
+        if (isCount(s.bySeverity[k]) && colTotals[k] !== s.bySeverity[k]) {
+          errors.push(`bySeverityKind ${k} total (${colTotals[k]}) does not equal bySeverity.${k} (${s.bySeverity[k]})`);
         }
       }
     }

@@ -115,14 +115,19 @@ export function summarize(report, flags) {
   // softer heading.
   if (!Array.isArray(report?.findings)) throw new Error("findings is not an array");
   const byKind = { risk: 0, improvement: 0 };
+  const bySeverityKind = Object.fromEntries(
+    KINDS.map((k) => [k, Object.fromEntries(SEVERITIES.map((s) => [s, 0]))]),
+  );
   const bySeverityDimension = Object.fromEntries(
     DIMENSIONS.map((d) => [d, Object.fromEntries(SEVERITIES.map((s) => [s, 0]))]),
   );
   for (const f of report.findings) {
-    byKind[oneOf(f?.kind ?? "risk", KINDS, "findings[].kind")] += 1;
+    const kind = oneOf(f?.kind ?? "risk", KINDS, "findings[].kind");
+    byKind[kind] += 1;
     const d = oneOf(f?.dimension, DIMENSIONS, "findings[].dimension");
     const sev = oneOf(f?.severity, SEVERITIES, "findings[].severity");
     bySeverityDimension[d][sev] += 1;
+    bySeverityKind[kind][sev] += 1;
   }
   if (sum(byKind) !== sum(bySeverity)) {
     throw new Error("the findings and stats.bySeverity totals disagree");
@@ -132,6 +137,13 @@ export function summarize(report, flags) {
   for (const d of DIMENSIONS) {
     if (sum(bySeverityDimension[d]) !== byDimension[d]) {
       throw new Error("the findings and stats.byDimension disagree");
+    }
+  }
+  // The kind split is counted from the same findings, so its columns must add
+  // up to bySeverity, and each row to byKind.
+  for (const sev of SEVERITIES) {
+    if (KINDS.reduce((a, k) => a + bySeverityKind[k][sev], 0) !== bySeverity[sev]) {
+      throw new Error("the findings and stats.bySeverity disagree by kind");
     }
   }
   for (const sev of SEVERITIES) {
@@ -188,6 +200,7 @@ export function summarize(report, flags) {
     byDimension,
     bySeverityDimension,
     byKind,
+    bySeverityKind,
     verification,
     strengths: strengthsRaw === undefined ? 0 : strengthsRaw.length,
     dimensionsAssessed: scope.dimensions.length,
