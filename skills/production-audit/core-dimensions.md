@@ -4,7 +4,7 @@ Each section holds the rows and checks beyond that dimension's SKILL.md bullet.
 
 ## security: base pass
 
-**Authz matrix.** One row per endpoint, page loader, fetch-by-ID, action, and privileged flow. Add rows for side channels: jobs acting for a user, search indexes, signed download URLs, cached responses, realtime channels. Reads of a declared regulated data class add an access-logged column (actor, record, time). A privileged support flow (impersonation, admin override) gets a row naming its gate and the audit-log write for actor and target; impersonation is time-boxed, visibly marked, and its writes are attributed to the operator.
+**Authz matrix.** One row per endpoint, page loader, fetch-by-ID, action, and privileged flow. A write, update or delete row checks that the caller may change that record, and that the request cannot set a field the caller may not set (an owner, a price, a status). Add rows for side channels: jobs acting for a user, search indexes, signed download URLs, cached responses, realtime channels. Reads of a declared regulated data class add an access-logged column (actor, record, time). A privileged support flow (impersonation, admin override) gets a row naming its gate and the audit-log write for actor and target; impersonation is time-boxed, visibly marked, and its writes are attributed to the operator.
 
 **Abuse table.** One row per unauthenticated or costly endpoint other than the auth flows (their attempt limits are the authentication pass): its limit, keyed per actor, and the layer it lives at. Checkout and card-attach rows add per-actor and per-source limits and bot or provider fraud controls (a live attack is `notAssessed`). Signup and free-tier rows add per-actor caps on costly free actions and verification before a resource grant. Where user content is visible to others: an operator removal path exists in code, is authz-gated and logged, and reaches derived copies (cache, CDN, search).
 
@@ -40,7 +40,7 @@ A scheduled job overlapping its previous run, or running on two instances, has a
 
 ## reliability
 
-The failure-path table gains two columns: what happens after retries exhaust (dead-letter, alert, or explicit drop), and whether the response is validated at the boundary, with the behavior on an unexpected shape. Add a row per OAuth integration (refresh on expiry, revoked-grant handling, a user-visible reconnect state). The email row adds: the sending domain authenticated with SPF, DKIM, and DMARC (DNS state `configuration-confirmed` or `notAssessed`); bounce and complaint events feed a suppression list checked before send; bulk and marketing sends carry unsubscribe and check the same list. Slow work (email, model calls, exports) runs off the request path. Outbound webhooks record each delivery and retry failures on a schedule.
+The failure-path table gains two columns: what happens after retries exhaust (dead-letter, alert, or explicit drop), and whether the response is validated at the boundary, with the behavior on an unexpected shape. Add a row per OAuth integration (refresh on expiry, revoked-grant handling, a user-visible reconnect state). The email row adds: the sending domain authenticated with SPF, DKIM, and DMARC (DNS state `configuration-confirmed` or `notAssessed`); bounce and complaint events feed a suppression list checked before send; bulk and marketing sends carry unsubscribe and check the same list. Slow work (email, model calls, exports) runs off the request path. Outbound webhooks record each delivery and retry failures on a schedule. Work in flight when an instance stops, restarts or redeploys (a job, a queued task, a long request) is drained or reclaimed and ends in a retryable state, never left marked as running.
 
 ## infra
 
@@ -48,6 +48,7 @@ The failure-path table gains two columns: what happens after retries exhaust (de
 - **Credential scope:** CI, deploy, and agent configs in the repo (workflow tokens, MCP and agent settings), each scoped to its job. Operator machine state is `notAssessed`.
 - **CI protections:** secret scanning runs, the default branch is protected, deploy credentials are short-lived (OIDC). Repo settings are `configuration-confirmed` by a read-only API call, else `notAssessed`.
 - **Residency:** a declared region commitment is checked against storage and compute region config.
+- **Build artifact:** no local environment or secret file reaches a built image or deploy artifact. Read the build context's ignore file (`.dockerignore` or the platform's equivalent) or the explicit copy list against the gitignored secret files.
 - **Transport and origins:** TLS everywhere with HSTS, and data stores encrypted at rest (`configuration-confirmed`, else `notAssessed`). CORS on credentialed routes allows named origins only.
 
 ## ui

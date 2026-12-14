@@ -46,6 +46,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | ID | Concern | Owner | Applies when | Evidence |
 |---|---|---|---|---|
 | reads-checked-per-record | Every read path checks that the caller may see that record. | production-audit/security | always | code |
+| writes-checked-per-record | Every write, update and delete path checks that the caller may change that record, and a request cannot set a field the caller may not set. | production-audit/security | always | code |
 | tenant-isolation | One customer's rows cannot be reached by another customer, enforced per table or per query. | production-audit/security | the product serves more than one tenant | code |
 | side-channels-authorized | Jobs, search indexes, signed download links, cached responses and realtime channels check the viewer's rights. | production-audit/security | the product has jobs, search, downloads, caches or realtime channels | code |
 | privileged-flows-gated | Support and admin overrides sit behind a gate and write down who acted on whom. | production-audit/security | the product has privileged flows | code |
@@ -96,6 +97,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | certificates-and-domains-renew | Each certificate, domain and signing key has a known expiry and a renewal mechanism. | production-audit/infra | always | config |
 | runtime-within-support | The runtime and framework versions sit inside the vendor's support window. | production-audit/infra | always | config |
 | data-residency-honored | Storage and compute run in the regions a residency commitment names. | production-audit/infra | the release policy declares a residency commitment | config |
+| build-artifact-excludes-secrets | No local environment file or secret file reaches a built image or a deploy artifact. | production-audit/infra | the product ships a built image or a deploy artifact | config |
 
 ## Privacy and data flows
 
@@ -173,6 +175,7 @@ A row carries no status: status comes from running its owner, or from an outside
 | unsubscribe-honored | Bulk and marketing email carries an unsubscribe link and honors the same suppression list. | production-audit/reliability | the product sends marketing email | code |
 | jobs-never-overlap | A scheduled job cannot overlap its previous run or run on two instances at once. | production-audit/concurrency | the product runs scheduled jobs | code |
 | caches-invalidate | Each cache names what invalidates it and how long it can serve stale data after a write, including after a permission change. | production-audit/concurrency | the product caches responses or data | code |
+| interrupted-work-ends-defined | Work in flight when an instance stops, restarts or redeploys is drained or reclaimed, and ends in a defined state that can be retried. | production-audit/reliability | the product runs background jobs, queued work or long requests | code |
 | inbound-webhooks-deduped | Inbound webhooks are deduped on the provider's event ID, have a bounded replay window, and cannot move state backward when events arrive out of order. | production-audit/concurrency | the product receives webhooks | code |
 
 ## Capacity
