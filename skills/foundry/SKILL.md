@@ -6,7 +6,7 @@ description: Use when someone asks whether a project is ready to ship, says 'use
 
 # foundry
 
-> **Using this skill:** announce "Using foundry", then work through the run plan that step 2 resolves, row by row, and report any row you skipped and why.
+> **Using this skill:** announce "Using foundry", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why. Account for every row of the run plan that step 2 resolves.
 
 ## Overview
 
