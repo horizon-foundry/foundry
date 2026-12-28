@@ -6,7 +6,7 @@ description: Use when adding analytics or event tracking, instrumenting a funnel
 
 # instrumentation
 
-> **Using this skill:** announce "Using instrumentation" and make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using instrumentation", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 ## Overview
 

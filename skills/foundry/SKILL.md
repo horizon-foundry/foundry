@@ -6,7 +6,7 @@ description: Use when someone asks whether a project is ready to ship, says 'use
 
 # foundry
 
-> **Using this skill:** announce "Using foundry", then make one todo per row of the run plan that step 2 resolves.
+> **Using this skill:** announce "Using foundry", then work through the run plan that step 2 resolves, row by row, and report any row you skipped and why.
 
 ## Overview
 
@@ -62,7 +62,7 @@ The suite has **one inspector, `production-audit`**. foundry never inspects code
    - A runtime request, or a policy that requires the runtime pass, requires `meta.scope.runtimePass: true`.
    - No waiver in the current policy passed its revisit date after `meta.date`.
 
-   A report with no `auditedCommit` never qualifies: the audit stamps that field only for a clean tree. Artifact: the run plan table, one todo per row.
+   A report with no `auditedCommit` never qualifies: the audit stamps that field only for a clean tree. Artifact: the run plan table, which the final report accounts for row by row.
 
 3. **State the plan and the cost.** This is a statement. The readiness request authorizes the read-only work, and the user can interrupt. Before a full audit, the cost line reads: "A full audit is the longest and most expensive run in the suite: up to eleven dimension subagents, up to four security passes, one fresh skeptic per risk and per verdict-driving finding, plus document's cold-start drill subagent. The audit's Phase 0 states the resolved count. This version records no measured time or token figure. It writes its report to tmp/audit-<date>.json, replacing one from the same day." On a reuse, the line reads: "reusing tmp/audit-<date>.json (audited <meta.date>, commit <short sha>, tree clean, suite <version>): no audit run. Dependency advisories, expiries and waiver dates are as of <meta.date>." **Model-invoked rule:** when the run was model-invoked and the user's own words did not ask for a readiness verdict, foundry runs only the reconcile and the reuse check, then stops before a new audit with a line that names `/production-audit` (or `/foundry`) and its cost.
 

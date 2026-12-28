@@ -7,7 +7,7 @@ description: Use when starting a new project, or when an existing project still 
 
 # scaffold
 
-> **Using this skill:** announce "Using scaffold", then make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using scaffold", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 ## Overview
 

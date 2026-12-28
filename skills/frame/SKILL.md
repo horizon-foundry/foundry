@@ -7,7 +7,7 @@ description: "Use before scaffolding or building anything new, or when a project
 
 # frame
 
-> **Using this skill:** announce "Using frame" and make a todo per numbered step in `## Steps` and one per frame entry audited.
+> **Using this skill:** announce "Using frame", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why. Audit every frame entry, and account for each one.
 
 ## Steps
 

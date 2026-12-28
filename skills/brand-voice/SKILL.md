@@ -6,7 +6,7 @@ description: Use when writing or reviewing any user-facing copy, marketing, land
 
 # brand-voice
 
-> **Using this skill:** announce "Using brand-voice" and the resolved mode, then make a todo per numbered step in `## Steps` for the resolved path.
+> **Using this skill:** announce "Using brand-voice" and the resolved mode, then work through the numbered steps in `## Steps` for the resolved path in order, and report any step you skipped and why.
 
 ## Steps
 

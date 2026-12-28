@@ -6,7 +6,7 @@ description: Use when building or fixing a mobile, touch, or small-screen experi
 
 # mobile
 
-> **Using this skill:** announce "Using mobile" and make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using mobile", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 ## Overview
 

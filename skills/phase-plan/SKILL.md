@@ -6,7 +6,7 @@ description: Use when a unit of work is closing (a PR about to merge, a phase co
 
 # phase-plan
 
-> **Using this skill:** announce "Using phase-plan", then make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using phase-plan", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 ## Overview
 

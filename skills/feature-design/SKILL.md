@@ -7,7 +7,7 @@ description: Use when a substantial feature is being designed inside an existing
 
 # feature-design
 
-> **Using this skill:** announce "Using feature-design", then make a todo per numbered step in `## Steps` and one per declaration entry audited. The declaration is the builder's: NEVER invent behavior, call sites, or decisions, and never turn this into a design interview.
+> **Using this skill:** announce "Using feature-design", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why. Audit every declaration entry, and account for each one. The declaration is the builder's: NEVER invent behavior, call sites, or decisions, and never turn this into a design interview.
 
 ## Overview
 
