@@ -6,7 +6,7 @@ description: Use when a product is approaching launch, an invite wave, or a rele
 
 # Production Audit
 
-> **Using this skill:** announce "Using production-audit", then make a todo per phase in the Phases section plus one per applicable dimension and security pass Phase 0 resolves.
+> **Using this skill:** announce "Using production-audit", then work through the Phases section in order. Account for every applicable dimension and security pass that Phase 0 resolves, and report anything you skipped and why.
 
 ## Overview
 

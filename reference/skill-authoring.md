@@ -10,7 +10,7 @@ So the standard has two halves: a rule for the caller, and a construction rule f
 
 ## For the caller: a named skill is invoked, not reproduced
 
-When a user names a skill or slash command ("run /harden", "do an X audit", "/foo"), invoking it and following it exactly, including its mandatory prep and gates, is required. A named skill is a command to run that skill, never a description of an outcome to hand-reproduce. If several are named, invoke each. Announce "Using [skill]" and make a todo per checklist item.
+When a user names a skill or slash command ("run /harden", "do an X audit", "/foo"), invoking it and following it exactly, including its mandatory prep and gates, is required. A named skill is a command to run that skill, never a description of an outcome to hand-reproduce. If several are named, invoke each. Announce "Using [skill]", work through its steps in order, and report any step you skipped and why.
 
 This rule ships with the suite (stated in the README and installable into an adopter's config) so an adopting agent inherits it. But a rule the model can rationalize past is not enough on its own, which is why the author's half exists.
 
@@ -18,7 +18,7 @@ This rule ships with the suite (stated in the README and installable into an ado
 
 Author every skill so it cannot be satisfied by jumping to the output. Three mechanisms, used together:
 
-1. **An observable opening gate, anchored to something real.** The skill opens by making itself visible: announce "Using [skill]", create a todo per numbered step in the skill's `## Steps` section. The anchor matters: a gate that says "a todo per step" while the skill has no step list is ceremony, because the agent invents its own decomposition and the tell proves nothing. The strongest gates bind the todos to an artifact the skill itself resolves ("a todo per gate the resolved policy names"). Every suite skill therefore carries a numbered procedure section (`## Steps`, or `## Phases` where the procedure is a staged pipeline), and the gate points at it by name.
+1. **An observable opening gate, anchored to something real.** The skill opens by making itself visible: announce "Using [skill]", work through the numbered steps in the skill's `## Steps` section in order, and report any step skipped and why. The report is the tell, because a tool for making to-do items is not present in every harness. The anchor matters: a gate that says "work through the steps" while the skill has no step list is ceremony, because the agent invents its own decomposition and the tell proves nothing. The strongest gates bind the report to an artifact the skill itself resolves ("account for every gate the resolved policy names"). Every suite skill therefore carries a numbered procedure section (`## Steps`, or `## Phases` where the procedure is a staged pipeline), and the gate points at it by name.
 
 2. **A required early artifact.** The skill's value is bound to an artifact the shortcut cannot fake: the audit's scored report and authz matrix, `document`'s truth-checklist run reported against the actual files, `phase-plan`'s written-and-indexed plan file. No artifact, skill not run.
 
@@ -66,7 +66,7 @@ A skill that emits artifacts must be able to say what each one is *for*. The tes
 
 Each SKILL.md carries this near the top, so the gate is the first thing read:
 
-> **Using this skill:** announce "Using [name]" (and the mode, where the skill has modes), then make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using [name]" (and the mode, where the skill has modes), then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 The gate carries only what changes behavior after the skill loads. An argument against bypassing the skill reads only once the skill is already invoked, so it cannot prevent the bypass; it lives in the caller's rule above, not in the gate.
 
@@ -81,7 +81,7 @@ A step holds the action and its check; a reference section holds the definition 
 
 A hard prohibition is stated once, next to the positive target it protects ("audit what is written; a blank is a finding"), never repeated across sections.
 
-Where a skill resolves its own work list (gates from a policy, entries from a frame), the gate binds the todos to that resolved list instead, which is stronger: the todos then cannot exist unless the resolution step ran.
+Where a skill resolves its own work list (gates from a policy, entries from a frame), the gate binds the report to that resolved list instead, which is stronger: the agent cannot account for a list unless the resolution step ran.
 
 ## Every skill names its boundary (the "When NOT to use" section)
 
@@ -96,7 +96,7 @@ The section also serves the run, not just the router: mid-execution, it is the c
 
 The suite uses one word for four distinct mechanisms; when authoring, say which you mean:
 
-1. **Opening gate**: the announce-and-todo line at the top of every SKILL.md, the anti-bypass tell.
+1. **Opening gate**: the announce-and-account line at the top of every SKILL.md, the anti-bypass tell.
 2. **Release gate**: a pre-ship requirement a project's release policy names (mobile, instrumentation, the audit), read by `foundry` and weighed by the audit's verdict.
 3. **Confirmation gate**: a required human decision before expensive or binding work (a fix applied only on a go-ahead that names it, `BRAND.md` signed off before it binds).
 4. **Access gate**: an authenticated surface (the Foundry site's `/reports` sign-in), which is about who may see something, not about process.

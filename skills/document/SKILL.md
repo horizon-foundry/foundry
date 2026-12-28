@@ -6,7 +6,7 @@ description: "Use to keep a project's documentation true to the code and current
 
 # document
 
-> **Using this skill:** announce "Using document reconcile" (and `--report-only` when it was asked for), then make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using document reconcile" (and `--report-only` when it was asked for), then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 ## Overview
 

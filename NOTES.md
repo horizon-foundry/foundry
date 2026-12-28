@@ -771,3 +771,11 @@ Decision: `frame`, `feature-design` and `scaffold` carry `disable-model-invocati
 Cost, for the workspace Skill Routing rule (Unit 6d carries the edit): a flagged skill has no description in context, so Claude no longer reaches for `frame` before building something new, for `feature-design` before a substantial feature, or for `scaffold` in a new project, even when the work fits. The user types `/frame`, `/feature-design` or `/scaffold`, and `foundry` names `/frame` and `/scaffold` for the user to type. A routing row that tells Claude to start one of the three on its own stops working, and that row has to say "name it to the user" instead. This is the tradeoff taken on purpose: the old behavior let a model start an interview-shaped opening request, or write a repo skeleton, on a loose reading of the work.
 
 Verified before landing: no skill body tells the agent to invoke the three through the Skill tool (`git grep` over `skills/`), `sync-version.sh` and `parseFrontmatter` ignore the new key (`make sync-version` leaves no diff), and `scaffold` already described itself as user-invoked.
+
+## 2026-12-28: the opening gate asks for an account of the steps, not a to-do per step
+
+Decision: every skill opens with "announce the skill, work through its steps in order, and report any step you skipped and why". This replaces the "a todo per step" wording that the 2026-07-22 and 2026-10-15 entries kept.
+
+Reason: the tell only works when the agent can produce it. Current Claude Code sessions are often given no to-do tool, so the old line asked for something that could not happen, and a skipped step left no trace. An account of the steps needs no tool, and the reader sees it in the final report.
+
+Rejected: keeping both ("make to-dos if you have the tool"). Two gates mean that a reader cannot tell a skipped gate from a missing tool.

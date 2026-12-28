@@ -6,7 +6,7 @@ description: Use when building or reviewing a surface that DISPLAYS measurements
 
 # readout
 
-> **Using this skill:** announce "Using readout" and make a todo per numbered step in `## Steps`.
+> **Using this skill:** announce "Using readout", then work through the numbered steps in `## Steps` in order, and report any step you skipped and why.
 
 ## Overview
 
