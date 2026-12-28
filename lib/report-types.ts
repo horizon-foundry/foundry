@@ -16,6 +16,21 @@ export type Dimension =
   | "release-safety"
   | "performance-capacity";
 
+// The name of each dimension as a page shows it.
+export const DIMENSION_LABEL: Record<Dimension, string> = {
+  security: "Security",
+  concurrency: "Concurrency",
+  reliability: "Reliability",
+  accessibility: "Accessibility",
+  ui: "UI",
+  infra: "Infrastructure",
+  operability: "Operability",
+  "testing-confidence": "Testing confidence",
+  "data-migration-safety": "Data migration safety",
+  "release-safety": "Release safety",
+  "performance-capacity": "Performance and capacity",
+};
+
 export type Severity = "critical" | "high" | "medium" | "low" | "informational";
 
 export type Confidence =
@@ -208,3 +223,54 @@ export const SHIP_GATE_STATUS_COLOR: Record<ShipGateStatus, string> = {
   "not-assessed": "text-fg-3",
   "not-applicable": "text-fg-3",
 };
+
+// A public summary of an audit whose full report stays private: numbers and
+// enums only, never finding text. Mirrors scripts/lib/summary-spec.mjs; the
+// extractor (scripts/summarize-report.mjs) writes it and the checker
+// (scripts/check-summaries.mjs) enforces the shape. `project`, `projectSlug`
+// and `run` come from the person running the extractor, never from the report.
+export interface AuditSummary {
+  kind: "private-summary";
+  project: string;
+  projectSlug: string;
+  date: string;
+  schemaVersion: number;
+  skillVersion: string;
+  loc: number;
+  verdictLevel: VerdictLevel;
+  bySeverity: Record<Severity, number>;
+  byDimension: Record<Dimension, number>;
+  // Finding counts per dimension and severity. Its rows add up to byDimension
+  // and its columns to bySeverity.
+  bySeverityDimension: Record<Dimension, Record<Severity, number>>;
+  // Findings by kind; a finding with no kind counts as a risk.
+  byKind: { risk: number; improvement: number };
+  verification: {
+    confirmed: number;
+    downgraded: number;
+    upgraded: number;
+    inconclusive: number;
+    refuted: number;
+  };
+  strengths: number;
+  dimensionsAssessed: number;
+  runtimePass: boolean;
+  gates: { gate: ShipGateName; status: ShipGateStatus }[];
+  // How many entries each follow-up list of the report holds. A count of the
+  // list, never any of its text.
+  followUps: {
+    quickWins: number;
+    remediationSteps: number;
+    deeperInvestigations: number;
+    openQuestions: number;
+    notAssessed: number;
+  };
+  // Mechanical sweeps the run did, and how many came back clean.
+  sweeps: { run: number; clean: number };
+  run: {
+    model: string;
+    wallClock: string;
+    agents: number;
+    subagentTokens: number;
+  };
+}

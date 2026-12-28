@@ -22,11 +22,12 @@ export const REPO_CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
 // prettier-ignore
 export const SKILL_SLUGS = ["brand-voice", "document", "feature-design", "foundry", "frame", "instrumentation", "mobile", "phase-plan", "production-audit", "readout", "scaffold"];
 
-// The reports hub. Public: signed-out visitors see the public example audits
-// (Foundry's self-audit + the illustrative sample) and a sign-in prompt;
+// The reports hub. Public: signed-out visitors see the public examples (the
+// self-audit, the illustrative sample and a summary of a real audit whose
+// report stays private; lib/reports.ts exampleKind) and a sign-in prompt;
 // signed-in visitors also see the reports they own. Nav and CTAs link here so
 // there is one consistent destination for both states. Individual public
-// reports still render ungated at /example/<slug>.
+// reports and summaries still render ungated at /example/<slug>.
 export const REPORTS_HREF = "/reports";
 
 // Craig's own site, linked from the homepage's "Who built this" beat.

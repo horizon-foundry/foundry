@@ -1,0 +1,150 @@
+{
+  "kind": "private-summary",
+  "project": "Trace",
+  "projectSlug": "trace",
+  "date": "2026-11-28",
+  "schemaVersion": 5,
+  "skillVersion": "0.2.1",
+  "loc": 21400,
+  "verdictLevel": "do-not-ship",
+  "bySeverity": {
+    "critical": 0,
+    "high": 4,
+    "medium": 28,
+    "low": 88,
+    "informational": 11
+  },
+  "byDimension": {
+    "security": 20,
+    "concurrency": 10,
+    "reliability": 9,
+    "accessibility": 15,
+    "ui": 23,
+    "infra": 13,
+    "operability": 7,
+    "testing-confidence": 11,
+    "data-migration-safety": 8,
+    "release-safety": 7,
+    "performance-capacity": 8
+  },
+  "bySeverityDimension": {
+    "security": {
+      "critical": 0,
+      "high": 1,
+      "medium": 6,
+      "low": 11,
+      "informational": 2
+    },
+    "concurrency": {
+      "critical": 0,
+      "high": 1,
+      "medium": 3,
+      "low": 6,
+      "informational": 0
+    },
+    "reliability": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 8,
+      "informational": 0
+    },
+    "accessibility": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 12,
+      "informational": 2
+    },
+    "ui": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 19,
+      "informational": 3
+    },
+    "infra": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 9,
+      "informational": 3
+    },
+    "operability": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 6,
+      "informational": 0
+    },
+    "testing-confidence": {
+      "critical": 0,
+      "high": 0,
+      "medium": 5,
+      "low": 6,
+      "informational": 0
+    },
+    "data-migration-safety": {
+      "critical": 0,
+      "high": 0,
+      "medium": 4,
+      "low": 3,
+      "informational": 1
+    },
+    "release-safety": {
+      "critical": 0,
+      "high": 0,
+      "medium": 3,
+      "low": 4,
+      "informational": 0
+    },
+    "performance-capacity": {
+      "critical": 0,
+      "high": 2,
+      "medium": 2,
+      "low": 4,
+      "informational": 0
+    }
+  },
+  "byKind": {
+    "risk": 26,
+    "improvement": 105
+  },
+  "verification": {
+    "confirmed": 32,
+    "downgraded": 6,
+    "upgraded": 0,
+    "inconclusive": 0,
+    "refuted": 0
+  },
+  "strengths": 126,
+  "dimensionsAssessed": 11,
+  "runtimePass": true,
+  "gates": [
+    {
+      "gate": "mobile",
+      "status": "at-risk"
+    },
+    {
+      "gate": "instrumentation",
+      "status": "not-met"
+    }
+  ],
+  "followUps": {
+    "quickWins": 9,
+    "remediationSteps": 10,
+    "deeperInvestigations": 3,
+    "openQuestions": 4,
+    "notAssessed": 128
+  },
+  "sweeps": {
+    "run": 7,
+    "clean": 4
+  },
+  "run": {
+    "model": "claude-opus-5-5",
+    "wallClock": "1h 40m 52s",
+    "agents": 67,
+    "subagentTokens": 9800000
+  }
+}
