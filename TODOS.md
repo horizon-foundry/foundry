@@ -9,7 +9,7 @@
 
 > **Reading this index.** It is not one list and the last line is not the newest plan. Entries run in two blocks: the first ends at 2026-10-06 and holds the current design, accessibility and skills-analysis work; the second, further down, holds Phases 13 through 24 and ends at 2026-09-18. Sort by the date on the entry, never by position, and never reorder them to fix this: the written order is a record.
 >
-> **What is live, in the order to take it**, as of 2026-11-28: the launch plan, `~/.claude/plans/foundry-skills-launch-plan.md`. It supersedes the skills-analysis remediation as the sequencing plan and carries forward what is left of the 2026-09-22 units D, E and F, so read its units and not those plans' own order. The domain cutover's code side shipped in v0.2.1 and only its live sign-in check remains. Phase 18 is blocked on PostHog access and Phase 24 is conditional on 18, so neither is startable.
+> **What is live, in the order to take it**, as of 2026-12-29: `~/.claude/plans/foundry-nine-skills.md`. It replaces the order of work of the launch plan, `~/.claude/plans/foundry-skills-launch-plan.md`, which superseded the skills-analysis remediation as the sequencing plan and carries forward what is left of the 2026-09-22 units D, E and F, so read its units and not those plans' own order. The domain cutover's code side shipped in v0.2.1 and only its live sign-in check remains. Phase 18 is blocked on PostHog access and Phase 24 is conditional on 18, so neither is startable.
 >
 > This paragraph is hand-maintained and nothing fails when it goes stale. It named Phase 19 as the frontier from 2026-09-18 and was wrong from 2026-09-21, when a different stream of work started. Whoever closes a unit updates it.
 
@@ -58,6 +58,7 @@
 - [ ] 2026-10-19 Site overhaul (the homepage tells one story with production-audit as the cornerstone; each skill page sells the skill with specimen highlights and puts the full SKILL.md behind a toggle; `/readiness` in the nav and cross-linked from every skill; ships in one release with #48 to #50) -> `~/.claude/plans/foundry-site-overhaul.md`
 - [ ] 2026-11-28 Foundry launch plan: the suite and its site (wrong advice fixed, the verdict can say no, ten skills with `/foundry` rebuilt as the front door, the product named "Foundry", the records connect, a public audit of Trace, the site shows the work with its metadata fixed, every reference surface aligned including the company site and the film, packaging and evals, release; Craig decided every Foundry decision on 2026-11-28) -> `~/.claude/plans/foundry-skills-launch-plan.md`
   - 2026-11-28 Unit 3 (ten skills and one command, `/foundry` as the front door) on `feat/ten-skills`: step S9 done (production-audit hard rules, gate rules and report step inside the first 12,500 characters, gated by `scripts/check-skill-surfaces.mjs`); redo S9 mechanically after any rebase onto Unit 1, PR 54 or Unit 2
+- [ ] 2026-12-29 Foundry nine skills, one release (0.3.0: the redesign, nine skills that each check one claim, nine of the ten medium findings fixed, the findings-first hero, then one new self-audit; it replaces the order of work of the launch plan and the republish prep) -> `~/.claude/plans/foundry-nine-skills.md`
 
 ### Notes carried over from "From the 2026-07-16 fresh external audit (the substantive, queued items)"
 
