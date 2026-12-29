@@ -10,7 +10,7 @@ import { VerdictSheet } from "@/components/VerdictSheet";
 import { UnitBar } from "@/components/brand/UnitBar";
 import { auditFacts, selfAudit } from "@/lib/self-audit";
 import { SEVERITY_ORDER } from "@/lib/report-types";
-import { figureInput } from "@/lib/findings-figure.mjs";
+import { figureInput, undrawnCount } from "@/lib/findings-figure.mjs";
 import { countedSkills } from "@/lib/skills";
 import { readinessOwnership } from "@/lib/readiness-owners";
 import { RESUME_URL, REPO_URL } from "@/lib/site";
@@ -222,7 +222,7 @@ export default function Home() {
                 </div>
                 </div>
                 <div className="home-run-fig">
-                  <FindingsFigure size="md" {...figureInput(example)} />
+                  <FindingsFigure size="md" {...figureInput(example)} undrawn={undrawnCount(example)} />
                 </div>
                 </div>
               </Frame>

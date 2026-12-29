@@ -20,6 +20,7 @@ import {
   drawFindings,
   figureInput,
   fit,
+  undrawnCount,
   library,
   mid,
 } from "../../lib/findings-figure.mjs";
@@ -243,6 +244,25 @@ test("figureInput returns exactly counts, verdict and seed, for each of the thre
   const odd = reportOf(counts);
   odd.findings[0].severity = "urgent";
   assert.throws(() => figureInput(odd), /severity/);
+});
+
+test("the figure's squares plus its undrawn count equal the report's total, for each of the three shapes", () => {
+  for (const informational of [0, 1, 12]) {
+    const counts = { critical: 0, high: 2, medium: 10, low: 61 };
+    const shapes = {
+      report: reportOf(counts, { informational }),
+      summary: summaryOf(counts, { informational }),
+      card: { slug: "p-2026-08-14", project: "Perch", date: "2026-08-14", verdictLevel: "safe-to-ship", bySeverity: { ...counts, informational } },
+    };
+    for (const [name, input] of Object.entries(shapes)) {
+      const drawn = drawFindings(figureInput(input)).total;
+      const total = SEVS.reduce((n, s) => n + counts[s], 0) + informational;
+      assert.equal(drawn + undrawnCount(input), total, `${name}, ${informational} informational`);
+    }
+  }
+  // A summary with no informational key, or a bad value, reads as none undrawn.
+  assert.equal(undrawnCount({ bySeverity: { critical: 0, high: 0, medium: 0, low: 1 } }), 0);
+  assert.equal(undrawnCount({ bySeverity: { informational: -3 } }), 0);
 });
 
 test("the leak invariant: only the counts, the verdict and the project name shape the figure", () => {

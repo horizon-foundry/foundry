@@ -9,7 +9,7 @@ import {
 import { SeverityChip, VerdictStamp } from "./report-ui";
 import { ReportScorecard, type ByKindSeverity } from "./ReportScorecard";
 import { FindingsFigure } from "@/components/FindingsFigure";
-import { figureInput } from "@/lib/findings-figure.mjs";
+import { figureInput, undrawnCount } from "@/lib/findings-figure.mjs";
 
 const SEV_TEXT: Record<Severity, string> = {
   critical: "text-critical",
@@ -286,7 +286,7 @@ export function ReportView({
             />
           </div>
           <div className="rp-fig">
-            <FindingsFigure size="lg" {...figureInput(report)} />
+            <FindingsFigure size="lg" {...figureInput(report)} undrawn={undrawnCount(report)} />
           </div>
           {hasGates && (
             <div className="rp-gt">

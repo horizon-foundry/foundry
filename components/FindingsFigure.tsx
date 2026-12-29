@@ -17,6 +17,10 @@ import {
 export type FindingsFigureProps = FigureInput & {
   // The square's size: sm 6px (a card), md 8px (a frame), lg 11px (a report).
   size: "sm" | "md" | "lg";
+  // The informational findings the figure leaves out (undrawnCount()). When
+  // there are any, the caption carries a note that says why its count is
+  // below the report's total.
+  undrawn?: number;
 };
 
 // The module names a drawing by its key. The caption names it for a reader.
@@ -61,7 +65,14 @@ function label(counts: FigureInput["counts"], total: number) {
   return parts.length ? `${findings(total)}: ${parts.join(", ")}` : findings(total);
 }
 
-export function FindingsFigure({ counts, verdict, seed, size }: FindingsFigureProps) {
+// Why the figure's count is below the report's. A reader compares the two
+// numbers, so the gap gets a reason and never a silent mismatch.
+export function undrawnNote(undrawn: number) {
+  const these = undrawn === 1 ? "The 1 informational finding is" : `The ${undrawn} informational findings are`;
+  return `One square per finding rated low or above. ${these} in the report's total but not drawn.`;
+}
+
+export function FindingsFigure({ counts, verdict, seed, size, undrawn = 0 }: FindingsFigureProps) {
   const { cells, figure, total } = drawFindings({ counts, verdict, seed });
   const warm = counts.critical + counts.high + counts.medium;
   return (
@@ -76,10 +87,21 @@ export function FindingsFigure({ counts, verdict, seed, size }: FindingsFigurePr
           />
         ))}
       </div>
-      {/* The grid's name already gives the count; the species carries no meaning. */}
-      <span className="ff-cap" aria-hidden="true">
-        {caption(figure, total, warm)}
-      </span>
+      <div className="ff-foot">
+        {/* The grid's name already gives the count; the species carries no meaning. */}
+        <span className="ff-cap" aria-hidden="true">
+          {caption(figure, total, warm)}
+        </span>
+        {undrawn > 0 && (
+          // A button, so a tap or a Tab shows the note as well as a hover.
+          <button type="button" className="ff-info" aria-label={undrawnNote(undrawn)}>
+            <span aria-hidden="true">i</span>
+            <span className="ff-tip" role="tooltip" aria-hidden="true">
+              {undrawnNote(undrawn)}
+            </span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

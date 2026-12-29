@@ -11,7 +11,7 @@ import {
 import { VerdictStamp } from "./report-ui";
 import { ReportScorecard } from "./ReportScorecard";
 import { FindingsFigure } from "@/components/FindingsFigure";
-import { figureInput } from "@/lib/findings-figure.mjs";
+import { figureInput, undrawnCount } from "@/lib/findings-figure.mjs";
 import { Block } from "./ReportView";
 
 // The page for an audit whose full report stays private: the same instrument
@@ -217,7 +217,7 @@ export function AuditSummaryView({
             />
           </div>
           <div className="rp-fig">
-            <FindingsFigure size="lg" {...figureInput(summary)} />
+            <FindingsFigure size="lg" {...figureInput(summary)} undrawn={undrawnCount(summary)} />
           </div>
           {summary.gates.length > 0 && (
             <div className="rp-gt">

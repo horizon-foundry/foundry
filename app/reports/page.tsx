@@ -11,7 +11,7 @@ import {
 import { listSummaries, type ListedSummary } from "@/lib/summaries";
 import { getSessionEmail, isAdmin } from "@/lib/supabase";
 import { FindingsFigure } from "@/components/FindingsFigure";
-import { figureInput } from "@/lib/findings-figure.mjs";
+import { figureInput, undrawnCount } from "@/lib/findings-figure.mjs";
 
 export const metadata = pageMetadata({
   title: "Reports",
@@ -42,7 +42,7 @@ function OwnedRow({ r }: { r: ReportSummary }) {
               {r.bySeverity.informational}i
             </span>
           </div>
-          <FindingsFigure size="sm" {...figureInput(r)} />
+          <FindingsFigure size="sm" {...figureInput(r)} undrawn={undrawnCount(r)} />
         </div>
       </Link>
     </li>
@@ -119,7 +119,7 @@ function ExampleCard({
           <span className="label">{label}</span>
         </div>
         <div className="rps-fig">
-          <FindingsFigure size="sm" {...figureInput(view)} />
+          <FindingsFigure size="sm" {...figureInput(view)} undrawn={undrawnCount(view)} />
         </div>
         <p className="rps-facts">
           {view.risks} {view.risks === 1 ? "risk" : "risks"} ·{" "}

@@ -648,6 +648,7 @@ body {
    px, not rem: a target with no text must not push a phone row sideways when
    the text zooms. */
 .ff {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
@@ -676,6 +677,61 @@ body {
 .ff-cap {
   font: 400 var(--text-meta) / 1.4 var(--font-mono);
   color: var(--fg-2);
+}
+/* The caption's note: why the figure's count is below the report's. A small
+   circled i, shown on hover, focus or a tap (a tap focuses the button). Its
+   hit area is 44px square around an 18px glyph. The note hangs from the
+   figure's own left edge, at the figure's width or 13rem, so it never runs
+   past a phone's edge; hidden, it takes no room at all. */
+.ff-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ff-info {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--fg-3);
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-2);
+  font: 400 0.6875rem / 1 var(--font-mono);
+  cursor: help;
+}
+.ff-info::before {
+  content: "";
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -13px;
+}
+.ff-info:hover,
+.ff-info:focus-visible {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+.ff-tip {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  left: 0;
+  display: none;
+  width: max(100%, 13rem);
+  max-width: calc(100vw - 40px);
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  background: var(--color-ink);
+  color: var(--fg);
+  font: 400 var(--text-meta) / 1.45 var(--font-sans);
+  text-align: left;
+  pointer-events: none;
+}
+.ff-info:hover .ff-tip,
+.ff-info:focus .ff-tip {
+  display: block;
 }
 
 /* The frame: a bordered excerpt with a caption at each end of its head. */
