@@ -37,7 +37,7 @@ function Verdicts({ facts, slug }: { facts: AuditFacts; slug: string }) {
   return (
     <Frame
       reveal
-      left="Three possible verdicts"
+      left="Four possible verdicts"
       right={
         <Link href={`/example/${slug}`} className="sk-cmdlink sk-audit-link">
           self-audit, {facts.date}

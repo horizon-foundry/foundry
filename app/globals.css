@@ -673,6 +673,11 @@ body {
 .hue-noship {
   --hue: var(--color-verdict-noship);
 }
+/* "Cannot certify" is a verdict on the evidence, not a go or a no-go, so it
+   takes no hue of its own: Ink on Bone, 14.88 to 1. */
+.hue-uncertified {
+  --hue: var(--color-bone);
+}
 /* ------------------------------------------------------------
    Figure reveal (components/Reveal.tsx; DESIGN.md, Motion).
    Reveal sets data-reveal="armed" on a figure that starts below the fold, and
@@ -1021,6 +1026,11 @@ body {
   text-transform: uppercase;
   color: var(--color-ink);
   overflow-wrap: break-word;
+}
+.sheet-note {
+  margin-top: 12px;
+  font: 600 var(--text-small) / 1.35 var(--font-sans);
+  color: var(--color-ink);
 }
 .sheet-body {
   padding: 20px 24px 24px;

@@ -292,9 +292,9 @@
 }
 
 /* ---------- production-audit ---------- */
-/* The verdict trio: three rows in an Ink frame. The verdict the self-audit
+/* The verdict list: four rows in an Ink frame. The verdict the self-audit
    reached is a band filled with its hue under Ink type, as on the verdict
-   sheet; the two it did not reach are outlined. The hue is read from the
+   sheet; the ones it did not reach are outlined. The hue is read from the
    report. Ink on the safe green is 8.4 to 1, on the risk yellow 11.6, on
    the no-ship red 5.8. */
 .sk-trio-list {

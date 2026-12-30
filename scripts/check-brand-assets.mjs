@@ -429,6 +429,7 @@ const pinnedPublic = pin.files
       "safe-to-ship": "Safe to ship",
       "ship-with-known-risks": "Ready to ship, risks noted",
       "do-not-ship": "Do not ship",
+      "cannot-certify": "Cannot certify",
     };
     const SCOPE = {
       static: "Static review · runtime not exercised",

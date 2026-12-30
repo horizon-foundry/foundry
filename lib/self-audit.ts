@@ -23,10 +23,11 @@ export function selfAudit(): { slug: string; report: AuditReport } | null {
 
 // The suffix of a verdict's `hue-*` class in globals.css, which is the token
 // name without its "verdict-" prefix.
-const VERDICT_HUE: Record<VerdictLevel, "safe" | "risk" | "noship"> = {
+const VERDICT_HUE: Record<VerdictLevel, "safe" | "risk" | "noship" | "uncertified"> = {
   "safe-to-ship": "safe",
   "ship-with-known-risks": "risk",
   "do-not-ship": "noship",
+  "cannot-certify": "uncertified",
 };
 
 const SCOPE_LABEL: Record<AssessedScope, string> = {
@@ -37,7 +38,7 @@ const SCOPE_LABEL: Record<AssessedScope, string> = {
 export type AuditFacts = {
   level: VerdictLevel;
   label: string;
-  hue: "safe" | "risk" | "noship";
+  hue: "safe" | "risk" | "noship" | "uncertified";
   scope: string;
   posture: string | undefined;
   severity: Record<Severity, number>;

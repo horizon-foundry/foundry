@@ -849,17 +849,18 @@ const SKILL_COPY: Record<string, SkillCopy> = {
   "production-audit": {
     "tagline": "Audits the whole application across the areas your product needs, and ends in one decision you can act on.",
     "headline": "Evidence or it doesn't ship.",
-    "sub": "It reads the whole app, tries to disprove its own findings, and ends in one decision: safe to ship; ready to ship, risks noted; or do not ship.",
+    "sub": "It reads the whole app, tries to disprove its own findings, and ends in one decision: safe to ship; ready to ship, risks noted; do not ship; or cannot certify.",
     "highlights": [
       {
         "title": "One decision, not a pile",
-        "line": "Every full run ends in one of three verdicts, and the verdict names the evidence it stands on.",
+        "line": "Every full run ends in one of four verdicts, and the verdict names the evidence it stands on.",
         "figure": {
           "kind": "states",
           "items": [
             "safe to ship",
             "ready to ship, risks noted",
-            "do not ship"
+            "do not ship",
+            "cannot certify"
           ]
         }
       },

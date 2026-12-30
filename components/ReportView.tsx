@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import type { AuditReport, Finding, Severity } from "@/lib/report-types";
+import type {
+  AuditReport,
+  Finding,
+  Severity,
+  ShipGate,
+} from "@/lib/report-types";
 import {
   SEVERITY_ORDER,
   SHIP_GATE_LABEL,
@@ -28,6 +33,8 @@ const CONFIDENCE_LABEL: Record<Finding["confidence"], string> = {
 const VERIFY_LABEL: Record<Finding["verification"]["status"], string> = {
   confirmed: "Verified · survived refutation",
   downgraded: "Downgraded on verification",
+  upgraded: "Upgraded on verification",
+  inconclusive: "Inconclusive on verification",
   "not-verified": "Not verified",
 };
 
@@ -77,6 +84,13 @@ function FindingRow({ f }: { f: Finding }) {
         <Field label="Recommended fix">{f.recommendedFix}</Field>
         {f.assumption && (
           <Field label="Unverified assumption">{f.assumption}</Field>
+        )}
+        {f.kindBasis && <Field label="Why this kind">{f.kindBasis}</Field>}
+        {f.acceptance && (
+          <Field label="Accepted risk">
+            Accepted by {f.acceptance.acceptedBy} on {f.acceptance.date}, to be
+            revisited by {f.acceptance.revisit}. Record: {f.acceptance.record}
+          </Field>
         )}
         {f.reproduction && <Field label="Reproduction">{f.reproduction}</Field>}
         {f.instances && f.instances.length > 0 && (
@@ -178,6 +192,53 @@ export function Block({
   );
 }
 
+// A gate counts as required when its disposition says so, when a waiver has
+// lapsed (its revisit is before the audit date, never the clock), or when the
+// policy was only proposed. A report with no disposition (v4) reads as required.
+function gateIsRequired(g: ShipGate, meta: AuditReport["meta"]): boolean {
+  if (meta.releasePolicy?.source === "proposed") return true;
+  if (g.disposition === "optional") return false;
+  if (g.disposition === "waived")
+    return g.waiver ? g.waiver.revisit < meta.date : true;
+  return true;
+}
+
+// What stands between a cannot-certify report and a verdict, read straight off
+// the fields: required gates nobody assessed, dimensions nobody assessed, and
+// Critical or High findings the skeptic did not settle.
+function certificationBlockers(report: AuditReport) {
+  const { meta, findings } = report;
+  const gates = report.shipGates.filter(
+    (g) => g.status === "not-assessed" && gateIsRequired(g, meta),
+  );
+  const named = new Set<string>([
+    ...findings.map((f) => f.dimension),
+    ...(report.strengths ?? []).flatMap((s) => (s.dimension ? [s.dimension] : [])),
+  ]);
+  const dimensions = [
+    ...(meta.scope.excludedDimensions ?? [])
+      .filter((d) => d.status === "not-assessed")
+      .map((d) => d.dimension),
+    ...meta.scope.dimensions.filter((d) => !named.has(d)),
+  ];
+  const unsettled = findings.filter(
+    (f) =>
+      (f.severity === "critical" || f.severity === "high") &&
+      (f.verification.status === "inconclusive" ||
+        f.verification.status === "not-verified"),
+  );
+  return { gates, dimensions, unsettled };
+}
+
+function gateDetail(g: ShipGate): string {
+  const parts: string[] = [];
+  if (g.disposition === "waived" && g.waiver)
+    parts.push(`waived until ${g.waiver.revisit}`);
+  else if (g.disposition) parts.push(g.disposition);
+  if (g.record) parts.push(`record ${g.record.ref} (${g.record.date})`);
+  return parts.join(", ");
+}
+
 // `back` is the page's way back to the list of reports, and `note` the page's
 // line about where this report comes from; both sit in the head, beside the
 // sheet.
@@ -191,8 +252,16 @@ export function ReportView({
   note?: ReactNode;
 }) {
   const { meta, verdict, stats, findings } = report;
+  const blockers =
+    verdict.level === "cannot-certify" ? certificationBlockers(report) : null;
+  const notInScope = (meta.scope.excludedDimensions ?? []).filter(
+    (d) => d.status === "not-in-scope",
+  );
+  const otherExcluded = (meta.scope.excludedDimensions ?? []).filter(
+    (d) => d.status !== "not-in-scope",
+  );
   // Findings split by kind: risks (a path to harm, these drive the verdict) and
-  // improvements (safe today, robustness over time). Each sorted by severity. A
+  // improvements (no reachable harm path in this release, robustness over time). Each sorted by severity. A
   // missing kind defaults to risk so an older report never hides a finding under
   // the softer heading.
   const riskFindings = SEVERITY_ORDER.flatMap((sev) =>
@@ -229,14 +298,39 @@ export function ReportView({
             <h1 className="d-h2">{meta.project}</h1>
             <p className="rp-facts">
               {meta.auditedCommit && <span>commit {meta.auditedCommit}</span>}
+              {meta.treeState === "dirty" && <span>audited with uncommitted changes</span>}
+              {meta.treeState === "not-git" && <span>not a git checkout</span>}
               {meta.version && <span>audited {meta.date}</span>}
               {meta.loc && <span>{meta.loc.toLocaleString()} loc</span>}
               <span>
                 {meta.scope.dimensions.length} dimensions ·{" "}
                 {meta.scope.runtimePass ? "static + runtime" : "static only"}
               </span>
+              {meta.scope.invocation && <span>{meta.scope.invocation} run</span>}
             </p>
+            {meta.scope.runtime && (
+              <p className="rp-note">
+                Runtime pass on {meta.scope.runtime.target} (
+                {meta.scope.runtime.targetKind}, {meta.scope.runtime.basisKind}:{" "}
+                {meta.scope.runtime.basis}). Engines:{" "}
+                {meta.scope.runtime.engines.join(", ")}. Payment keys:{" "}
+                {meta.scope.runtime.paymentKeyMode}.{" "}
+                {meta.scope.runtime.testAccounts
+                  ? "Test accounts used."
+                  : "No test accounts."}
+              </p>
+            )}
             {note && <p className="rp-note">{note}</p>}
+            {meta.schemaVersion < 5 && (
+              <p className="rp-note">
+                Audited under the earlier report contract (v{meta.schemaVersion}).
+                This verdict was not recomputed under the current rules, which ask
+                more evidence of a yes.
+              </p>
+            )}
+            {meta.releasePolicy?.source === "proposed" && (
+              <p className="rp-note">Release policy: proposed, unconfirmed.</p>
+            )}
           </div>
           <VerdictStamp
             ticks
@@ -297,6 +391,7 @@ export function ReportView({
                         <b className={SHIP_GATE_STATUS_COLOR[g.status]}>
                           {SHIP_GATE_STATUS_LABEL[g.status]}
                         </b>
+                        {gateDetail(g) && ` (${gateDetail(g)})`}
                       </span>
                     ))}
                   </p>
@@ -312,20 +407,60 @@ export function ReportView({
                   ))}
                 </details>
               )}
-              {meta.scope.excludedDimensions &&
-                meta.scope.excludedDimensions.length > 0 && (
-                  <p className="rp-k rp-left-out">
-                    Not assessed this run:{" "}
-                    <span>
-                      {meta.scope.excludedDimensions
-                        .map((d) => d.dimension)
-                        .join(", ")}
-                    </span>
-                  </p>
-                )}
+              {otherExcluded.length > 0 && (
+                <p className="rp-k rp-left-out">
+                  Not assessed this run:{" "}
+                  <span>{otherExcluded.map((d) => d.dimension).join(", ")}</span>
+                </p>
+              )}
+              {notInScope.length > 0 && (
+                <p className="rp-k rp-left-out">
+                  Not in scope for this {meta.scope.invocation ?? "scoped"} run:{" "}
+                  <span>{notInScope.map((d) => d.dimension).join(", ")}</span>
+                </p>
+              )}
             </div>
           )}
         </section>
+
+        {/* What stands between a "cannot certify" report and a verdict. */}
+        {blockers &&
+          blockers.gates.length +
+            blockers.dimensions.length +
+            blockers.unsettled.length >
+            0 && (
+            <Block label="What stops a verdict">
+              <ul className="rp-list">
+                {blockers.gates.length > 0 && (
+                  <li className="rp-row">
+                    <p className="rp-title">Required gates not assessed</p>
+                    <p className="rp-text">
+                      {blockers.gates.map((g) => SHIP_GATE_LABEL[g.gate]).join(", ")}
+                    </p>
+                  </li>
+                )}
+                {blockers.dimensions.length > 0 && (
+                  <li className="rp-row">
+                    <p className="rp-title">Dimensions not assessed</p>
+                    <p className="rp-text">{blockers.dimensions.join(", ")}</p>
+                  </li>
+                )}
+                {blockers.unsettled.map((f) => (
+                  <li key={f.id} className="rp-driver">
+                    <a
+                      href={`#finding-${f.id}`}
+                      className={`rp-fid ${SEV_TEXT[f.severity]}`}
+                    >
+                      {f.id}
+                    </a>
+                    <span>
+                      {f.issue} ({VERIFY_LABEL[f.verification.status].toLowerCase()})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
 
         {/* Drivers follow the scorecard, so the scorecard stays on the first
             screen (DESIGN.md Interaction, settled 2026-10-06). */}
@@ -377,25 +512,25 @@ export function ReportView({
         <Block
           id="risks"
           label={`Risks to weigh (${riskFindings.length})`}
-          intro="Findings with a path to harm in production. These are what the verdict weighs."
+          intro="Findings with a path to harm in this release. These are what the verdict weighs."
         >
           {riskFindings.length === 0 ? (
             <p className="rp-empty">
-              No risks surfaced. Nothing here has a path to harm in production.
+              No risks surfaced. Nothing here has a path to harm in this release.
             </p>
           ) : (
             <FindingList items={riskFindings} collapseMinor={false} />
           )}
         </Block>
 
-        {/* Improvements: safe today, robustness over time. Never cap the
+        {/* Improvements: no harm path reachable in this release. Never cap the
             verdict. The low + informational bulk folds so the list reads as a
             punch list, not a body count. */}
         {improvementFindings.length > 0 && (
           <Block
             id="improvements"
             label={`Improvements (${improvementFindings.length})`}
-            intro="Safe today. Ways to make the app more robust, observable, and consistent over time. These do not affect the verdict."
+            intro="No path to harm in this release. Ways to make the app more robust, observable, and consistent over time. These do not affect the verdict."
           >
             <FindingList items={improvementFindings} collapseMinor={true} />
           </Block>
@@ -462,6 +597,25 @@ export function ReportView({
                   <p className="rp-title">{n.check}</p>
                   <p className="rp-text">
                     <span className="rp-k">To verify:</span> {n.howToVerify}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
+
+        {report.questions && report.questions.length > 0 && (
+          <Block
+            label={`Questions for the owner (${report.questions.length})`}
+            intro="The audit could not answer these from the repo. They are not findings and do not affect the verdict."
+          >
+            <ul className="rp-list">
+              {report.questions.map((q) => (
+                <li key={q.question} className="rp-row">
+                  <p className="rp-title">{q.question}</p>
+                  <p className="rp-ids">
+                    {q.dimension}
+                    {q.location && ` · ${loc(q.location)}`}
                   </p>
                 </li>
               ))}

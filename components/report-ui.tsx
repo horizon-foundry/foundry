@@ -20,10 +20,11 @@ const SEV_TEXT: Record<Severity, string> = {
 };
 
 // The suffix of a verdict's `hue-*` class in globals.css.
-const VERDICT_HUE: Record<VerdictLevel, "safe" | "risk" | "noship"> = {
+const VERDICT_HUE: Record<VerdictLevel, "safe" | "risk" | "noship" | "uncertified"> = {
   "safe-to-ship": "safe",
   "ship-with-known-risks": "risk",
   "do-not-ship": "noship",
+  "cannot-certify": "uncertified",
 };
 
 // A severity named in its hue: the cell filled with the hue, then the word in
@@ -98,6 +99,9 @@ export function VerdictStamp({
       <div className="sheet-verdict">
         <p className="label">Release recommendation</p>
         <p className="sheet-word">{label}</p>
+        {level === "cannot-certify" && (
+          <p className="sheet-note">A verdict on the evidence, not on the product</p>
+        )}
       </div>
       {(assessedScope || posture) && (
         <div className="sheet-body">

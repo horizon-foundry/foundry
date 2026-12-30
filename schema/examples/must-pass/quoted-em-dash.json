@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "schemaVersion": 5,
+    "project": "Port Base",
+    "projectSlug": "port-base",
+    "date": "2026-11-02",
+    "treeState": "clean",
+    "auditedCommit": "abc1234",
+    "scope": {
+      "dimensions": [
+        "security",
+        "concurrency",
+        "reliability",
+        "accessibility",
+        "ui",
+        "infra",
+        "operability",
+        "testing-confidence",
+        "data-migration-safety",
+        "release-safety",
+        "performance-capacity"
+      ],
+      "invocation": "full",
+      "runtimePass": false
+    },
+    "releasePolicy": {
+      "source": "declared",
+      "record": "PRODUCT.md release policy"
+    }
+  },
+  "verdict": {
+    "level": "safe-to-ship",
+    "assessedScope": "static",
+    "posture": "A clean fixture: nothing weighs and everything is evidenced.",
+    "justification": "Assessed statically, without a runtime pass. Nothing weighs against the release within that scope.",
+    "blockingFindingIds": []
+  },
+  "strengths": [
+    {
+      "area": "Security",
+      "note": "Fixture entry: a verified-safe control for security, so the dimension counts as evidenced.",
+      "dimension": "security"
+    },
+    {
+      "area": "Concurrency",
+      "note": "Fixture entry: a verified-safe control for concurrency, so the dimension counts as evidenced.",
+      "dimension": "concurrency"
+    },
+    {
+      "area": "Reliability",
+      "note": "Fixture entry: a verified-safe control for reliability, so the dimension counts as evidenced.",
+      "dimension": "reliability"
+    },
+    {
+      "area": "Accessibility",
+      "note": "Fixture entry: a verified-safe control for accessibility, so the dimension counts as evidenced.",
+      "dimension": "accessibility"
+    },
+    {
+      "area": "UI",
+      "note": "Fixture entry: a verified-safe control for ui, so the dimension counts as evidenced.",
+      "dimension": "ui"
+    },
+    {
+      "area": "Infrastructure",
+      "note": "Fixture entry: a verified-safe control for infra, so the dimension counts as evidenced.",
+      "dimension": "infra"
+    },
+    {
+      "area": "Operability",
+      "note": "Fixture entry: a verified-safe control for operability, so the dimension counts as evidenced.",
+      "dimension": "operability"
+    },
+    {
+      "area": "Testing confidence",
+      "note": "Fixture entry: a verified-safe control for testing-confidence, so the dimension counts as evidenced.",
+      "dimension": "testing-confidence"
+    },
+    {
+      "area": "Data migration safety",
+      "note": "Fixture entry: a verified-safe control for data-migration-safety, so the dimension counts as evidenced.",
+      "dimension": "data-migration-safety"
+    },
+    {
+      "area": "Release safety",
+      "note": "Fixture entry: a verified-safe control for release-safety, so the dimension counts as evidenced.",
+      "dimension": "release-safety"
+    },
+    {
+      "area": "Performance and capacity",
+      "note": "Fixture entry: a verified-safe control for performance-capacity, so the dimension counts as evidenced.",
+      "dimension": "performance-capacity"
+    }
+  ],
+  "shipGates": [
+    {
+      "gate": "mobile",
+      "disposition": "required",
+      "status": "met",
+      "note": "The device verification matrix is filled and current.",
+      "record": {
+        "ref": "docs/mobile-matrix.md:1",
+        "date": "2026-10-30"
+      }
+    },
+    {
+      "gate": "instrumentation",
+      "disposition": "required",
+      "status": "met",
+      "note": "The event plan matches the instrumented funnel.",
+      "record": {
+        "ref": "docs/event-plan.md:1",
+        "date": "2026-10-30"
+      }
+    }
+  ],
+  "stats": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "informational": 0
+    },
+    "byDimension": {
+      "security": 0,
+      "concurrency": 0,
+      "reliability": 0,
+      "accessibility": 0,
+      "ui": 0,
+      "infra": 0,
+      "operability": 1,
+      "testing-confidence": 0,
+      "data-migration-safety": 0,
+      "release-safety": 0,
+      "performance-capacity": 0
+    },
+    "verification": {
+      "confirmed": 0,
+      "downgraded": 0,
+      "upgraded": 0,
+      "inconclusive": 0,
+      "refuted": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "OPS-01",
+      "kind": "improvement",
+      "severity": "low",
+      "category": "operability",
+      "dimension": "operability",
+      "location": {
+        "file": "lib/notes.ts",
+        "line": 4
+      },
+      "issue": "A log line has no request id, so one request cannot be followed across services.",
+      "impact": "Debugging a failed request takes longer; nothing breaks for users.",
+      "evidence": "lib/notes.ts:4 the comment reads 'retry later \u2014 see the runbook' above the bare log call.",
+      "recommendedFix": "Add the request id to the log context.",
+      "confidence": "code-traced",
+      "verification": {
+        "status": "not-verified"
+      }
+    }
+  ],
+  "remediationPlan": [],
+  "quickWins": [],
+  "deeperInvestigation": [],
+  "notAssessed": [],
+  "mechanicalSweeps": []
+}

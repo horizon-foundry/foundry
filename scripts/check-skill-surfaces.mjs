@@ -219,9 +219,9 @@ const REATTACH_LIMIT = 12500;
 const REATTACH_SKILL = "production-audit";
 const REATTACH_MOVED = [
   "every finding classified as a risk gets verified",
-  "the final verdict may not ship while any finding in `blockingFindingIds`",
+  "A Critical or High risk that is still `not-verified` can never support a yes",
   "Every report emits a `shipGates` entry per gate",
-  "A `not-met` required gate caps the verdict below safe-to-ship.",
+  "A `not-met` required gate makes the verdict do-not-ship.",
   "never assert a gate you could not verify",
 ];
 const auditSrc = read(`skills/${REATTACH_SKILL}/SKILL.md`);

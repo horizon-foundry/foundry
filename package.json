@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "validate:reports": "ajv-cli validate --spec=draft2020 -s schema/audit-report.schema.json -d \"reports/*.json\""
+    "validate:reports": "node scripts/validate-reports.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

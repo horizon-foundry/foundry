@@ -67,10 +67,11 @@ const SEVERITY_HEX: Record<Severity, string> = {
   informational: "#8B93A0",
 };
 
-const VERDICTS: [VerdictLevel, "safe" | "risk" | "noship", string][] = [
+const VERDICTS: [VerdictLevel, "safe" | "risk" | "noship" | "uncertified", string][] = [
   ["safe-to-ship", "safe", "#3FCB7A"],
   ["ship-with-known-risks", "risk", "#F5CE4B"],
   ["do-not-ship", "noship", "#FF5C5C"],
+  ["cannot-certify", "uncertified", "#E8ECF0"],
 ];
 
 // The stage rail's fills, in its order on Ink (components/StageRail.tsx).
@@ -336,7 +337,7 @@ export default function DesignSystem() {
           id="ds-hues"
           ground="ink"
           title="Severity and verdict"
-          note="The product's own extension of the palette: five severity hues and three verdict hues. A hue means a severity or a verdict and nothing else. On a dark ground it is a cell, or the color of a label inside a report. On the sheet it is a fill under Ink type."
+          note="The product's own extension of the palette: five severity hues and three verdict hues. A hue means a severity or a verdict and nothing else. The fourth verdict, Cannot certify, judges the evidence and not the product, so it takes Bone and no hue. On a dark ground it is a cell, or the color of a label inside a report. On the sheet it is a fill under Ink type."
         >
           <ul className="ds-rows">
             {SEVERITY_ORDER.map((sev) => (

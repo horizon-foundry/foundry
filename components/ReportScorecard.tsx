@@ -124,6 +124,12 @@ export function ReportScorecard({
         {verification.downgraded > 0 && (
           <span>{verification.downgraded} downgraded</span>
         )}
+        {(verification.upgraded ?? 0) > 0 && (
+          <span>{verification.upgraded} upgraded</span>
+        )}
+        {(verification.inconclusive ?? 0) > 0 && (
+          <span>{verification.inconclusive} inconclusive</span>
+        )}
       </div>
     </>
   );

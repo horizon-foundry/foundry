@@ -24,12 +24,14 @@ const VERDICT_TEXT: Record<VerdictLevel, string> = {
   "safe-to-ship": "text-verdict-safe",
   "ship-with-known-risks": "text-verdict-risk",
   "do-not-ship": "text-verdict-noship",
+  "cannot-certify": "text-bone",
 };
 // The cell beside a verdict, filled with the same hue.
 const VERDICT_FILL: Record<VerdictLevel, string> = {
   "safe-to-ship": "bg-verdict-safe",
   "ship-with-known-risks": "bg-verdict-risk",
   "do-not-ship": "bg-verdict-noship",
+  "cannot-certify": "bg-bone",
 };
 
 // A verdict named in its hue: the cell, then the words. On Ink only.

@@ -142,7 +142,7 @@ const FIGURES: Record<string, Record<string, FigureSpec>> = {
 
 // Highlights the hero figure already is, so the page does not say them twice:
 // frame's hero is the nine-entry grid of blanks and findings, and
-// production-audit's is the three verdicts.
+// production-audit's is the four verdicts.
 const SHOWN_BY_HERO: Record<string, string[]> = {
   frame: ["Blanks are findings"],
   "production-audit": ["One decision, not a pile"],

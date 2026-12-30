@@ -202,8 +202,8 @@ test("a deleted FRONT_DOOR_RUNS fails", () => {
 // invoked skill after a compaction (https://code.claude.com/docs/en/skills).
 const MOVED = [
   "The verification floor is the `kind` line: **every finding classified as a risk gets verified**.",
-  "Hard rule: the final verdict may not ship while any finding in `blockingFindingIds` has no check.",
-  "Every report emits a `shipGates` entry per gate. A `not-met` required gate caps the verdict below safe-to-ship. Never assert a gate you could not verify; never assert a gate you could not verify.",
+  "A Critical or High risk that is still `not-verified` can never support a yes.",
+  "Every report emits a `shipGates` entry per gate. A `not-met` required gate makes the verdict do-not-ship. Never assert a gate you could not verify; never assert a gate you could not verify.",
 ];
 const audit = ({ pad = 0, moved = MOVED } = {}) =>
   `---\nname: production-audit\n---\n\n# Production Audit\n\n## Hard rules\n\n- Read-only.\n${moved
@@ -239,7 +239,7 @@ test("Hard rules ending past 12,500 characters fails", () => {
 test("a moved sentence missing from production-audit fails", () => {
   const r = run(withAudit(audit({ moved: MOVED.slice(0, 2) })));
   assert.notEqual(r.status, 0, r.out);
-  assert.match(r.out, /"A `not-met` required gate caps the verdict below safe-to-ship\." is missing/);
+  assert.match(r.out, /"A `not-met` required gate makes the verdict do-not-ship\." is missing/);
 });
 
 test("a moved sentence past 12,500 characters fails", () => {
