@@ -23,6 +23,23 @@ function region(doc, sec, group) {
 const itemsOf = (r) => r.nodes.filter((nd) => nd.type === 'item')
 const isLoose = (doc, its) => its.some((a, k) => k + 1 < its.length && its[k + 1].start > a.end + 1 && doc.lines.slice(a.end + 1, its[k + 1].start).every(isBlank))
 
+// The lines a removal of `it` takes: its span plus one separator blank when its list is
+// blank-separated, so the list stays well-formed.
+function removalRange(doc, sec, it) {
+  const lines = doc.lines
+  let rmStart = it.start
+  let rmEnd = it.end
+  const block = blocks(sec).find((b) => b.nodes.includes(it))
+  const siblings = itemsOf(block)
+  if (isLoose(doc, siblings)) {
+    if (rmEnd + 1 < lines.length && isBlank(lines[rmEnd + 1]) && siblings[siblings.length - 1] !== it) rmEnd++
+    else if (rmStart > 0 && isBlank(lines[rmStart - 1])) rmStart--
+  }
+  // The only item of a list, with a blank line on each side: removing it would leave two blanks in a row.
+  if (rmStart > 0 && isBlank(lines[rmStart - 1]) && rmEnd + 1 < lines.length && isBlank(lines[rmEnd + 1])) rmEnd++
+  return { rmStart, rmEnd }
+}
+
 // moveItem(doc, ref, {section, index, group?}, baseHash?) -> {ok:true,text,hash} | {ok:false,conflict}
 // `index` is the item's final 0-based position within the target list (its group for Backlog).
 export function moveItem(doc, ref, target, baseHash) {
@@ -80,17 +97,7 @@ export function moveItem(doc, ref, target, baseHash) {
     if (at < lines.length && !isBlank(lines[at])) post = [BL]
   }
 
-  // Removal range: the span plus one separator blank when the source list is blank-separated.
-  let rmStart = it.start
-  let rmEnd = it.end
-  const srcBlock = blocks(srcSec).find((b) => b.nodes.includes(it))
-  const srcItems = itemsOf(srcBlock)
-  if (isLoose(doc, srcItems)) {
-    if (rmEnd + 1 < lines.length && isBlank(lines[rmEnd + 1]) && srcItems[srcItems.length - 1] !== it) rmEnd++
-    else if (rmStart > 0 && isBlank(lines[rmStart - 1])) rmStart--
-  }
-  // The only item of a list, with a blank line on each side: removing it would leave two blanks in a row.
-  if (rmStart > 0 && isBlank(lines[rmStart - 1]) && rmEnd + 1 < lines.length && isBlank(lines[rmEnd + 1])) rmEnd++
+  const { rmStart, rmEnd } = removalRange(doc, srcSec, it)
 
   const insert = [...pre, ...span, ...post]
   const out = []
@@ -123,4 +130,46 @@ export function queueToTop(doc, refs, baseHash) {
     cur = parse(text)
   }
   return { ok: true, text, hash: cur.hash }
+}
+
+const validRef = (r) => r && typeof r.section === 'string' && typeof r.title === 'string' && (r.date === null || typeof r.date === 'string')
+
+// removeItems(doc, refs, baseHash?) -> {ok:true,text,hash,removed} | {ok:false,conflict}
+// Deletes each named item's whole span (plus one separator blank in a blank-separated list) from
+// Up Next or Backlog. Every ref is checked against the original text first: if any fails, nothing
+// is removed. No other line changes.
+export function removeItems(doc, refs, baseHash) {
+  if (baseHash === undefined) return conflict('hash-required', 'pass the hash of the text the request was computed against')
+  if (baseHash !== doc.hash) return conflict('hash-mismatch', doc.hash)
+  if (!Array.isArray(refs) || !refs.every(validRef)) return conflict('bad-request', 'refs must be an array of {section, date, title}')
+
+  const found = []
+  for (const ref of refs) {
+    if (!MOVABLE.includes(ref.section)) return conflict('source-not-removable', ref.section)
+    const sec = section(doc, ref.section)
+    if (!sec) return conflict('item-not-found', normalizeTitle(ref.title))
+    const key = normalizeTitle(ref.title)
+    const hits = items(sec).filter((it) => it.date === ref.date && it.key === key)
+    if (hits.length === 0) return conflict('item-not-found', key)
+    if (hits.length > 1) return conflict('item-ambiguous', key)
+    if (found.some((f) => f.it === hits[0])) return conflict('bad-request', `ref named twice: ${key}`)
+    found.push({ sec, it: hits[0] })
+  }
+
+  // Cut one at a time on the re-parsed text, so each item's separator blank is judged against the
+  // list as it then stands (a union of ranges computed on the original can leave two blanks in a row).
+  let cur = doc
+  for (const { sec, it } of found) {
+    const s = section(cur, sec.name)
+    const here = items(s).find((x) => x.date === it.date && x.key === it.key)
+    const { rmStart, rmEnd } = removalRange(cur, s, here)
+    cur = parse(cur.lines.filter((_, i) => i < rmStart || i > rmEnd).join('\n'))
+  }
+
+  // Belt and braces: exactly the named items left, and no others.
+  const sig = (d) => d.sections.flatMap((s) => items(s).map((x) => `${s.name}|${x.date}|${x.key}|${x.checked}`)).sort()
+  const want = sig(doc)
+  for (const { sec, it } of found) want.splice(want.indexOf(`${sec.name}|${it.date}|${it.key}|${it.checked}`), 1)
+  if (sig(cur).join('\n') !== want.join('\n')) throw new Error('removeItems removed the wrong item set; this is a bug')
+  return { ok: true, text: cur.text, hash: cur.hash, removed: refs.map((r) => ({ section: r.section, date: r.date, title: r.title })) }
 }

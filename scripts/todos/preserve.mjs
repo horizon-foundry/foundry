@@ -1,5 +1,6 @@
 // Content-preservation check for rewrites (migrations). preserve(before, after) -> Missing[].
 // Reports; never repairs.
+import { parse, items, section, normalizeTitle } from './parse.mjs'
 
 const BOX = /^(\s*(?:>\s*)*)(?:[-*+]|\d+[.)])[ \t]+\[( |x|X)\](?:[ \t]+([\s\S]*))?$/
 const FENCE = /^\s*(`{3,}|~{3,})([\s\S]*)$/
@@ -41,6 +42,8 @@ function extract(text) {
     const m = BOX.exec(l)
     if (!m) continue
     let rest = m[3] ?? ''
+    const dated = DATE.exec(rest)
+    const date = dated ? dated[0].trim() : null
     rest = rest.replace(DATE, '')
     let plan = null
     const p = /^([\s\S]*?)\s->\s+`?([^\s`]+)/.exec(rest)
@@ -50,7 +53,7 @@ function extract(text) {
     }
     let span = l
     for (let j = i + 1; j < lines.length && /^[ \t]+\S/.test(lines[j]); j++) span += '\n' + lines[j]
-    out.push({ line: i + 1, checked: m[2] !== ' ', key: norm(rest), plan, section: sec, span, text: rest.trim() })
+    out.push({ line: i + 1, checked: m[2] !== ' ', date, key: norm(rest), plan, section: sec, span, text: rest.trim() })
   }
   return out
 }
@@ -111,4 +114,41 @@ export function preserve(before, after) {
     }
   }
   return missing.sort((x, y) => x.line - y.line)
+}
+
+// preservedExcept(before, after, removedRefs) -> Missing[]. Like preserve, but the items named by
+// `removedRefs` ({section, date, title}) are allowed to be gone: their whole spans are cut from
+// `before` first, so everything else must survive. A ref that names no item, or more than one, is
+// reported as `removed-ref-unresolved` (a request that cannot be matched to the file is never accepted).
+export function preservedExcept(before, after, removedRefs) {
+  const doc = parse(before)
+  const problems = []
+  const gone = new Set()
+  for (const ref of removedRefs) {
+    const sec = section(doc, ref.section)
+    const key = normalizeTitle(ref.title)
+    const hits = sec ? items(sec).filter((it) => it.date === ref.date && it.key === key) : []
+    if (hits.length !== 1) {
+      problems.push({ kind: 'removed-ref-unresolved', line: 0, text: ref.title, detail: hits.length ? 'matches more than one item' : 'matches no item' })
+      continue
+    }
+    for (let i = hits[0].start; i <= hits[0].end; i++) gone.add(i)
+  }
+  const kept = doc.lines.filter((_, i) => !gone.has(i)).join('\n')
+  // preserve() pairs checkboxes by text alone, so it cannot tell two with one title apart. Here a
+  // checkbox's identity is its section, date and title, over every checkbox shape preserve() counts
+  // (top-level, nested, numbered, quoted): each one left in `kept` must survive in `after` as itself.
+  // This identity check is the item-loss judgement, so preserve()'s own item-missing is not repeated.
+  // It checks a removal alone: a move in the same diff changes a checkbox's section and reads as a loss.
+  const id = (x) => `${x.section}\u0000${x.date}\u0000${x.key}`
+  const have = new Map()
+  for (const x of extract(after)) have.set(id(x), (have.get(id(x)) ?? 0) + 1)
+  const lost = []
+  for (const x of extract(kept)) {
+    const n = have.get(id(x)) ?? 0
+    if (n > 0) have.set(id(x), n - 1)
+    else lost.push({ kind: 'item-missing', line: x.line, text: x.text, detail: 'this item (same section, date and title) does not survive' })
+  }
+  const found = preserve(kept, after).filter((f) => f.kind !== 'item-missing')
+  return [...problems, ...found, ...lost].sort((x, y) => x.line - y.line)
 }
