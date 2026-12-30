@@ -114,10 +114,10 @@ export function ReportScorecard({
         )}
         {improvementCount > 0 &&
           (inert ? (
-            <span>{improvementCount} improvements</span>
+            <span>{improvementCount} {improvementCount === 1 ? "improvement" : "improvements"}</span>
           ) : (
             <button type="button" onClick={() => goSection("improvements")}>
-              {improvementCount} improvements
+              {improvementCount} {improvementCount === 1 ? "improvement" : "improvements"}
             </button>
           ))}
         <span>{verification.confirmed} verified</span>
