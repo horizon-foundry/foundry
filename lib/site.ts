@@ -29,8 +29,9 @@ export const SKILL_SLUGS = ["brand-voice", "document", "feature-design", "foundr
 // reports still render ungated at /example/<slug>.
 export const REPORTS_HREF = "/reports";
 
-// Craig's own site, linked from the homepage's "Who built this" beat.
-export const RESUME_URL = "https://resume-chatgpt.fly.dev/";
+// Craig's LinkedIn, its own row in the homepage's "Who built this" record. The
+// same address the company site uses for him (Horizon Foundry data/site.ts).
+export const LINKEDIN_URL = "https://www.linkedin.com/in/craigjmartin/";
 
 // A count as the word a sentence wants. Counts come from a directory or a
 // map; this only spells them.

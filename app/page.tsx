@@ -11,7 +11,7 @@ import { auditFacts, selfAudit } from "@/lib/self-audit";
 import { SEVERITY_ORDER } from "@/lib/report-types";
 import { countedSkills } from "@/lib/skills";
 import { readinessOwnership } from "@/lib/readiness-owners";
-import { RESUME_URL, REPO_URL } from "@/lib/site";
+import { LINKEDIN_URL, REPO_URL } from "@/lib/site";
 import { pageMetadata } from "@/lib/page-metadata";
 
 // The title and description are the layout's defaults; the home page adds
@@ -30,9 +30,6 @@ export const metadata = pageMetadata({ path: "/" });
   and the first screen's largest object is the real verdict of the published
   self-audit as a White sheet, the one light thing on the screen.
 */
-
-const LINK =
-  "font-semibold text-fg underline decoration-[1.5px] underline-offset-[5px] hover:decoration-[3px] active:text-fg-2";
 
 // A count as the word a sentence wants. Counts come from the directory and the
 // map; this only spells them.
@@ -272,8 +269,9 @@ export default function Home() {
         />
 
         {/* 7. Who built this. DRAFT, for Craig: Horizon Foundry's voice, with
-            Craig named. The record is two addresses, set as a ledger: what
-            each one is, and where it lives. */}
+            Craig named as text. The record is addresses, set as a ledger: what
+            each one is, and where it lives. LinkedIn is its own row, as on the
+            company site, where the name is text and LinkedIn is its own link. */}
         <section
           className="home-who"
           data-ground="slate"
@@ -285,11 +283,8 @@ export default function Home() {
             </h2>
             <div>
               <p className="t-lead">
-                Foundry is made by Horizon Foundry, a product and engineering company founded by{" "}
-                <a href={RESUME_URL} target="_blank" rel="noreferrer" className={LINK}>
-                  Craig Martin
-                </a>
-                . This site was built with Foundry: framed, planned, documented and
+                Foundry is made by Horizon Foundry, a product and engineering company founded by
+                Craig Martin. This site was built with Foundry: framed, planned, documented and
                 audited by its own skills, and the record is public.
               </p>
               <ul className="rows home-record" role="list">
@@ -313,6 +308,19 @@ export default function Home() {
                     <span className="row-name">The source</span>
                     <span className="row-meta">
                       {REPO_URL.replace("https://", "")}
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LINKEDIN_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="row-link"
+                  >
+                    <span className="row-name">LinkedIn</span>
+                    <span className="row-meta">
+                      {LINKEDIN_URL.replace(/^https:\/\/(www\.)?|\/$/g, "")}
                     </span>
                   </a>
                 </li>
